@@ -1,0 +1,38 @@
+# Shared file layout for the logical PostgreSQL and Object Storage backup.
+backup_payload=(database.dump object-storage.ndjson.gz metadata.txt object-storage-audit.json)
+
+backup_checksums() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$@"
+  else
+    shasum -a 256 "$@"
+  fi
+}
+
+load_backup_age_recipient() {
+  backup_age_recipient=
+  if [ -z "${ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE:-}" ]; then return; fi
+
+  backup_age_recipient=$(cat -- "$ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE")
+  # A single native hybrid recipient keeps the entire backup off classical-only keys.
+  if ! [[ "$backup_age_recipient" =~ ^age1pq1[023456789acdefghjklmnpqrstuvwxyz]+$ ]] ||
+    ! command -v age >/dev/null 2>&1 ||
+    ! age --encrypt --recipient "$backup_age_recipient" </dev/null >/dev/null 2>&1; then
+    printf '[backup] A native post-quantum recipient and compatible age (1.3+) are required\n' >&2
+    return 65
+  fi
+}
+
+write_backup_file() {
+  local filename=$1
+  shift
+  if [ -z "$backup_age_recipient" ]; then
+    "$@" > "$backup_directory/$filename"
+  elif "$@" | age --encrypt --recipient "$backup_age_recipient" > "$backup_directory/$filename.age"; then
+    return 0
+  else
+    local -a status=("${PIPESTATUS[@]}")
+    if [ "${status[1]}" -ne 0 ]; then return 1; fi
+    return "${status[0]}"
+  fi
+}

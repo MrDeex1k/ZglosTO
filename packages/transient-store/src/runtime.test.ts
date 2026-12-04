@@ -99,6 +99,7 @@ describe('transient store runtime factory', () => {
         socket: {
           ca: 'test-ca',
           connectTimeout: 1_000,
+          ecdhCurve: 'X25519MLKEM768:X25519:P-256:P-384:P-521',
           reconnectStrategy: false,
           rejectUnauthorized: true,
           servername: 'cache.example.invalid',

@@ -150,6 +150,7 @@ export class RabbitMqService extends MessageBrokerPublisher {
       const tlsOptions = {
         ca: readFileSync(environment.tlsCaPath),
         minVersion: 'TLSv1.3' as const,
+        ecdhCurve: 'X25519MLKEM768:X25519:P-256',
         rejectUnauthorized: true,
         servername: environment.serverName,
       };

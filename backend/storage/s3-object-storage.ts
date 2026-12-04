@@ -57,6 +57,9 @@ export class S3ObjectStorage implements ObjectStorage {
       endpoint: configuration.endpoint,
       forcePathStyle: configuration.forcePathStyle,
       region: configuration.region,
+      requestHandler: {
+        httpsAgent: { ecdhCurve: 'X25519MLKEM768:X25519:P-256:P-384:P-521' },
+      },
     });
     this.#presigningClient = new S3Client({
       credentials: {

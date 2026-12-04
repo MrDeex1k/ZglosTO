@@ -213,6 +213,9 @@ for (const profileName of ['kubernetes', 'k3s']) {
   validateApplicationDatabaseIsolation(external);
 
   const database = resource(external, 'StatefulSet', 'database');
+  if (!database.includes('ssl_groups=X25519MLKEM768:X25519:prime256v1')) {
+    fail(`${profileName} PostgreSQL must support hybrid TLS key exchange`);
+  }
   if (database.includes('name: pgbackrest-scheduler')) {
     fail(`${profileName} must use the image's pg_cron schedule without a second scheduler`);
   }

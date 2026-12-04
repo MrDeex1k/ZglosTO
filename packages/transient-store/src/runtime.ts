@@ -74,6 +74,7 @@ export function createTransientStoreRuntime(
 
   const tlsSocket = {
     connectTimeout: connectTimeoutMs,
+    ecdhCurve: 'X25519MLKEM768:X25519:P-256:P-384:P-521',
     reconnectStrategy: false as const,
     rejectUnauthorized: true,
     servername: parsedUrl.hostname,

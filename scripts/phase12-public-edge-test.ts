@@ -24,7 +24,7 @@ if (!Number.isSafeInteger(minimumCertificateDays) || minimumCertificateDays < 1)
 const addresses = await lookup(baseUrl.hostname, { all: true });
 if (addresses.length === 0) throw new Error(`DNS returned no addresses for ${baseUrl.hostname}`);
 
-const certificate = await new Promise<{
+type EdgeCertificate = {
   authorizationError: string | null;
   authorized: boolean;
   fingerprint256: string;
@@ -32,32 +32,41 @@ const certificate = await new Promise<{
   subject: string;
   subjectAlternativeName: string;
   validTo: string;
-}>((resolve, reject) => {
-  const socket = connect({
-    host: baseUrl.hostname,
-    port: Number.parseInt(baseUrl.port || '443', 10),
-    servername: baseUrl.hostname,
-    rejectUnauthorized: true,
-    timeout: 5_000,
-  });
-  socket.once('secureConnect', () => {
-    const peer = socket.getPeerCertificate();
-    resolve({
-      authorizationError: socket.authorizationError?.message ?? null,
-      authorized: socket.authorized,
-      fingerprint256: peer.fingerprint256 ?? '',
-      issuer: peer.issuer?.CN ?? 'unknown',
-      subject: peer.subject?.CN ?? 'unknown',
-      subjectAlternativeName: peer.subjectaltname ?? '',
-      validTo: peer.valid_to,
+  protocol: string | null;
+};
+
+function probeTls(origin: URL, hybridOnly: boolean): Promise<EdgeCertificate> {
+  return new Promise((resolve, reject) => {
+    const socket = connect({
+      host: origin.hostname,
+      port: Number.parseInt(origin.port || '443', 10),
+      servername: origin.hostname,
+      ...(hybridOnly ? { minVersion: 'TLSv1.3', ecdhCurve: 'X25519MLKEM768' } : {}),
+      rejectUnauthorized: true,
+      timeout: 5_000,
     });
-    socket.end();
+    socket.once('secureConnect', () => {
+      const peer = socket.getPeerCertificate();
+      resolve({
+        authorizationError: socket.authorizationError?.message ?? null,
+        authorized: socket.authorized,
+        fingerprint256: peer.fingerprint256 ?? '',
+        issuer: [peer.issuer?.CN ?? 'unknown'].flat().join(', '),
+        subject: [peer.subject?.CN ?? 'unknown'].flat().join(', '),
+        subjectAlternativeName: peer.subjectaltname ?? '',
+        validTo: peer.valid_to,
+        protocol: socket.getProtocol(),
+      });
+      socket.end();
+    });
+    socket.once('timeout', () => {
+      socket.destroy(new Error('TLS handshake timed out'));
+    });
+    socket.once('error', reject);
   });
-  socket.once('timeout', () => {
-    socket.destroy(new Error('TLS handshake timed out'));
-  });
-  socket.once('error', reject);
-});
+}
+
+const certificate = await probeTls(baseUrl, false);
 
 const certificateValidTo = Date.parse(certificate.validTo);
 if (!certificate.authorized || !Number.isFinite(certificateValidTo)) {
@@ -71,6 +80,34 @@ if (remainingCertificateDays < minimumCertificateDays) {
     `Public certificate expires in ${String(remainingCertificateDays)} days; at least ${String(minimumCertificateDays)} required`,
   );
 }
+
+const uploadOrigin = process.env.PHASE12_UPLOAD_ORIGIN;
+const hybridOrigins =
+  process.env.PHASE12_REQUIRE_PQC === '1'
+    ? [baseUrl, ...(uploadOrigin ? [new URL(uploadOrigin)] : [])]
+    : [];
+const hybridTls = await Promise.all(
+  hybridOrigins.map(async (origin) => {
+    if (
+      origin.protocol !== 'https:' ||
+      origin.username ||
+      origin.password ||
+      origin.search ||
+      origin.hash
+    ) {
+      throw new Error(
+        'Public TLS probes require HTTPS origins without credentials, query or fragment',
+      );
+    }
+    const hybrid = await probeTls(origin, true).catch((cause: unknown) => {
+      throw new Error(`X25519MLKEM768 handshake failed for ${origin.origin}`, { cause });
+    });
+    if (!hybrid.authorized || hybrid.protocol !== 'TLSv1.3') {
+      throw new Error(`Expected verified TLS 1.3 for ${origin.origin}`);
+    }
+    return { origin: origin.origin, protocol: hybrid.protocol, group: 'X25519MLKEM768' };
+  }),
+);
 
 const routes = ['/health', '/api/health/ready', '/api/auth/get-session', '/llm/health'] as const;
 const routeResults = await Promise.all(
@@ -102,6 +139,7 @@ const report = {
     remainingDays: remainingCertificateDays,
     minimumDays: minimumCertificateDays,
   },
+  hybridTls,
   routes: routeResults,
   passed,
   capturedAt: new Date().toISOString(),

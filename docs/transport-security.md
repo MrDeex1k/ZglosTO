@@ -10,6 +10,30 @@ operacji bazodanowych, negatywne testy certyfikatów i pełną integrację. Prod
 certyfikatami oraz powtórzenie testów w profilach Compose, Kubernetes i K3s pozostają
 w Fazach 9 i 12.
 
+## Hybrydowa wymiana kluczy TLS
+
+Produkcyjny Nginx oraz PostgreSQL oferują `X25519MLKEM768` w TLS 1.3.
+Bun używa tej samej grupy dla klientów bazy, brokera RabbitMQ, Authorization
+i bramy LLM oraz na listenerach mTLS Authorization i bramy LLM. Traefik używa
+minimum TLS 1.3 i dziedziczy grupy z Go. Zachowujemy obsługę klientów wybierających
+klasyczne grupy. Certyfikaty usług nadal służą do uwierzytelniania.
+
+Na środowisku akceptacyjnym uruchom sondę dla aplikacji i publicznego hosta uploadu,
+jeśli używa osobnej domeny.
+
+```bash
+PHASE12_PUBLIC_BASE_URL=https://zglosto.example.org \
+PHASE12_UPLOAD_ORIGIN=https://uploads.zglosto.example.org \
+PHASE12_REQUIRE_PQC=1 bun run phase12:edge
+```
+
+Wynik potwierdza, że wskazane hosty przyjmują klienta oferującego wyłącznie grupę
+hybrydową. Dla CDN, PgBouncera i KEDA sprawdź każdy odcinek osobno, łącznie
+z grupą wybieraną przez zwykłego klienta. W produkcji publiczny endpoint S3
+i endpoint zewnętrznego dostawcy muszą używać HTTPS. Lokalny `rustfs:9000` działa
+na wydzielonej sieci. Odcinki HTTP za Traefikiem i między Nginx a backendem
+wymagają osobnego wdrożenia TLS.
+
 ## Decyzja
 
 - Synchroniczna komunikacja domenowa pozostaje REST/JSON. Nie wprowadzamy teraz gRPC.
