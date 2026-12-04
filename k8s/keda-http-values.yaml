@@ -6,3 +6,4 @@ interceptor:
     keyPath: /certs/tls.key
     port: 8443
     minVersion: '1.3'
+    curvePreferences: 'X25519MLKEM768,X25519,P-256'

@@ -164,6 +164,10 @@ if (command === 'config') {
     console.log('object archive');
   } else if (args.some(arg => arg.includes('pg_dump'))) {
     console.log('database archive');
+  } else if (args.some(arg => arg.includes('pg_restore'))) {
+    if (fs.readFileSync(0, 'utf8') !== 'database archive\\n') throw Error('Wrong database archive');
+  } else if (args.at(-1) === 'restore') {
+    if (fs.readFileSync(0, 'utf8') !== 'object archive\\n') throw Error('Wrong object archive');
   }
 }
 fs.writeFileSync(process.env.MOCK_STATE,JSON.stringify([...stopped]));
@@ -182,6 +186,8 @@ function maintenanceFixture() {
     PATH: `${bin}:${process.env.PATH}`,
     MOCK_STATE: state,
     MOCK_LOG: log,
+    ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE: '',
+    ZGLOSTO_BACKUP_AGE_IDENTITY_FILE: '',
   };
   const run = (script: string, backup: string, overrides = {}, options: string[] = []) =>
     spawnSync('bash', [join(root, 'scripts', script), backup, ...options], {
@@ -213,6 +219,61 @@ test('backup/restore quiesce all writers, preserve replicas and verify before se
     rmSync(fixture.directory, { recursive: true, force: true });
   }
 });
+
+test(
+  'hybrid age backups restore and reject tampering before stopping writers',
+  {
+    skip:
+      spawnSync('age', ['--version']).status !== 0 ||
+      spawnSync('age-keygen', ['--version']).status !== 0,
+  },
+  () => {
+    const fixture = maintenanceFixture();
+    try {
+      const backup = join(fixture.directory, 'backup');
+      const identity = join(fixture.directory, 'identity');
+      const recipient = join(fixture.directory, 'recipient');
+      execFileSync('age-keygen', ['-pq', '-o', identity], { stdio: 'ignore' });
+      writeFileSync(recipient, execFileSync('age-keygen', ['-y', identity]));
+
+      const saved = fixture.run('backup-compose.sh', backup, {
+        ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE: recipient,
+        MOCK_FAIL: 'audit',
+        MOCK_AUDIT_EXIT: '2',
+      });
+      assert.equal(saved.status, 0, saved.stderr);
+      assert.match(saved.stderr, /WARNING: .*object-storage-audit\.json\.age/u);
+      assert.deepEqual(readdirSync(backup).sort(), [
+        'SHA256SUMS.age',
+        'database.dump.age',
+        'metadata.txt.age',
+        'object-storage-audit.json.age',
+        'object-storage.ndjson.gz.age',
+      ]);
+      assert.equal(
+        execFileSync(
+          'age',
+          ['--decrypt', '--identity', identity, join(backup, 'database.dump.age')],
+          {
+            encoding: 'utf8',
+          },
+        ),
+        'database archive\n',
+      );
+
+      const restore = { ZGLOSTO_BACKUP_AGE_IDENTITY_FILE: identity };
+      const recovered = fixture.run('restore-compose.sh', backup, restore);
+      assert.equal(recovered.status, 0, recovered.stderr);
+      const commands = readFileSync(fixture.log, 'utf8');
+      writeFileSync(join(backup, 'database.dump.age'), 'corrupted');
+      const corrupted = fixture.run('restore-compose.sh', backup, restore);
+      assert.equal(corrupted.status, 65, corrupted.stderr);
+      assert.equal(readFileSync(fixture.log, 'utf8'), commands);
+    } finally {
+      rmSync(fixture.directory, { recursive: true, force: true });
+    }
+  },
+);
 
 test('backup failure resumes services; failed restore leaves writers stopped', () => {
   const fixture = maintenanceFixture();

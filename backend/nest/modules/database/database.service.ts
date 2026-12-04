@@ -101,6 +101,7 @@ export class DatabaseService extends DatabaseReadinessProbe implements Transacti
         ssl: {
           ca: readFileSync(environment.tlsCaPath, 'utf8'),
           minVersion: 'TLSv1.3',
+          ecdhCurve: 'X25519MLKEM768:X25519:P-256',
           rejectUnauthorized: true,
         },
       });

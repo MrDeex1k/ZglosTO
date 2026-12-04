@@ -34,6 +34,7 @@ export function createAuthorizationClient(
     key: readFileSync(environment.privateKeyPath),
     keepAlive: true,
     minVersion: 'TLSv1.3',
+    ecdhCurve: 'X25519MLKEM768:X25519:P-256',
     rejectUnauthorized: true,
   });
 

@@ -3,6 +3,8 @@ kind: Ingress
 metadata:
   name: zglosto-ingress
   namespace: zglosto
+  annotations:
+    traefik.ingress.kubernetes.io/router.tls.options: zglosto-public-tls13@kubernetescrd
 spec:
   rules:
     - host: zglosto.example.invalid
@@ -19,3 +21,12 @@ spec:
     - hosts:
         - zglosto.example.invalid
       secretName: zglosto-public-tls
+---
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata:
+  name: public-tls13
+  namespace: zglosto
+spec:
+  # Inherit Go's hybrid key exchange groups and classical fallbacks.
+  minVersion: VersionTLS13

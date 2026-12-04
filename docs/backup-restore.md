@@ -67,6 +67,33 @@ lokalnego katalogu repozytorium. Kubernetes/K3s realizują równoważny kontrakt
 kontrolowany Job/CronJob i docelowy mechanizm snapshotów/PVC. Format logicznego dumpu,
 archiwum S3, audytu i sum pozostaje identyczny we wszystkich trzech profilach.
 
+### Szyfrowanie kopii Compose
+
+Zainstaluj na hoście `age` w wersji obsługującej natywne klucze PQ, co najmniej 1.3.
+W środowisku odzyskiwania wygeneruj parę przez `age-keygen -pq -o identity.txt`.
+Na host wykonujący kopie skopiuj wyłącznie plik odbiorcy wygenerowany przez
+`age-keygen -y identity.txt` i wskaż go przez `ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE`.
+Skrypt przyjmuje pojedynczy publiczny klucz `age1pq1…` dla hybrydy ML-KEM-768 i X25519.
+Konfiguracja obejmuje również automatyczne kopie wykonywane przed wdrożeniem, jeśli
+proces `production-compose.sh` dziedziczy tę zmienną.
+
+Dump, zdjęcia, metadane, raport audytu i manifest sum trafiają do plików `.age`.
+Katalog zaszyfrowanej kopii zawiera szyfrogramy od początku zapisu. Brak lub błąd
+klucza skonfigurowanego w trybie szyfrowania kończy backup błędem.
+
+Przy odtwarzaniu ustaw `ZGLOSTO_BACKUP_AGE_IDENTITY_FILE`. Wskaż prywatny,
+szyfrowany wolumen roboczy przez `ZGLOSTO_BACKUP_RESTORE_STAGING_ROOT` i zapewnij
+miejsce na kopię szyfrogramów. Skrypt sprawdza pełne strumienie przed
+zatrzymaniem usług. Podczas odtwarzania odszyfrowuje dump i media bezpośrednio
+do procesów restore, a po zakończeniu usuwa katalog roboczy. Przy wymianie klucza
+przechowuj aktualną i poprzednie tożsamości tak długo, jak odpowiadające im kopie.
+Starsze katalogi bez rozszerzeń `.age` nadal obsługuje zwykły restore.
+
+Uprawnieniami magazynu kopii ogranicz także możliwość podmiany plików przez osoby
+trzecie. Każdy posiadacz publicznego klucza odbiorcy może zaszyfrować nim dane.
+Ochronę danych roboczych PostgreSQL, fizycznych kopii pgBackRest i snapshotów
+klastra konfiguruj niezależnie od szyfrowania eksportu Compose.
+
 ## Odtwarzanie
 
 Restore jest operacją utrzymaniową i zastępuje bieżący stan PostgreSQL stanem z dumpu:

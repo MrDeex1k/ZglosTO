@@ -406,6 +406,15 @@ function validateModes(
     );
   }
 
+  const database = asRecord(services.database, 'services.database');
+  if (
+    !Array.isArray(database.command) ||
+    !database.command.includes('ssl_min_protocol_version=TLSv1.3') ||
+    !database.command.includes('ssl_groups=X25519MLKEM768:X25519:prime256v1')
+  ) {
+    fail('PostgreSQL must support hybrid TLS 1.3 key exchange');
+  }
+
   const nginx = asRecord(services.nginx, 'services.nginx');
   const nginxPorts = nginx.ports;
   if (
@@ -435,6 +444,13 @@ function validateModes(
   const worker = asRecord(services.media_worker, 'services.media_worker');
   const backendEnvironment = asRecord(backend.environment, 'services.backend.environment');
   const workerEnvironment = asRecord(worker.environment, 'services.media_worker.environment');
+  const publicStorageEndpoint = backendEnvironment.S3_PUBLIC_ENDPOINT;
+  if (
+    typeof publicStorageEndpoint !== 'string' ||
+    URL.parse(publicStorageEndpoint)?.protocol !== 'https:'
+  ) {
+    fail('public Object Storage uploads must use HTTPS');
+  }
   if (modes.objectStorage === 'local') {
     const rustfs = asRecord(services.rustfs, 'services.rustfs');
     validateOptionalServiceHardening('rustfs', rustfs);
@@ -473,6 +489,11 @@ function validateModes(
     }
   } else {
     if (Object.hasOwn(services, 'rustfs')) fail('external Object Storage contains RustFS');
+    for (const { S3_ENDPOINT: endpoint } of [backendEnvironment, workerEnvironment]) {
+      if (typeof endpoint !== 'string' || URL.parse(endpoint)?.protocol !== 'https:') {
+        fail('external Object Storage traffic must use HTTPS');
+      }
+    }
     for (const [name, service] of [
       ['backend', backend],
       ['media_worker', worker],

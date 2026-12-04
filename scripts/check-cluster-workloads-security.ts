@@ -112,6 +112,7 @@ function validateRouting(rendered: string): void {
     !nginxConfig.includes('proxy_pass http://frontend:8080;') ||
     !nginxConfig.includes('proxy_pass https://authorization:9956/api/auth/;') ||
     !nginxConfig.includes('proxy_ssl_verify on;') ||
+    (nginxConfig.match(/proxy_ssl_conf_command Groups X25519MLKEM768:/gu)?.length ?? 0) !== 2 ||
     !nginxConfig.includes('proxy_pass http://backend:3000/;') ||
     !nginxConfig.includes('location = /llm/health') ||
     !nginxConfig.includes('location /llm/') ||
@@ -125,7 +126,11 @@ function validateRouting(rendered: string): void {
   const ingress = resource(rendered, 'Ingress', 'zglosto-ingress');
   if (
     !ingress.includes('cert-manager.io/cluster-issuer: zglosto-public-issuer') ||
-    !ingress.includes('secretName: zglosto-public-tls')
+    !ingress.includes('secretName: zglosto-public-tls') ||
+    !ingress.includes(
+      'traefik.ingress.kubernetes.io/router.tls.options: zglosto-public-tls13@kubernetescrd',
+    ) ||
+    !resource(rendered, 'TLSOption', 'public-tls13').includes('minVersion: VersionTLS13')
   ) {
     fail('public Ingress must terminate TLS through the configured cert-manager issuer');
   }

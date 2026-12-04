@@ -65,6 +65,7 @@ export function startMtlsGatewayServer(
       allowHTTP1: true,
       ALPNProtocols: ['http/1.1'],
       minVersion: 'TLSv1.3',
+      ecdhCurve: 'X25519MLKEM768:X25519:P-256',
       rejectUnauthorized: true,
       requestCert: true,
     },

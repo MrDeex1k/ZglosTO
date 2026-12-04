@@ -18,6 +18,7 @@ const dbPool = new Pool({
   ssl: {
     ca: readFileSync(env.databaseTlsCaPath, 'utf8'),
     minVersion: 'TLSv1.3',
+    ecdhCurve: 'X25519MLKEM768:X25519:P-256',
     rejectUnauthorized: true,
   },
 });
