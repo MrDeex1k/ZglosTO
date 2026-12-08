@@ -6,15 +6,18 @@ import { ExpressAdapter, type NestExpressApplication } from '@nestjs/platform-ex
 import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
 import { API_JSON_REQUEST_MAX_BYTES } from '@zglosto/contracts';
 import { AppModule } from './app.module.ts';
+import { createBackendHttpsOptions } from './platform/server-tls.ts';
 import { StructuredLogger } from './platform/structured-logger.ts';
 
 export type NestApplicationMode = 'runtime' | 'test';
 
 export async function createNestApplication(mode: NestApplicationMode): Promise<INestApplication> {
+  const httpsOptions = mode === 'runtime' ? createBackendHttpsOptions(process.env) : null;
   const application = await NestFactory.create<NestExpressApplication>(
     AppModule,
     new ExpressAdapter(),
     {
+      ...(httpsOptions === null ? {} : { httpsOptions }),
       logger: false,
       routeConflictPolicy: {
         duplicate: 'error',

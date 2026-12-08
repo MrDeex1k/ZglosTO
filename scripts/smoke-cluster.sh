@@ -6,13 +6,14 @@ PORT=${PORT:-18135}
 TIMEOUT=${TIMEOUT:-300s}
 PORT_FORWARD_PID=
 PORT_FORWARD_LOG=$(mktemp "${TMPDIR:-/tmp}/zglosto-port-forward.XXXXXX")
+SERVICE_CA_FILE=$(mktemp "${TMPDIR:-/tmp}/zglosto-service-ca.XXXXXX")
 
 cleanup() {
     if [ -n "$PORT_FORWARD_PID" ]; then
         kill "$PORT_FORWARD_PID" >/dev/null 2>&1 || true
         wait "$PORT_FORWARD_PID" >/dev/null 2>&1 || true
     fi
-    rm -f "$PORT_FORWARD_LOG"
+    rm -f "$PORT_FORWARD_LOG" "$SERVICE_CA_FILE"
 }
 trap cleanup EXIT
 
@@ -23,7 +24,7 @@ diagnose_failure() {
     kubectl -n "$NAMESPACE" logs deployment/nginx --all-pods=true --tail=100 >&2 || true
     kubectl -n "$NAMESPACE" logs deployment/frontend --all-pods=true --tail=100 >&2 || true
     kubectl -n "$NAMESPACE" exec deployment/nginx -- \
-        wget -S -O /dev/null http://frontend:8080/ >&2 || true
+        wget --no-check-certificate -S -O /dev/null https://frontend:8080/ >&2 || true
     return "$status"
 }
 trap diagnose_failure ERR
@@ -40,7 +41,7 @@ done
 if kubectl -n "$NAMESPACE" get statefulset/redis >/dev/null 2>&1; then
     kubectl -n "$NAMESPACE" rollout status statefulset/redis --timeout="$TIMEOUT"
     kubectl -n "$NAMESPACE" exec deployment/backend -- bun -e \
-        'const response = await fetch("http://127.0.0.1:3000/health/ready"); const health = await response.json(); if (!response.ok || health.redis !== "up") throw new Error("Local Redis is not healthy from backend");'
+        'const { execFileSync } = await import("node:child_process"); const health = JSON.parse(execFileSync("bun", ["dist/nest/health/healthcheck.js"], { encoding: "utf8" })); if (health.redis !== "up") throw new Error("Local Redis is not healthy from backend");'
 fi
 
 echo "Checking cert-manager, KEDA and HTTP autoscaling resources..."
@@ -48,12 +49,18 @@ kubectl -n "$NAMESPACE" wait --for=condition=Ready certificate --all --timeout="
 kubectl -n "$NAMESPACE" wait --for=condition=Ready scaledobject/media-worker --timeout="$TIMEOUT"
 kubectl -n "$NAMESPACE" wait --for=condition=Ready scaledobject/llm-gateway --timeout="$TIMEOUT"
 
+kubectl -n "$NAMESPACE" get secret zglosto-nginx-server-tls -o jsonpath='{.data.ca\.crt}' |
+    base64 -d > "$SERVICE_CA_FILE"
+
 kubectl -n "$NAMESPACE" port-forward --address 127.0.0.1 service/nginx "$PORT:1235" >"$PORT_FORWARD_LOG" 2>&1 &
 PORT_FORWARD_PID=$!
 port_forward_ready=0
+nginx_curl() {
+    curl --cacert "$SERVICE_CA_FILE" --resolve "nginx:$PORT:127.0.0.1" "$@"
+}
 for _ in {1..60}; do
     if grep -q "^Forwarding from 127.0.0.1:$PORT " "$PORT_FORWARD_LOG" && \
-        curl --fail --silent --show-error "http://127.0.0.1:$PORT/health" >/dev/null; then
+        nginx_curl --fail --silent --show-error "https://nginx:$PORT/health" >/dev/null; then
         port_forward_ready=1
         break
     fi
@@ -71,11 +78,11 @@ if [ "$port_forward_ready" != "1" ]; then
 fi
 
 echo "Checking same-origin public routing and anonymous authorization boundary..."
-curl --fail --silent --show-error "http://127.0.0.1:$PORT/" >/dev/null
-curl --fail --silent --show-error "http://127.0.0.1:$PORT/api/health/ready" >/dev/null
-curl --fail --silent --show-error "http://127.0.0.1:$PORT/api/auth/get-session" >/dev/null
-llm_status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
-    "http://127.0.0.1:$PORT/llm/health")
+nginx_curl --fail --silent --show-error "https://nginx:$PORT/" >/dev/null
+nginx_curl --fail --silent --show-error "https://nginx:$PORT/api/health/ready" >/dev/null
+nginx_curl --fail --silent --show-error "https://nginx:$PORT/api/auth/get-session" >/dev/null
+llm_status=$(nginx_curl --silent --output /dev/null --write-out '%{http_code}' \
+    "https://nginx:$PORT/llm/health")
 llm_ready_replicas=$(kubectl -n "$NAMESPACE" get deployment llm-gateway \
     -o jsonpath='{.status.readyReplicas}')
 llm_ready_replicas=${llm_ready_replicas:-0}
@@ -91,8 +98,8 @@ elif [ "$llm_ready_replicas" != "0" ]; then
     echo "LLM health returned $llm_status despite $llm_ready_replicas ready replicas" >&2
     exit 1
 fi
-resident_status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
-    "http://127.0.0.1:$PORT/api/mieszkaniec/incydenty")
+resident_status=$(nginx_curl --silent --output /dev/null --write-out '%{http_code}' \
+    "https://nginx:$PORT/api/mieszkaniec/incydenty")
 if [ "$resident_status" != "401" ]; then
     echo "Expected anonymous resident route to return 401, got $resident_status" >&2
     exit 1

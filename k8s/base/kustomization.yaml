@@ -6,6 +6,7 @@ namespace: zglosto
 resources:
   - namespace.yaml
   - serviceaccounts.yaml
+  - config/frontend-nginx-config.yaml
   - config/nginx-config.yaml
   - config/pgbackrest-config.yaml
   - pki/internal-certificates.yaml

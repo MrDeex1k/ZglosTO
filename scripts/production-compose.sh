@@ -177,8 +177,8 @@ validate_secret_files() {
   done < "$SECRET_MANIFEST"
 
   if [ "$OBJECT_STORAGE_MODE" = local ]; then
-    for secret_file in rustfs-root-access-key rustfs-root-secret-key; do
-      [ -s "$secrets_dir/$secret_file" ] || fail "Missing local storage bootstrap secret: $secret_file"
+    for secret_file in rustfs-root-access-key rustfs-root-secret-key rustfs-server.crt rustfs-server.key; do
+      [ -s "$secrets_dir/$secret_file" ] || fail "Missing local storage bootstrap or TLS secret: $secret_file"
     done
   fi
   case "$REDIS_MODE" in
@@ -414,9 +414,23 @@ rollback_release() {
 rotate_certificates() {
   validate
   acquire_lock
-  log "Recreating TLS consumers with the rotated secret files"
+  local tls_services=(
+    database
+    pgbouncer
+    rabbitmq
+    authorization
+    backend
+    media_worker
+    llm_gateway
+    frontend
+    nginx
+  )
+  if [ "$OBJECT_STORAGE_MODE" = local ]; then
+    tls_services+=(rustfs)
+  fi
+  log "Recreating TLS consumers with the rotated secret files: ${tls_services[*]}"
   "${compose[@]}" up --detach --wait --wait-timeout "$WAIT_TIMEOUT_SECONDS" --force-recreate \
-    database pgbouncer rabbitmq authorization backend media_worker nginx
+    "${tls_services[@]}"
   smoke
 }
 

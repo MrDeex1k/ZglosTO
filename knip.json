@@ -34,6 +34,7 @@
     "backend": {
       "entry": [
         "contracts/http-contract.ts",
+        "nest/health/healthcheck.ts",
         "nest/media-worker/healthcheck.ts",
         "operations/object-storage-archive-cli.ts",
         "operations/object-storage-audit-cli.ts",

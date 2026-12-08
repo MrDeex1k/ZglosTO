@@ -6,7 +6,7 @@ metadata:
   labels:
     app: backend
   annotations:
-    secret.reloader.stakater.com/reload: zglosto-backend-tls,zglosto-pgbouncer-tls,zglosto-rabbitmq-tls,zglosto-database-credentials,zglosto-rabbitmq-credentials,zglosto-object-storage-credentials,zglosto-llm-auth
+    secret.reloader.stakater.com/reload: zglosto-backend-tls,zglosto-backend-server-tls,zglosto-pgbouncer-tls,zglosto-rabbitmq-tls,zglosto-database-credentials,zglosto-rabbitmq-credentials,zglosto-object-storage-credentials,zglosto-llm-auth
 spec:
   replicas: 2
   selector:
@@ -35,7 +35,7 @@ spec:
           image: docker.io/zglosto/backend:phase9-baseline
           imagePullPolicy: IfNotPresent
           ports:
-            - name: http
+            - name: https
               containerPort: 3000
           env:
             - { name: OBSERVABILITY_MODE, value: disabled }
@@ -43,6 +43,10 @@ spec:
             - { name: REDIS_MODE, value: disabled }
             - name: SERVICE_NAME
               value: backend
+            - { name: BACKEND_TLS_CA_PATH, value: /run/secrets/service/ca.crt }
+            - { name: BACKEND_TLS_CERT_PATH, value: /run/secrets/backend-server/tls.crt }
+            - { name: BACKEND_TLS_KEY_PATH, value: /run/secrets/backend-server/tls.key }
+            - { name: BACKEND_TLS_SERVER_NAME, value: backend }
             - name: DATABASE_URL_FILE
               value: /run/secrets/database-credentials/database-url
             - name: RABBITMQ_URL_FILE
@@ -204,6 +208,11 @@ spec:
                 configMapKeyRef:
                   name: zglosto-config
                   key: S3_PUBLIC_ENDPOINT
+            - name: S3_TLS_CA_PATH
+              valueFrom:
+                configMapKeyRef:
+                  name: zglosto-config
+                  key: S3_TLS_CA_PATH
             - name: S3_UPLOAD_EXPIRY_SECONDS
               valueFrom:
                 configMapKeyRef:
@@ -256,6 +265,9 @@ spec:
             - name: backend-tls
               mountPath: /run/secrets/backend
               readOnly: true
+            - name: backend-server-tls
+              mountPath: /run/secrets/backend-server
+              readOnly: true
             - name: llm-auth
               mountPath: /run/secrets/llm-auth
               readOnly: true
@@ -275,15 +287,14 @@ spec:
             capabilities:
               drop: [ALL]
           livenessProbe:
-            httpGet:
-              path: /health/live
-              port: http
+            exec:
+              command: ['bun', 'dist/nest/health/healthcheck.js', '--live']
             initialDelaySeconds: 30
             periodSeconds: 10
+            timeoutSeconds: 5
           readinessProbe:
-            httpGet:
-              path: /health/ready
-              port: http
+            exec:
+              command: ['bun', 'dist/nest/health/healthcheck.js']
             initialDelaySeconds: 5
             periodSeconds: 5
             timeoutSeconds: 5
@@ -336,6 +347,11 @@ spec:
         - name: backend-tls
           secret:
             secretName: zglosto-backend-tls
+            optional: false
+            defaultMode: 0440
+        - name: backend-server-tls
+          secret:
+            secretName: zglosto-backend-server-tls
             optional: false
             defaultMode: 0440
         - name: llm-auth

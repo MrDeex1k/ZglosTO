@@ -108,6 +108,8 @@ spec:
               valueFrom: { configMapKeyRef: { name: zglosto-config, key: MEDIA_WEBP_EFFORT } }
             - name: S3_ENDPOINT
               valueFrom: { configMapKeyRef: { name: zglosto-config, key: S3_ENDPOINT } }
+            - name: S3_TLS_CA_PATH
+              valueFrom: { configMapKeyRef: { name: zglosto-config, key: S3_TLS_CA_PATH } }
             - name: S3_REGION
               valueFrom: { configMapKeyRef: { name: zglosto-config, key: S3_REGION } }
             - name: S3_BUCKET

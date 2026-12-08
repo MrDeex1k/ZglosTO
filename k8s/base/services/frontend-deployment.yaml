@@ -5,6 +5,8 @@ metadata:
   namespace: zglosto
   labels:
     app: frontend
+  annotations:
+    secret.reloader.stakater.com/reload: zglosto-frontend-tls
 spec:
   replicas: 2
   selector:
@@ -42,11 +44,18 @@ spec:
             capabilities:
               drop: [ALL]
           ports:
-            - name: http
+            - name: https
               containerPort: 8080
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: frontend-nginx-config
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+              readOnly: true
+            - name: frontend-tls
+              mountPath: /run/secrets/frontend
+              readOnly: true
           resources:
             requests:
               memory: '512Mi'
@@ -57,13 +66,15 @@ spec:
           livenessProbe:
             httpGet:
               path: /health/live
-              port: http
+              port: https
+              scheme: HTTPS
             initialDelaySeconds: 30
             periodSeconds: 10
           readinessProbe:
             httpGet:
               path: /health/ready
-              port: http
+              port: https
+              scheme: HTTPS
             initialDelaySeconds: 5
             periodSeconds: 5
       volumes:
@@ -71,3 +82,12 @@ spec:
           emptyDir:
             medium: Memory
             sizeLimit: 16Mi
+        - name: frontend-nginx-config
+          configMap:
+            name: frontend-nginx-config
+            optional: false
+        - name: frontend-tls
+          secret:
+            secretName: zglosto-frontend-tls
+            optional: false
+            defaultMode: 0440

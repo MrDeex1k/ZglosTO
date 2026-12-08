@@ -1,0 +1,23 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: rustfs-server
+  namespace: zglosto
+spec:
+  secretName: zglosto-rustfs-tls
+  duration: 720h
+  renewBefore: 168h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  dnsNames:
+    - rustfs
+    - rustfs.zglosto
+    - rustfs.zglosto.svc
+    - rustfs.zglosto.svc.cluster.local
+  usages:
+    - server auth
+  issuerRef:
+    name: zglosto-service-ca
+    kind: Issuer

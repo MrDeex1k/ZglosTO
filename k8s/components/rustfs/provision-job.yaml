@@ -22,7 +22,8 @@ spec:
           image: rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
           command: [sh, /provision/provision-storage-iam.sh]
           env:
-            - { name: S3_ENDPOINT, value: 'http://rustfs:9000' }
+            - { name: S3_ENDPOINT, value: 'https://rustfs:9000' }
+            - { name: S3_TLS_CA_PATH, value: /secrets/ca/ca.crt }
             - name: S3_REGION
               valueFrom: { configMapKeyRef: { name: zglosto-config, key: S3_REGION } }
             - name: S3_BUCKET
@@ -53,11 +54,19 @@ spec:
             - { name: backend, mountPath: /secrets/backend, readOnly: true }
             - { name: worker, mountPath: /secrets/worker, readOnly: true }
             - { name: operations, mountPath: /secrets/operations, readOnly: true }
+            - { name: rustfs-ca, mountPath: /secrets/ca, readOnly: true }
             - { name: tmp, mountPath: /tmp }
       volumes:
         - name: script
           configMap: { name: storage-iam-provision-script }
         - { name: tmp, emptyDir: { medium: Memory, sizeLimit: 16Mi } }
+        - name: rustfs-ca
+          secret:
+            secretName: zglosto-rustfs-tls
+            optional: false
+            defaultMode: 0440
+            items:
+              - { key: ca.crt, path: ca.crt }
         - name: root
           secret:
             secretName: zglosto-rustfs-root

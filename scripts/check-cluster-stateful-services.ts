@@ -152,19 +152,30 @@ function validateRustfsOverlay(rendered: string, profile: string, storageClassNa
   validateStatefulSet(rendered, 'rustfs', storageClassName, { 'rustfs-data': '50Gi' });
   validatePrivateService(rendered, 'rustfs');
   const rustfs = resource(rendered, 'StatefulSet', 'rustfs');
+  const rustfsCert = resource(rendered, 'Certificate', 'rustfs-server');
   if (
     !rustfs.includes('value: "false"') ||
     !rustfs.includes('/run/secrets/object-storage/access-key-id') ||
-    !rustfs.includes('/run/secrets/object-storage/secret-access-key')
+    !rustfs.includes('/run/secrets/object-storage/secret-access-key') ||
+    !rustfs.includes('name: RUSTFS_TLS_PATH') ||
+    !rustfs.includes('/run/secrets/rustfs-tls') ||
+    !rustfs.includes('zglosto-rustfs-tls') ||
+    !rustfs.includes('scheme: HTTPS')
   ) {
-    fail(`${profile} RustFS does not disable its console or use file-mounted credentials`);
+    fail(
+      `${profile} RustFS does not enforce TLS 1.3, disabled console, Reloader, and file-mounted credentials`,
+    );
+  }
+  if (!rustfsCert.includes('rotationPolicy: Always') || !rustfsCert.includes('- rustfs')) {
+    fail(`${profile} RustFS certificate lacks automatic rotation or rustfs SAN`);
   }
   if (
-    !rendered.includes('S3_ENDPOINT: http://rustfs:9000') ||
+    !rendered.includes('S3_ENDPOINT: https://rustfs:9000') ||
+    !rendered.includes('S3_TLS_CA_PATH: /run/secrets/service/ca.crt') ||
     !rendered.includes('S3_FORCE_PATH_STYLE: "true"') ||
     !rendered.includes('S3_AUTO_CREATE_BUCKET: "false"')
   ) {
-    fail(`${profile} RustFS overlay does not override only the neutral S3 contract`);
+    fail(`${profile} RustFS overlay does not enforce verified HTTPS on the neutral S3 contract`);
   }
 }
 
@@ -216,11 +227,18 @@ for (const profileName of ['kubernetes', 'k3s']) {
   if (!database.includes('ssl_groups=X25519MLKEM768:X25519:prime256v1')) {
     fail(`${profileName} PostgreSQL must support hybrid TLS key exchange`);
   }
+  if (!database.includes('name: PGBACKREST_REPO1_CIPHER_PASS_FILE')) {
+    fail(`${profileName} PostgreSQL must mount the pgBackRest repository cipher passphrase file`);
+  }
   if (database.includes('name: pgbackrest-scheduler')) {
     fail(`${profileName} must use the image's pg_cron schedule without a second scheduler`);
   }
   const backupConfig = resource(external, 'ConfigMap', 'pgbackrest-config');
-  for (const setting of ['repo1-retention-full=4', 'repo1-retention-diff=14']) {
+  for (const setting of [
+    'config-include-path=/run/postgresql/pgbackrest.d',
+    'repo1-retention-full=4',
+    'repo1-retention-diff=14',
+  ]) {
     if (!backupConfig.includes(setting)) fail(`${profileName} lacks ${setting}`);
   }
   const schedule = readFileSync('database/init-scripts/04-setup-backup.sql', 'utf8');

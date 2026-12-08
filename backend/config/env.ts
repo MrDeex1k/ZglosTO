@@ -39,6 +39,7 @@ const ObjectStorageEnvironmentSchema = z
     publicEndpoint: z.url(),
     region: RequiredStringSchema,
     secretAccessKey: RequiredStringSchema,
+    tlsCaPath: RequiredStringSchema.nullable(),
     uploadExpirySeconds: z.number().int().min(60).max(3_600),
   })
   .strict();
@@ -306,7 +307,7 @@ export function validateObjectStorageEnvironment(): ObjectStorageEnvironment {
   }
   const endpoint = validUrl('S3_ENDPOINT', required('S3_ENDPOINT'));
   const production = process.env.NODE_ENV === 'production';
-  if (production && endpoint !== 'http://rustfs:9000') {
+  if (production) {
     validHttpsUrl('S3_ENDPOINT', endpoint);
   }
   const validatePublicEndpoint = production ? validHttpsUrl : validUrl;
@@ -318,6 +319,7 @@ export function validateObjectStorageEnvironment(): ObjectStorageEnvironment {
         ? endpoint
         : validatePublicEndpoint('S3_PUBLIC_ENDPOINT', required('S3_PUBLIC_ENDPOINT'))
       : validatePublicEndpoint('S3_PUBLIC_ENDPOINT', configuredPublicEndpoint);
+  const tlsCaPath = optional('S3_TLS_CA_PATH');
 
   return ObjectStorageEnvironmentSchema.parse({
     accessKeyId: required('S3_ACCESS_KEY_ID'),
@@ -332,6 +334,7 @@ export function validateObjectStorageEnvironment(): ObjectStorageEnvironment {
     publicEndpoint,
     region: required('S3_REGION'),
     secretAccessKey: required('S3_SECRET_ACCESS_KEY'),
+    tlsCaPath,
     uploadExpirySeconds: positiveInteger(
       'S3_UPLOAD_EXPIRY_SECONDS',
       process.env.S3_UPLOAD_EXPIRY_SECONDS?.trim() || '300',

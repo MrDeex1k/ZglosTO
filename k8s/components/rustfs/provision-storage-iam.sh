@@ -28,7 +28,13 @@ export RC_CONFIG_DIR
 trap 'rm -rf "$RC_CONFIG_DIR"' EXIT HUP INT TERM
 # Keep client output private: alias/user commands may contain credential metadata.
 run() { if ! rc "$@" > "$RC_CONFIG_DIR/last-command.log" 2>&1; then fail "RC operation failed: $1 $2 (no credential-bearing output emitted)"; fi; }
-run alias set bootstrap "${S3_ENDPOINT:-http://rustfs:9000}" "$root_access" "$root_secret" --region "$S3_REGION"
+endpoint="${S3_ENDPOINT:-http://rustfs:9000}"
+if [ -n "${S3_TLS_CA_PATH:-}" ]; then
+  [ -r "$S3_TLS_CA_PATH" ] || fail "Unreadable S3_TLS_CA_PATH: $S3_TLS_CA_PATH"
+  run alias set bootstrap "$endpoint" "$root_access" "$root_secret" --region "$S3_REGION" --ca-bundle "$S3_TLS_CA_PATH"
+else
+  run alias set bootstrap "$endpoint" "$root_access" "$root_secret" --region "$S3_REGION"
+fi
 run bucket create "bootstrap/$S3_BUCKET" --region "$S3_REGION" --ignore-existing
 # Bucket-only listing permits HeadBucket/readiness. Objects remain prefix scoped.
 # Separate identities allow independent revocation; current shared adapter needs

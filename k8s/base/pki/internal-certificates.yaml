@@ -100,6 +100,54 @@ spec:
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate
+metadata: { name: nginx-server, namespace: zglosto }
+spec:
+  secretName: zglosto-nginx-server-tls
+  duration: 720h
+  renewBefore: 168h
+  privateKey: { algorithm: ECDSA, size: 256, rotationPolicy: Always }
+  dnsNames:
+    - nginx
+    - nginx.zglosto
+    - nginx.zglosto.svc
+    - nginx.zglosto.svc.cluster.local
+  usages: [server auth]
+  issuerRef: { name: zglosto-service-ca, kind: Issuer }
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: { name: backend-server, namespace: zglosto }
+spec:
+  secretName: zglosto-backend-server-tls
+  duration: 720h
+  renewBefore: 168h
+  privateKey: { algorithm: ECDSA, size: 256, rotationPolicy: Always }
+  dnsNames:
+    - backend
+    - backend.zglosto
+    - backend.zglosto.svc
+    - backend.zglosto.svc.cluster.local
+  usages: [server auth]
+  issuerRef: { name: zglosto-service-ca, kind: Issuer }
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: { name: frontend-server, namespace: zglosto }
+spec:
+  secretName: zglosto-frontend-tls
+  duration: 720h
+  renewBefore: 168h
+  privateKey: { algorithm: ECDSA, size: 256, rotationPolicy: Always }
+  dnsNames:
+    - frontend
+    - frontend.zglosto
+    - frontend.zglosto.svc
+    - frontend.zglosto.svc.cluster.local
+  usages: [server auth]
+  issuerRef: { name: zglosto-service-ca, kind: Issuer }
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
 metadata: { name: authorization-healthcheck-client, namespace: zglosto }
 spec:
   secretName: zglosto-authorization-healthcheck-tls
