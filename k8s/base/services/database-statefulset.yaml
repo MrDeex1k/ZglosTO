@@ -82,7 +82,7 @@ spec:
               value: /run/secrets/database-credentials/postgres-password
             - name: DATABASE_DIRECT_URL_FILE
               value: /run/secrets/database-credentials/database-direct-url
-            - name: PGBACKREST_REPO1_CIPHER_PASS_FILE
+            - name: ZGLOSTO_PGBACKREST_CIPHER_PASS_FILE
               value: /run/secrets/database-credentials/pgbackrest-cipher-pass
             - name: POSTGRES_TLS_CERT_PATH
               value: /run/secrets/database-tls/tls.crt

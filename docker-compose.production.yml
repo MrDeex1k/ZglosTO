@@ -35,7 +35,7 @@ services:
       DATABASE_DIRECT_URL: !reset null
       DATABASE_DIRECT_URL_FILE: /run/secrets/database_direct_url
       PGSSLROOTCERT: /run/secrets/database_ca
-      PGBACKREST_REPO1_CIPHER_PASS_FILE: /run/secrets/pgbackrest_cipher_pass
+      ZGLOSTO_PGBACKREST_CIPHER_PASS_FILE: /run/secrets/pgbackrest_cipher_pass
       POSTGRES_TLS_CERT_PATH: /run/secrets/postgres_server_cert
       POSTGRES_TLS_KEY_PATH: /run/secrets/postgres_server_key
     volumes: !override

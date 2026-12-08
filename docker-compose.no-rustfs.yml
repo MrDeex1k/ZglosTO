@@ -58,7 +58,10 @@ services:
     healthcheck:
       test:
         [
-          'CMD-SHELL',
+          'CMD',
+          '/usr/local/bin/load-container-secrets',
+          'sh',
+          '-ec',
           'psql -v ON_ERROR_STOP=1 "$${DATABASE_DIRECT_URL}" -c "SELECT 1" >/dev/null 2>&1',
         ]
       interval: 4s

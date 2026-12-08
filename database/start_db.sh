@@ -14,12 +14,12 @@ install -o postgres -g postgres -m 0600 "$postgres_tls_key_path" /run/postgresql
 
 install -d -o postgres -g postgres -m 0700 /run/postgresql/pgbackrest.d
 rm -f /run/postgresql/pgbackrest.d/cipher.conf
-if [ -n "${PGBACKREST_REPO1_CIPHER_PASS_FILE:-}" ]; then
-    if [ ! -r "$PGBACKREST_REPO1_CIPHER_PASS_FILE" ]; then
-        printf 'pgBackRest cipher passphrase file is not readable: %s\n' "$PGBACKREST_REPO1_CIPHER_PASS_FILE" >&2
+if [ -n "${ZGLOSTO_PGBACKREST_CIPHER_PASS_FILE:-}" ]; then
+    if [ ! -r "$ZGLOSTO_PGBACKREST_CIPHER_PASS_FILE" ]; then
+        printf 'pgBackRest cipher passphrase file is not readable: %s\n' "$ZGLOSTO_PGBACKREST_CIPHER_PASS_FILE" >&2
         exit 78
     fi
-    pgbackrest_cipher_pass="$(cat -- "$PGBACKREST_REPO1_CIPHER_PASS_FILE")"
+    pgbackrest_cipher_pass="$(cat -- "$ZGLOSTO_PGBACKREST_CIPHER_PASS_FILE")"
     pgbackrest_cipher_pass="${pgbackrest_cipher_pass%$'\r'}"
     if [ "${#pgbackrest_cipher_pass}" -lt 32 ] || [ "$pgbackrest_cipher_pass" != "$(printf '%s' "$pgbackrest_cipher_pass" | tr -d '\r\n')" ]; then
         printf 'pgBackRest cipher passphrase must be a single line of at least 32 characters\n' >&2
@@ -61,13 +61,31 @@ pgbackrest_command=(
     --pg1-user="$POSTGRES_USER"
 )
 
-if ! "${pgbackrest_command[@]}" info >/dev/null 2>&1; then
+# `info` rejects pg* options, so it gets its own command line.
+pgbackrest_info_command=(gosu postgres pgbackrest --stanza=zglosto_db --output=json info)
+
+stop_postgres_and_exit() {
+    kill -TERM "$postgres_pid" 2>/dev/null || true
+    wait "$postgres_pid" || true
+    exit "$1"
+}
+
+pgbackrest_info_json="$("${pgbackrest_info_command[@]}")"
+if [[ "$pgbackrest_info_json" == *'"code":99'* ]]; then
+    # With a cipher configured, a plaintext (or differently keyed) repository surfaces as CryptoError.
+    printf '%s\n' \
+        'pgBackRest repository cannot be read with the configured cipher settings.' \
+        'Do not reuse a plaintext stanza: initialise a fresh encrypted repository (docs/backup-restore.md).' >&2
+    stop_postgres_and_exit 78
+fi
+if [[ "$pgbackrest_info_json" == *'"code":1,'* || "$pgbackrest_info_json" == *'"code":3,'* ]]; then
     echo 'Creating pgBackRest stanza...'
     "${pgbackrest_command[@]}" stanza-create
 fi
 
 "${pgbackrest_command[@]}" check
-if ! "${pgbackrest_command[@]}" info | grep -q 'full backup:'; then
+pgbackrest_info_json="$("${pgbackrest_info_command[@]}")"
+if [[ "$pgbackrest_info_json" != *'"type":"full"'* ]]; then
     echo 'Creating initial pgBackRest full backup...'
     "${pgbackrest_command[@]}" --type=full backup
 fi

@@ -33,6 +33,8 @@ COPY --from=extensions /out/usr/local/lib/postgresql/pg_cron.so /usr/local/lib/p
 COPY --from=extensions /out/usr/local/share/postgresql/extension/pg_cron* /usr/local/share/postgresql/extension/
 
 COPY database/pgbackrest.conf /etc/pgbackrest/pgbackrest.conf
+# pgBackRest reads conf.d by default; start_db.sh writes the runtime cipher file to tmpfs.
+RUN ln -s /run/postgresql/pgbackrest.d /etc/pgbackrest/conf.d
 COPY database/pg_hba.conf /etc/postgresql/pg_hba.conf
 COPY database/init-scripts /docker-entrypoint-initdb.d
 

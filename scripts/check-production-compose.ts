@@ -417,10 +417,28 @@ function validateModes(
     fail('PostgreSQL must support hybrid TLS 1.3 key exchange');
   }
   if (
-    databaseEnvironment.PGBACKREST_REPO1_CIPHER_PASS_FILE !== '/run/secrets/pgbackrest_cipher_pass'
+    databaseEnvironment.ZGLOSTO_PGBACKREST_CIPHER_PASS_FILE !==
+    '/run/secrets/pgbackrest_cipher_pass'
   ) {
     fail(
       'production PostgreSQL must encrypt the pgBackRest repository from a file-backed passphrase',
+    );
+  }
+  const databaseHealthcheck = asRecord(database.healthcheck, 'services.database.healthcheck');
+  if (
+    !Array.isArray(databaseHealthcheck.test) ||
+    databaseHealthcheck.test[1] !== '/usr/local/bin/load-container-secrets'
+  ) {
+    fail('production PostgreSQL healthcheck must resolve DATABASE_DIRECT_URL_FILE');
+  }
+  const databaseDockerfile = readFileSync('database/Dockerfile', 'utf8');
+  const databaseStartScript = readFileSync('database/start_db.sh', 'utf8');
+  if (
+    !databaseDockerfile.includes('ln -s /run/postgresql/pgbackrest.d /etc/pgbackrest/conf.d') ||
+    !databaseStartScript.includes(`"$pgbackrest_info_json" == *'"code":99'*`)
+  ) {
+    fail(
+      'database image must load the runtime pgBackRest cipher and refuse a plaintext repository',
     );
   }
 

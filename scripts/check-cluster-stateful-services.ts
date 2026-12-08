@@ -227,18 +227,14 @@ for (const profileName of ['kubernetes', 'k3s']) {
   if (!database.includes('ssl_groups=X25519MLKEM768:X25519:prime256v1')) {
     fail(`${profileName} PostgreSQL must support hybrid TLS key exchange`);
   }
-  if (!database.includes('name: PGBACKREST_REPO1_CIPHER_PASS_FILE')) {
+  if (!database.includes('name: ZGLOSTO_PGBACKREST_CIPHER_PASS_FILE')) {
     fail(`${profileName} PostgreSQL must mount the pgBackRest repository cipher passphrase file`);
   }
   if (database.includes('name: pgbackrest-scheduler')) {
     fail(`${profileName} must use the image's pg_cron schedule without a second scheduler`);
   }
   const backupConfig = resource(external, 'ConfigMap', 'pgbackrest-config');
-  for (const setting of [
-    'config-include-path=/run/postgresql/pgbackrest.d',
-    'repo1-retention-full=4',
-    'repo1-retention-diff=14',
-  ]) {
+  for (const setting of ['repo1-retention-full=4', 'repo1-retention-diff=14']) {
     if (!backupConfig.includes(setting)) fail(`${profileName} lacks ${setting}`);
   }
   const schedule = readFileSync('database/init-scripts/04-setup-backup.sql', 'utf8');
