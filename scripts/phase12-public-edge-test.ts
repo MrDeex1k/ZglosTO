@@ -2,7 +2,7 @@ import { lookup } from 'node:dns/promises';
 import { writeFileSync } from 'node:fs';
 import { connect } from 'node:tls';
 
-const rawBaseUrl = process.env.PHASE12_PUBLIC_BASE_URL;
+const rawBaseUrl = process.env.PHASE12_PUBLIC_BASE_URL?.trim();
 if (!rawBaseUrl) throw new Error('PHASE12_PUBLIC_BASE_URL is required');
 
 const baseUrl = new URL(rawBaseUrl);
@@ -12,6 +12,28 @@ if (baseUrl.protocol !== 'https:') {
 if (baseUrl.username || baseUrl.password || baseUrl.search || baseUrl.hash) {
   throw new Error('PHASE12_PUBLIC_BASE_URL must not contain credentials, query or fragment');
 }
+
+const rawUploadOrigin = process.env.PHASE12_UPLOAD_ORIGIN?.trim() ?? '';
+const uploadOrigin = rawUploadOrigin ? new URL(rawUploadOrigin) : null;
+if (
+  uploadOrigin &&
+  (uploadOrigin.protocol !== 'https:' ||
+    uploadOrigin.username ||
+    uploadOrigin.password ||
+    uploadOrigin.pathname !== '/' ||
+    uploadOrigin.search ||
+    uploadOrigin.hash)
+) {
+  throw new Error(
+    'PHASE12_UPLOAD_ORIGIN must be an https origin without credentials, path, query or fragment',
+  );
+}
+
+const rawRequirePqc = process.env.PHASE12_REQUIRE_PQC?.trim() ?? '';
+if (rawRequirePqc !== '' && rawRequirePqc !== '0' && rawRequirePqc !== '1') {
+  throw new Error('PHASE12_REQUIRE_PQC must be 0 or 1 when set');
+}
+const requirePqc = rawRequirePqc === '1';
 
 const minimumCertificateDays = Number.parseInt(
   process.env.PHASE12_MINIMUM_CERTIFICATE_DAYS ?? '14',
@@ -66,39 +88,37 @@ function probeTls(origin: URL, hybridOnly: boolean): Promise<EdgeCertificate> {
   });
 }
 
-const certificate = await probeTls(baseUrl, false);
+type VerifiedEdgeCertificate = EdgeCertificate & {
+  minimumDays: number;
+  remainingDays: number;
+};
 
-const certificateValidTo = Date.parse(certificate.validTo);
-if (!certificate.authorized || !Number.isFinite(certificateValidTo)) {
-  throw new Error('Public certificate is not trusted or has an invalid expiration date');
-}
-const remainingCertificateDays = Math.floor(
-  (certificateValidTo - Date.now()) / (24 * 60 * 60 * 1_000),
-);
-if (remainingCertificateDays < minimumCertificateDays) {
-  throw new Error(
-    `Public certificate expires in ${String(remainingCertificateDays)} days; at least ${String(minimumCertificateDays)} required`,
-  );
+function verifyCertificate(label: string, certificate: EdgeCertificate): VerifiedEdgeCertificate {
+  const validTo = Date.parse(certificate.validTo);
+  if (!certificate.authorized || !Number.isFinite(validTo)) {
+    throw new Error(`${label} certificate is not trusted or has an invalid expiration date`);
+  }
+  const remainingDays = Math.floor((validTo - Date.now()) / (24 * 60 * 60 * 1_000));
+  if (remainingDays < minimumCertificateDays) {
+    throw new Error(
+      `${label} certificate expires in ${String(remainingDays)} days; at least ${String(minimumCertificateDays)} required`,
+    );
+  }
+  return {
+    ...certificate,
+    minimumDays: minimumCertificateDays,
+    remainingDays,
+  };
 }
 
-const uploadOrigin = process.env.PHASE12_UPLOAD_ORIGIN;
-const hybridOrigins =
-  process.env.PHASE12_REQUIRE_PQC === '1'
-    ? [baseUrl, ...(uploadOrigin ? [new URL(uploadOrigin)] : [])]
-    : [];
+const certificate = verifyCertificate('Public', await probeTls(baseUrl, false));
+const uploadCertificate = uploadOrigin
+  ? verifyCertificate('Upload', await probeTls(uploadOrigin, false))
+  : null;
+
+const hybridOrigins = requirePqc ? [baseUrl, ...(uploadOrigin ? [uploadOrigin] : [])] : [];
 const hybridTls = await Promise.all(
   hybridOrigins.map(async (origin) => {
-    if (
-      origin.protocol !== 'https:' ||
-      origin.username ||
-      origin.password ||
-      origin.search ||
-      origin.hash
-    ) {
-      throw new Error(
-        'Public TLS probes require HTTPS origins without credentials, query or fragment',
-      );
-    }
     const hybrid = await probeTls(origin, true).catch((cause: unknown) => {
       throw new Error(`X25519MLKEM768 handshake failed for ${origin.origin}`, { cause });
     });
@@ -128,17 +148,15 @@ const routeResults = await Promise.all(
 
 const passed =
   routeResults.every(({ ok, strictTransportSecurity }) => ok && strictTransportSecurity !== null) &&
-  certificate.authorized;
+  certificate.authorized &&
+  (uploadCertificate === null || uploadCertificate.authorized);
 const report = {
   schemaVersion: 1,
   phase: '12',
   baseUrl: baseUrl.origin,
   dns: addresses.map(({ address, family }) => ({ address, family })),
-  certificate: {
-    ...certificate,
-    remainingDays: remainingCertificateDays,
-    minimumDays: minimumCertificateDays,
-  },
+  certificate,
+  ...(uploadCertificate === null ? {} : { uploadCertificate }),
   hybridTls,
   routes: routeResults,
   passed,

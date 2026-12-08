@@ -83,9 +83,12 @@ klucza skonfigurowanego w trybie szyfrowania kończy backup błędem.
 
 Przy odtwarzaniu ustaw `ZGLOSTO_BACKUP_AGE_IDENTITY_FILE`. Wskaż prywatny,
 szyfrowany wolumen roboczy przez `ZGLOSTO_BACKUP_RESTORE_STAGING_ROOT` i zapewnij
-miejsce na kopię szyfrogramów. Skrypt sprawdza pełne strumienie przed
-zatrzymaniem usług. Podczas odtwarzania odszyfrowuje dump i media bezpośrednio
-do procesów restore, a po zakończeniu usuwa katalog roboczy. Przy wymianie klucza
+miejsce na kopię szyfrogramów. Skrypt weryfikuje klucz na manifeście `SHA256SUMS.age`
+przed kopiowaniem dużych archiwów, liczy sumy w trakcie kopiowania i sprawdza pełne
+strumienie przed zatrzymaniem usług. Podczas odtwarzania odszyfrowuje dump i media
+bezpośrednio do procesów restore. Końcowy raport audytu nie jest zapisywany jawnie
+w zaszyfrowanym katalogu kopii; przy niezgodności skrypt wypisuje jego treść na
+`stderr`, a po zakończeniu usuwa katalog roboczy. Przy wymianie klucza
 przechowuj aktualną i poprzednie tożsamości tak długo, jak odpowiadające im kopie.
 Starsze katalogi bez rozszerzeń `.age` nadal obsługuje zwykły restore.
 

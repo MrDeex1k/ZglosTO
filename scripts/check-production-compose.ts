@@ -639,6 +639,15 @@ if (
   fail('contract must identify implemented Phase 11 step 10 and all 54 supported combinations');
 }
 
+const nginxProductionConfig = readFileSync('nginx/production.conf', 'utf8');
+if (
+  !nginxProductionConfig.includes('ssl_protocols TLSv1.3;') ||
+  !nginxProductionConfig.includes('ssl_ecdh_curve X25519MLKEM768:') ||
+  !nginxProductionConfig.includes('proxy_ssl_conf_command Groups X25519MLKEM768:')
+) {
+  fail('production Nginx must configure TLS 1.3 with hybrid X25519MLKEM768 key exchange');
+}
+
 const imageEnvironment = validateImageEnvironment(options.imagesEnvironmentFile);
 if (options.manifestFile !== null) {
   validatePrivateStateFile(options.imagesEnvironmentFile);

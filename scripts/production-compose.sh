@@ -3,6 +3,7 @@
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$ROOT_DIR/scripts/lib/compose-backup-archive.sh"
 ENV_FILE="${PRODUCTION_ENV_FILE:-$ROOT_DIR/.env.production}"
 STATE_DIR="${PRODUCTION_STATE_DIR:-$ROOT_DIR/.state/production-compose}"
 BACKUP_ROOT="${PRODUCTION_BACKUP_ROOT:-$STATE_DIR/backups}"
@@ -204,6 +205,7 @@ validate_secret_files() {
 validate() {
   require_positive_integer PRODUCTION_WAIT_TIMEOUT_SECONDS "$WAIT_TIMEOUT_SECONDS"
   require_positive_integer PRODUCTION_BACKUP_RETENTION_COUNT "$BACKUP_RETENTION_COUNT"
+  load_backup_age_recipient
   configure_compose
   command -v docker >/dev/null 2>&1 || fail "docker is not installed"
   command -v curl >/dev/null 2>&1 || fail "curl is not installed"

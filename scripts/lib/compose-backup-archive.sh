@@ -9,9 +9,23 @@ backup_checksums() {
   fi
 }
 
+backup_stream_sha256() {
+  local label=$1 line
+  if command -v sha256sum >/dev/null 2>&1; then
+    line=$(sha256sum)
+  else
+    line=$(shasum -a 256)
+  fi
+  printf '%s  %s\n' "${line%% *}" "$label"
+}
+
 load_backup_age_recipient() {
   backup_age_recipient=
   if [ -z "${ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE:-}" ]; then return; fi
+  if [ ! -f "$ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE" ] || [ ! -r "$ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE" ]; then
+    printf '[backup] Unreadable backup recipient file: %s\n' "$ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE" >&2
+    return 65
+  fi
 
   backup_age_recipient=$(cat -- "$ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE")
   # A single native hybrid recipient keeps the entire backup off classical-only keys.

@@ -224,8 +224,7 @@ test(
   'hybrid age backups restore and reject tampering before stopping writers',
   {
     skip:
-      spawnSync('age', ['--version']).status !== 0 ||
-      spawnSync('age-keygen', ['--version']).status !== 0,
+      spawnSync('age', ['--version']).status !== 0 || spawnSync('age-keygen', ['-pq']).status !== 0,
   },
   () => {
     const fixture = maintenanceFixture();
@@ -264,6 +263,22 @@ test(
       const restore = { ZGLOSTO_BACKUP_AGE_IDENTITY_FILE: identity };
       const recovered = fixture.run('restore-compose.sh', backup, restore);
       assert.equal(recovered.status, 0, recovered.stderr);
+
+      const auditFailed = fixture.run('restore-compose.sh', backup, {
+        ...restore,
+        MOCK_FAIL: 'audit',
+        MOCK_AUDIT_EXIT: '2',
+      });
+      assert.equal(auditFailed.status, 2, auditFailed.stderr);
+      assert.match(auditFailed.stderr, /Post-restore Object Storage audit report:\n\{\}/u);
+      assert.deepEqual(readdirSync(backup).sort(), [
+        'SHA256SUMS.age',
+        'database.dump.age',
+        'metadata.txt.age',
+        'object-storage-audit.json.age',
+        'object-storage.ndjson.gz.age',
+      ]);
+
       const commands = readFileSync(fixture.log, 'utf8');
       writeFileSync(join(backup, 'database.dump.age'), 'corrupted');
       const corrupted = fixture.run('restore-compose.sh', backup, restore);
@@ -274,6 +289,120 @@ test(
     }
   },
 );
+
+test('encrypted restore surfaces post-restore audit failures and rejects unreadable keys early', () => {
+  const fixture = maintenanceFixture();
+  try {
+    const bin = join(fixture.directory, 'bin');
+    const stagingRoot = join(fixture.directory, 'staging');
+    mkdirSync(stagingRoot, { mode: 0o700 });
+    writeFileSync(
+      join(bin, 'age'),
+      `#!/usr/bin/env bash
+set -euo pipefail
+if [ "$1" = "--encrypt" ]; then
+  printf 'MOCKAGE:%s\\n' "$3"
+  cat
+elif [ "$1" = "--decrypt" ]; then
+  identity=$(cat -- "$3")
+  file=$4
+  IFS= read -r header < "$file"
+  [ "$header" = "MOCKAGE:$identity" ] || { printf 'age: no identity matched\\n' >&2; exit 1; }
+  tail -n +2 "$file"
+else
+  exit 2
+fi
+`,
+      { mode: 0o755 },
+    );
+
+    const backup = join(fixture.directory, 'backup');
+    const recipient = join(fixture.directory, 'recipient');
+    const wrongIdentity = join(fixture.directory, 'wrong-identity');
+    const pqKey = 'age1pq1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq';
+    writeFileSync(recipient, `${pqKey}\n`, { mode: 0o600 });
+    writeFileSync(wrongIdentity, 'age1pq1differentkey\n', { mode: 0o600 });
+
+    const missingRecipient = fixture.run('backup-compose.sh', join(fixture.directory, 'nope'), {
+      ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE: join(fixture.directory, 'missing-recipient'),
+    });
+    assert.equal(missingRecipient.status, 65, missingRecipient.stderr);
+    assert.equal(existsSync(fixture.log), false);
+
+    const saved = fixture.run('backup-compose.sh', backup, {
+      ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE: recipient,
+    });
+    assert.equal(saved.status, 0, saved.stderr);
+
+    const commandsAfterBackup = readFileSync(fixture.log, 'utf8');
+    const missingIdentity = fixture.run('restore-compose.sh', backup, {
+      ZGLOSTO_BACKUP_AGE_IDENTITY_FILE: join(fixture.directory, 'missing-identity'),
+      ZGLOSTO_BACKUP_RESTORE_STAGING_ROOT: stagingRoot,
+    });
+    assert.equal(missingIdentity.status, 65, missingIdentity.stderr);
+    assert.equal(readFileSync(fixture.log, 'utf8'), commandsAfterBackup);
+    assert.deepEqual(readdirSync(stagingRoot), []);
+
+    const badIdentity = fixture.run('restore-compose.sh', backup, {
+      ZGLOSTO_BACKUP_AGE_IDENTITY_FILE: wrongIdentity,
+      ZGLOSTO_BACKUP_RESTORE_STAGING_ROOT: stagingRoot,
+    });
+    assert.notEqual(badIdentity.status, 0);
+    assert.equal(readFileSync(fixture.log, 'utf8'), commandsAfterBackup);
+    assert.deepEqual(readdirSync(stagingRoot), []);
+
+    const auditFailed = fixture.run('restore-compose.sh', backup, {
+      ZGLOSTO_BACKUP_AGE_IDENTITY_FILE: recipient,
+      ZGLOSTO_BACKUP_RESTORE_STAGING_ROOT: stagingRoot,
+      MOCK_FAIL: 'audit',
+      MOCK_AUDIT_EXIT: '2',
+    });
+    assert.equal(auditFailed.status, 2, auditFailed.stderr);
+    assert.match(auditFailed.stderr, /Post-restore Object Storage audit report:\n\{\}/u);
+    assert.deepEqual(readdirSync(stagingRoot), []);
+    assert.equal(existsSync(join(backup, 'post-restore-object-storage-audit.json')), false);
+
+    const recovered = fixture.run('restore-compose.sh', backup, {
+      ZGLOSTO_BACKUP_AGE_IDENTITY_FILE: recipient,
+      ZGLOSTO_BACKUP_RESTORE_STAGING_ROOT: stagingRoot,
+    });
+    assert.equal(recovered.status, 0, recovered.stderr);
+    assert.deepEqual(readdirSync(stagingRoot), []);
+  } finally {
+    rmSync(fixture.directory, { recursive: true, force: true });
+  }
+});
+
+test('public edge probe rejects ambiguous PQC flag and invalid upload origins', () => {
+  const probeScript = join(root, 'scripts', 'phase12-public-edge-test.ts');
+  const invalidFlag = spawnSync('bun', [probeScript], {
+    cwd: root,
+    env: {
+      ...process.env,
+      PHASE12_PUBLIC_BASE_URL: 'https://zglosto.example.invalid',
+      PHASE12_REQUIRE_PQC: 'true',
+      PHASE12_UPLOAD_ORIGIN: '',
+    },
+    encoding: 'utf8',
+    timeout: 10_000,
+  });
+  assert.notEqual(invalidFlag.status, 0);
+  assert.match(invalidFlag.stderr, /PHASE12_REQUIRE_PQC must be 0 or 1/u);
+
+  const invalidUpload = spawnSync('bun', [probeScript], {
+    cwd: root,
+    env: {
+      ...process.env,
+      PHASE12_PUBLIC_BASE_URL: 'https://zglosto.example.invalid',
+      PHASE12_REQUIRE_PQC: '0',
+      PHASE12_UPLOAD_ORIGIN: 'https://uploads.example.invalid/bucket',
+    },
+    encoding: 'utf8',
+    timeout: 10_000,
+  });
+  assert.notEqual(invalidUpload.status, 0);
+  assert.match(invalidUpload.stderr, /PHASE12_UPLOAD_ORIGIN must be an https origin/u);
+});
 
 test('backup failure resumes services; failed restore leaves writers stopped', () => {
   const fixture = maintenanceFixture();

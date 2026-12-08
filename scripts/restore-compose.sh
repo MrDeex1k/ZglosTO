@@ -33,21 +33,29 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 if [ -e "$backup_directory/SHA256SUMS.age" ] || [ -e "$backup_directory/database.dump.age" ]; then
-  if [ -z "${ZGLOSTO_BACKUP_AGE_IDENTITY_FILE:-}" ] || ! command -v age >/dev/null 2>&1; then
-    printf '[restore] Encrypted backup requires age (1.3+) and ZGLOSTO_BACKUP_AGE_IDENTITY_FILE\n' >&2
+  if [ -z "${ZGLOSTO_BACKUP_AGE_IDENTITY_FILE:-}" ] ||
+    [ ! -f "$ZGLOSTO_BACKUP_AGE_IDENTITY_FILE" ] ||
+    [ ! -r "$ZGLOSTO_BACKUP_AGE_IDENTITY_FILE" ] ||
+    ! command -v age >/dev/null 2>&1; then
+    printf '[restore] Encrypted backup requires age (1.3+) and a readable ZGLOSTO_BACKUP_AGE_IDENTITY_FILE\n' >&2
     exit 65
   fi
-  restore_staging=$(mktemp -d "${ZGLOSTO_BACKUP_RESTORE_STAGING_ROOT:-${TMPDIR:-/tmp}}/zglosto-restore.XXXXXXXX")
   ciphertext_files=("${backup_payload[@]/%/.age}")
   for required_file in "${ciphertext_files[@]}" SHA256SUMS.age; do
     if [ ! -f "$backup_directory/$required_file" ] || [ -L "$backup_directory/$required_file" ]; then
       printf 'Missing or invalid encrypted backup file: %s\n' "$required_file" >&2
       exit 66
     fi
-    cp -- "$backup_directory/$required_file" "$restore_staging/$required_file"
   done
+  restore_staging=$(mktemp -d "${ZGLOSTO_BACKUP_RESTORE_STAGING_ROOT:-${TMPDIR:-/tmp}}/zglosto-restore.XXXXXXXX")
+  # Verify the identity and age version against the small manifest before copying large payloads.
+  cp -- "$backup_directory/SHA256SUMS.age" "$restore_staging/SHA256SUMS.age"
   read_restore_payload SHA256SUMS > "$restore_staging/SHA256SUMS.expected"
-  (cd "$restore_staging" && backup_checksums "${ciphertext_files[@]}") > "$restore_staging/SHA256SUMS.actual"
+  : > "$restore_staging/SHA256SUMS.actual"
+  for required_file in "${ciphertext_files[@]}"; do
+    tee -- "$restore_staging/$required_file" < "$backup_directory/$required_file" \
+      | backup_stream_sha256 "$required_file" >> "$restore_staging/SHA256SUMS.actual"
+  done
   if ! cmp -s "$restore_staging/SHA256SUMS.expected" "$restore_staging/SHA256SUMS.actual"; then
     printf '[restore] Encrypted backup checksums do not match\n' >&2
     exit 65
@@ -116,8 +124,20 @@ if [ "${#services_to_resume[@]}" -eq 0 ] || [[ " ${services_to_resume[*]} " != *
   temporary_pgbouncer=true
 fi
 resume_service pgbouncer
+post_restore_audit="${restore_staging:-$backup_directory}/post-restore-object-storage-audit.json"
+audit_status=0
+set +e
 "${operations_compose[@]}" run --rm --no-deps -T backend bun dist/operations/object-storage-audit-cli.js \
-  > "${restore_staging:-$backup_directory}/post-restore-object-storage-audit.json"
+  > "$post_restore_audit"
+audit_status=$?
+set -e
+if [ "$audit_status" -ne 0 ]; then
+  if [ -n "$restore_staging" ] && [ -s "$post_restore_audit" ]; then
+    printf '[restore] Post-restore Object Storage audit report:\n' >&2
+    cat -- "$post_restore_audit" >&2
+  fi
+  exit "$audit_status"
+fi
 
 if [ "$temporary_pgbouncer" = true ]; then
   "${compose[@]}" stop pgbouncer >/dev/null
