@@ -10,29 +10,71 @@ operacji bazodanowych, negatywne testy certyfikatów i pełną integrację. Prod
 certyfikatami oraz powtórzenie testów w profilach Compose, Kubernetes i K3s pozostają
 w Fazach 9 i 12.
 
-## Hybrydowa wymiana kluczy TLS
+## Hybrydowa wymiana kluczy TLS i gotowość PQC
 
-Produkcyjny Nginx oraz PostgreSQL oferują `X25519MLKEM768` w TLS 1.3.
-Bun używa tej samej grupy dla klientów bazy, brokera RabbitMQ, Authorization
-i bramy LLM oraz na listenerach mTLS Authorization i bramy LLM. Traefik używa
-minimum TLS 1.3 i dziedziczy grupy z Go. Zachowujemy obsługę klientów wybierających
-klasyczne grupy. Certyfikaty usług nadal służą do uwierzytelniania.
+Wszystkie produkcyjne odcinki TLS 1.3 obsługują i preferują hybrydową wymianę kluczy
+`X25519MLKEM768` (IETF RFC 10024, łączącą klasyczne X25519 z NIST FIPS 203 ML-KEM-768)
+z zachowaniem klasycznego fallbacku (`X25519`, `P-256`) dla starszych klientów (w tym
+starszych urządzeń mobilnych):
 
-Na środowisku akceptacyjnym uruchom sondę dla aplikacji i publicznego hosta uploadu,
-jeśli używa osobnej domeny.
+- **Brzeg publiczny i za ingressem:** produkcyjny Nginx (`nginx:1.31.10`, OpenSSL 3.5.9)
+  używa `TLSv1.3` i `X25519MLKEM768` na listenerze publicznym (`8443`), hoście `uploads.*`
+  oraz wewnętrznym listenerze K8s (`1235 ssl`). Traefik w K8s/K3s wymusza `VersionTLS13`
+  zarówno na publicznym `TLSOption/public-tls13`, jak i na odcinku `Traefik -> Nginx`
+  przez `ServersTransport/nginx-internal-tls13` z weryfikacją certyfikatu serwera `nginx`
+  (`insecureSkipVerify: false`, `rootCAs: zglosto-nginx-server-tls`), dziedzicząc hybrydowe
+  grupy Go.
+- **Proxy -> aplikacja i magazyn mediów (profil produkcyjny):**
+  - `nginx -> backend:3000` (NestJS HTTPS `TLSv1.3`, `X25519MLKEM768`, certyfikat
+    `backend-server` z Service CA, zweryfikowany healthcheck `dist/nest/health/healthcheck.js`);
+  - `nginx -> frontend:8080` (statyczny Nginx `TLSv1.3`, `X25519MLKEM768`, certyfikat
+    `frontend-server` z Service CA);
+  - `nginx (uploads.*) -> rustfs:9000` (zweryfikowany `TLSv1.3` + `X25519MLKEM768`,
+    `proxy_ssl_name rustfs` przy zachowaniu nagłówka `Host` dla podpisów SigV4);
+  - `backend / media_worker / storage_provision -> rustfs:9000` (`https://rustfs:9000` z
+    `S3_TLS_CA_PATH`, `rc --ca-bundle` oraz healthcheck `curl --cacert`; w `NODE_ENV=production`
+    `S3_ENDPOINT` i `S3_PUBLIC_ENDPOINT` zawsze wymagają `https://`).
+- **Usługi wewnętrzne i dane:** `authorization` mTLS, `llm_gateway` mTLS, KEDA HTTP
+  Interceptor (`TLSv1.3`), RabbitMQ `4.4.1` (Erlang/OTP 29 + OpenSSL 3.5.10, `x25519mlkem768`
+  jako pierwsza grupa w `ssl:groups()`), PgBouncer `1.26.1` (OpenSSL 3.5.8) oraz
+  PostgreSQL `19.0` (`ssl_min_protocol_version=TLSv1.3`, `ssl_groups=X25519MLKEM768:...`).
+
+### Egzekwowalna weryfikacja na stagingu (bez zmiany wdrożenia)
+
+Na środowisku akceptacyjnym uruchom wyłącznie odczytowe sondy dla brzegu
+(użytkownik/CDN, host uploadu i bezpośredni origin) oraz dla PgBouncera i usług wewnętrznych:
 
 ```bash
 PHASE12_PUBLIC_BASE_URL=https://zglosto.example.org \
 PHASE12_UPLOAD_ORIGIN=https://uploads.zglosto.example.org \
+PHASE12_ORIGIN_CONNECT_HOST=203.0.113.20 \
 PHASE12_REQUIRE_PQC=1 bun run phase12:edge
+
+PHASE12_TRANSPORT_TARGETS_FILE=/etc/zglosto/pqc-transport-targets.json \
+  bun run phase12:pqc:transport
 ```
 
-Wynik potwierdza, że wskazane hosty przyjmują klienta oferującego wyłącznie grupę
-hybrydową. Dla CDN, PgBouncera i KEDA sprawdź każdy odcinek osobno, łącznie
-z grupą wybieraną przez zwykłego klienta. W produkcji publiczny endpoint S3
-i endpoint zewnętrznego dostawcy muszą używać HTTPS. Lokalny `rustfs:9000` działa
-na wydzielonej sieci. Odcinki HTTP za Traefikiem i między Nginx a backendem
-wymagają osobnego wdrożenia TLS.
+`phase12:edge` weryfikuje zaufany łańcuch i ważność certyfikatów, faktyczną grupę negocjowaną
+przez zwykłego klienta (przez OpenSSL 3.5+ `s_client`), akceptację klienta wyłącznie
+hybrydowego (`X25519MLKEM768`) oraz kompatybilność klasycznego fallbacku (`X25519:P-256`)
+dla każdego wskazanego odcinka (CDN/public, upload, direct origin). `phase12:pqc:transport`
+powtarza ten sam dowód (z pełną weryfikacją CA i nazwy hosta, bez zmian w konfiguracji)
+dla PgBouncera (`-starttls postgres`), PostgreSQL, RabbitMQ, RustFS, Backendu, Frontendu,
+Authorization mTLS i LLM Gateway. Sam zapis konfiguracji w repozytorium ani lokalny test
+nie zastępują certyfikacji na żywym stagingu/produkcji.
+
+### Rozróżnienie KEX, szyfrowania danych, uwierzytelniania i podpisów (ocena i plan przejściowy)
+
+| Warstwa                                   | Mechanizm w ZgłosTO                                                                                                           | Status PQC                                                    | Krok przejściowy i ograniczenia                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Wymiana kluczy TLS (KEX)**              | TLS 1.3 `X25519MLKEM768` (RFC 10024 / FIPS 203) + klasyczny fallback                                                          | **Wdrożone** w konfiguracji produkcyjnej (Compose i K8s/K3s)  | Zewnętrzne CDN/S3/R2/Redis/LLM/OTLP zależą od wsparcia dostawcy; potwierdź sondami na stagingu.                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Klienci mobilni (Expo / RN)**           | Systemowy TLS 1.3 (iOS `URLSession`, Android Conscrypt/BoringSSL)                                                             | **Zależne od OS**                                             | iOS `URLSession` negocjuje `X25519MLKEM768` domyślnie; Android zależy od wersji Conscrypt/Mainline. Publiczny Nginx zachowuje klasyczny fallback `X25519`/`P-256`.                                                                                                                                                                                                                                                                                                                                                        |
+| **Szyfrowanie danych i kopii**            | `age` PQ (`age1pq1...`, ML-KEM-768+X25519), pgBackRest `AES-256-CBC`, LUKS2/KMS `AES-256`                                     | **Wdrożone** w skryptach kopii; wolumeny po stronie hosta/CSI | Symetryczne AES-256 i ChaCha20-Poly1305 zachowują odporność kwantową wg NIST IR 8547 i NSA CNSA 2.0. Szczegóły: [backup-restore.md](backup-restore.md).                                                                                                                                                                                                                                                                                                                                                                   |
+| **Sesje, tokeny, HMAC (bez JWT)**         | Better Auth nieprzezroczyste sesje DB + cookie HMAC-SHA256; workload auth HMAC-SHA256; S3 SigV4 HMAC-SHA256; SCRAM-SHA-256    | **Odporne (symetryczne >=256 bit)**                           | Aplikacja nie wystawia asymetrycznych JWT (`RS256`/`ES256`). Nie projektujemy własnego protokołu; przy ewentualnym dodaniu zewnętrznego OIDC/JWT śledź standardy IETF JOSE ML-DSA dopiero po wsparciu obu stron.                                                                                                                                                                                                                                                                                                          |
+| **Własna PKI (X.509) i publiczny WebPKI** | ECDSA P-256, krótkie certyfikaty liści (`720h` w K8s, `rotationPolicy: Always`), oddzielne Service CA i Database CA           | **Klasyczne podpisy (krypto-agility gotowe)**                 | Podpisy uwierzytelniające TLS online nie podlegają atakowi HNDL. Przypięty `cert-manager` `v1.21.0` nie ma jeszcze GA ML-DSA (`MLDSAPrivateKeys` to alpha od `v1.22`), a nie wszystkie runtime'y weryfikujące (Bun, `rustls`, OpenSSL, Erlang, przeglądarki/WebPKI) zapewniają pełną zgodność RFC 9881. Migracja wewnętrznej PKI do ML-DSA (FIPS 204 / RFC 9881) po GA cert-managera i pełnej weryfikacji w każdym runtime; WebPKI zgodnie z CA/B Forum i harmonogramem NIST IR 8547 (deprekacja po 2030, zakaz po 2035). |
+| **Wydania i integralność artefaktów**     | Dokładny tag Git, natywny build ze źródeł, sumy SHA-256 w `manifest.json` i manifeście plików                                 | **SHA-256 (odporny na preobraz)**                             | Brak centralnego registry i CI w obecnym modelu. Po uruchomieniu podpisywania wydań wdrażać standardowe podpisy (Sigstore/Cosign lub Git z ML-DSA/SLH-DSA wg FIPS 204/205 i CNSA 2.0), gdy podpisujący i weryfikatory hosta potwierdzą wsparcie.                                                                                                                                                                                                                                                                          |
+| **SSH i VPN (administracja hosta)**       | Szablon OpenSSH `deploy/compose/sshd-pqc.conf` (`mlkem768x25519-sha256` + `sntrup761x25519-sha512`) oraz audyt `phase12:host` | **Gotowy drop-in dla KEX SSH**                                | Zainstaluj na hoście Ubuntu z OpenSSH 9.9+/10.0+ (10.0 używa `mlkem768x25519-sha256` domyślnie). Klucze tożsamości SSH pozostają Ed25519 do standaryzacji kluczy PQC w OpenSSH. Dla VPN administracyjnego użyj IKEv2 z RFC 9370 lub WireGuard + Rosenpass.                                                                                                                                                                                                                                                                |
+| **Lokalny Redis i Docker Model Runner**   | Lokalny Redis (brak PII, brak dysku) i DMR (lokalna sieć `llm-runtime-net`)                                                   | **Ograniczenia architektoniczne**                             | `redis:8.12.1-alpine3.23` obsługuje TLS 1.3 + `X25519MLKEM768` (zewnętrzny tryb wymusza `rediss://`; tryb lokalny zachowuje zgodność testów dla danych nieosobowych). DMR udostępnia obecnie HTTP na prywatnej sieci — włączyć TLS, gdy runtime DMR udostępni natywny listener TLS.                                                                                                                                                                                                                                       |
 
 ## Decyzja
 
@@ -57,25 +99,32 @@ wymagają osobnego wdrożenia TLS.
 ## Topologia
 
 ```text
-Przeglądarka / Expo
-        │ HTTPS + sesja Better Auth
+Przeglądarka / Expo (HTTPS TLS 1.3 + X25519MLKEM768, fallback X25519/P-256)
+        │
         ▼
-Nginx / Ingress
-        ├── mTLS jako nginx-client ──────► authorization
-        └── wewnętrzny transport ────────► backend
-                                               │
-                                               └── mTLS jako backend-client
-                                                    ─────────► authorization
+Traefik (K8s/K3s: ServersTransport TLS 1.3 + Service CA)
+        │
+        ▼
+Nginx (Compose prod: 8443 TLS 1.3; K8s: 1235 TLS 1.3)
+        ├── mTLS jako nginx-client (TLS 1.3 + X25519MLKEM768) ──► authorization:9956
+        ├── TLS 1.3 + X25519MLKEM768 (Service CA) ──────────────► backend:3000
+        ├── TLS 1.3 + X25519MLKEM768 (Service CA) ──────────────► frontend:8080
+        ├── TLS 1.3 + X25519MLKEM768 (uploads.*, Service CA) ───► rustfs:9000
+        └── mTLS jako nginx-client (/llm/health) ───────────────► llm_gateway:8130
+
+backend ── mTLS jako backend-client ────────────────────────────► authorization:9956
+backend ── mTLS + HMAC-SHA256 ──────────────────────────────────► llm_gateway:8130
+backend / media_worker / storage_provision ── HTTPS TLS 1.3 ────► rustfs:9000 / S3
 
 backend ──────────┐
-authorization ────┼── PostgreSQL protocol + TLS + SCRAM ──► PgBouncer
-media_worker ─────┘                                           │
-                                                            └── PostgreSQL protocol
-                                                                + TLS + SCRAM
-                                                                ──► PostgreSQL
+authorization ────┼── PostgreSQL TLS 1.3 + X25519MLKEM768 + SCRAM ──► PgBouncer:6432
+media_worker ─────┘                                                     │
+                                                                      └── TLS 1.3 + X25519MLKEM768
+                                                                          + verify-full + SCRAM
+                                                                          ──► PostgreSQL:54325
 
-backend ───────────────► RabbitMQ ◄────────────── media_worker
-                 AMQPS/TLS 1.3
+backend ───────────────► RabbitMQ:5671 ◄────────────── media_worker
+                 AMQPS/TLS 1.3 + x25519mlkem768
 ```
 
 Authorization nie wywołuje obecnie backendu. Jeżeli taki kierunek pojawi się później, backend
@@ -228,10 +277,16 @@ infrastrukturalną Fazy 12.
 
 ## Źródła techniczne
 
+- [IETF RFC 10024](https://www.rfc-editor.org/rfc/rfc10024) — hybrydowa wymiana kluczy PQ/T dla TLS 1.3 (`X25519MLKEM768`).
+- [IETF RFC 9881](https://www.rfc-editor.org/rfc/rfc9881) — kodowanie ML-DSA w certyfikatach X.509.
+- [IETF RFC 9370](https://www.rfc-editor.org/rfc/rfc9370) — wielokrotna wymiana kluczy (hybrydowa PQC) w IKEv2.
+- [NIST FIPS 203 / 204 / 205 oraz NIST IR 8547](https://csrc.nist.gov/projects/post-quantum-cryptography) — standardy ML-KEM, ML-DSA, SLH-DSA i harmonogram migracji (deprekacja klasycznych kluczy publicznych po 2030, zakaz po 2035).
+- [NSA CNSA 2.0 i CISA PQC](https://www.cisa.gov/quantum) — zalecenia dla infrastruktury krytycznej i rozróżnienie KEX, szyfrowania symetrycznego i podpisów.
 - [Hono RPC](https://hono.dev/docs/guides/rpc) — typowany klient nadal używa HTTP/fetch.
 - [TLS PgBouncera](https://www.pgbouncer.org/config.html) — niezależne ustawienia klienta i
   połączenia upstream.
-- [TLS PostgreSQL 18](https://www.postgresql.org/docs/18/libpq-ssl.html) — tryby weryfikacji
-  certyfikatu i nazwy serwera.
+- [TLS PostgreSQL 19](https://www.postgresql.org/docs/current/libpq-ssl.html) — tryby weryfikacji
+  certyfikatu, `ssl_groups` i nazwy serwera.
+- [Traefik ServersTransport](https://doc.traefik.io/traefik/routing/services/#serverstransport) — weryfikacja TLS 1.3 za ingressem (`rootCAs`).
 - [API Docker Model Runner](https://docs.docker.com/ai/model-runner/api-reference/) — API
   zgodne z OpenAI przez HTTP.

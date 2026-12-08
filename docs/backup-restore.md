@@ -74,8 +74,11 @@ W środowisku odzyskiwania wygeneruj parę przez `age-keygen -pq -o identity.txt
 Na host wykonujący kopie skopiuj wyłącznie plik odbiorcy wygenerowany przez
 `age-keygen -y identity.txt` i wskaż go przez `ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE`.
 Skrypt przyjmuje pojedynczy publiczny klucz `age1pq1…` dla hybrydy ML-KEM-768 i X25519.
+Ustaw `ZGLOSTO_BACKUP_REQUIRE_ENCRYPTION=1` w `/etc/zglosto/compose-host.env`, aby skrypt
+zakończył się błędem (fail-closed) w przypadku braku `ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE`,
+zamiast zapisać kopię jawną.
 Konfiguracja obejmuje również automatyczne kopie wykonywane przed wdrożeniem, jeśli
-proces `production-compose.sh` dziedziczy tę zmienną.
+proces `production-compose.sh` dziedziczy te zmienne.
 
 Dump, zdjęcia, metadane, raport audytu i manifest sum trafiają do plików `.age`.
 Katalog zaszyfrowanej kopii zawiera szyfrogramy od początku zapisu. Brak lub błąd
@@ -120,18 +123,39 @@ audyt zgłosi każdą nadmiarową albo brakującą zawartość.
 
 ## pgBackRest
 
-pgBackRest jest drugą, fizyczną warstwą ochrony PostgreSQL:
+pgBackRest jest drugą, fizyczną warstwą ochrony PostgreSQL (pełna historia zgłoszeń, kont i
+metadanych zdjęć):
 
 - WAL jest wysyłany przez `archive_command`;
 - przy pierwszym starcie powstaje stanza i pierwszy pełny backup;
 - pełny backup jest wykonywany w niedzielę o 02:00;
 - backup różnicowy jest wykonywany codziennie o 03:00;
-- retencja wynosi cztery pełne i czternaście różnicowych backupów.
+- retencja wynosi cztery pełne i czternaście różnicowych backupów;
+- w profilach produkcyjnych (Compose przez `/run/secrets/pgbackrest_cipher_pass`,
+  Kubernetes/K3s przez klucz `PGBACKREST_REPO1_CIPHER_PASS` w `zglosto-database-credentials`)
+  `database/start_db.sh` włącza szyfrowanie repozytorium `repo1-cipher-type=aes-256-cbc`
+  przez prywatny plik w tmpfs `/run/postgresql/pgbackrest.d/cipher.conf` (mode `0600`, poza
+  trwałym dyskiem). Wymagane jest jednoliniowe hasło o wysokiej entropii (>=32 znaki),
+  przechowywane osobno od repozytorium kopii. Symetryczny AES-256 pozostaje odporny kwantowo
+  zgodnie z NIST IR 8547 i NSA CNSA 2.0.
 
 Repozytorium pgBackRest musi być przechowywane na trwałym nośniku innym niż podstawowy dysk
-PostgreSQL w środowisku produkcyjnym. Automatyczny test projektu odtwarza przenośny dump
-logiczny; procedurę PITR z pgBackRest należy dodatkowo ćwiczyć w docelowej infrastrukturze.
-Faza 12 wymaga osobnego restore drill oraz pomiaru RTO/RPO dla Compose, Kubernetes i K3s.
+PostgreSQL w środowisku produkcyjnym (a przy replikacji do zewnętrznego S3/R2 — wyłącznie
+po HTTPS TLS 1.3). Automatyczny test projektu odtwarza przenośny dump logiczny; procedurę
+PITR z zaszyfrowanego repozytorium pgBackRest należy dodatkowo ćwiczyć w docelowej
+infrastrukturze. Faza 12 wymaga osobnego restore drill oraz pomiaru RTO/RPO dla Compose,
+Kubernetes i K3s.
+
+## Ochrona danych roboczych i eksportów w rzeczywistej architekturze
+
+| Strumień / magazyn                                    | Zawartość                                                                                                                                              | Ochrona w spoczynku i transporcie                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **PostgreSQL `/var/lib/postgresql`**                  | Historia zgłoszeń, konta, sesje, metadane zdjęć                                                                                                        | Transport: TLS 1.3 + `X25519MLKEM768`. Spoczynek: pełne szyfrowanie dysku/wolumenu hosta (`LUKS2` / `dm-crypt` `aes-xts-plain64`, 512-bit = AES-256-XTS) w Compose lub szyfrowana klasa wolumenów CSI (np. Longhorn LUKS2 AES-256-XTS) + szyfrowanie `etcd` w K8s/K3s.                                                                                                                                                                                                    |
+| **pgBackRest `/var/lib/pgbackrest`**                  | Kopie fizyczne i archiwum WAL                                                                                                                          | Szyfrowanie strumienia `AES-256-CBC` (`PGBACKREST_REPO1_CIPHER_PASS_FILE`) + szyfrowany nośnik poza failure domain hosta.                                                                                                                                                                                                                                                                                                                                                 |
+| **Kopie logiczne Compose (`backup-compose.sh`)**      | `database.dump`, `object-storage.ndjson.gz`, audyt, manifest                                                                                           | Hybrydowe szyfrowanie `age` (`age1pq1...`, ML-KEM-768 + X25519 + ChaCha20-Poly1305) strumieniowane bez jawnych plików pośrednich + opcjonalna blokada `ZGLOSTO_BACKUP_REQUIRE_ENCRYPTION=1`.                                                                                                                                                                                                                                                                              |
+| **Magazyn mediów (lokalny RustFS `/data` lub S3/R2)** | Zdjęcia zgłoszeń i realizacji (oryginały i WebP)                                                                                                       | Transport: HTTPS TLS 1.3 + `X25519MLKEM768` (również dla lokalnego RustFS przez `RUSTFS_TLS_PATH` i `S3_TLS_CA_PATH`). Spoczynek: dla zewnętrznego S3/R2 włączyć SSE-S3/SSE-KMS (AES-256), wersjonowanie i Object Lock; dla lokalnego RustFS 1.0.7 wbudowane backendy KMS `local`/`static` są wyłącznie developerskie, więc produkcyjna ochrona `/data` opiera się na szyfrowaniu wolumenu hosta/CSI (`LUKS2` AES-256-XTS) lub zewnętrznym KMS (Vault Transit / AWS KMS). |
+| **RabbitMQ `/var/lib/rabbitmq` i lokalny Redis**      | RabbitMQ: wyłącznie identyfikatory zadań (bez bajtów zdjęć); Redis: hashe HMAC rate-limitingu i publiczny cache (bez PII, `--appendonly no --save ""`) | RabbitMQ: AMQPS TLS 1.3 + `x25519mlkem768` + szyfrowany wolumen. Zewnętrzny Redis: `rediss://` TLS 1.3 + `X25519MLKEM768`.                                                                                                                                                                                                                                                                                                                                                |
+| **Eksporty aplikacyjne**                              | Aplikacja nie wystawia publicznego endpointu masowego eksportu danych                                                                                  | Jedynymi eksportami historii i mediów są kontrolowane strumienie backupu opisane wyżej; dodanie eksportu w przyszłości wymaga transportu TLS 1.3 i braku jawnych plików tymczasowych na dysku.                                                                                                                                                                                                                                                                            |
 
 ## Lifecycle Object Storage
 

@@ -81,10 +81,12 @@ Edytuj pliki lokalnie na hoście. Nie publikuj ich ani renderu konfiguracji w lo
 | `OBJECT_STORAGE_MODE`, `REDIS_MODE`, `OBSERVABILITY_MODE`, `LLM_MODE` | Dokładnie jeden wariant każdego modułu; wymagania opisano niżej.                          |
 | YAML White-Label i materiały miasta                                   | Wersjonowane razem z wydaniem według [konfiguracji miasta](white-label-configuration.md). |
 
-Przygotuj wszystkie pliki z [bazowej listy sekretów](../deploy/compose/required-secret-files.txt),
-sekrety wybranych modułów oraz pliki wymagane przez finalny Compose. Lista bazowa nie
-zastępuje kontroli całego renderu — np. TLS gatewaya ma dodatkowe pliki. Certyfikaty muszą
-pasować do nazw usług i ról klientów opisanych w [TLS/mTLS](transport-security.md).
+Przygotuj wszystkie pliki z [bazowej listy sekretów](../deploy/compose/required-secret-files.txt)
+(w tym certyfikaty `backend-server.*`, `frontend-server.*` i hasło szyfrowania fizycznych
+kopii `pgbackrest-cipher-pass`), sekrety wybranych modułów (dla lokalnego RustFS również
+`rustfs-server.crt` i `rustfs-server.key`) oraz pliki wymagane przez finalny Compose. Lista
+bazowa nie zastępuje kontroli całego renderu — np. TLS gatewaya ma dodatkowe pliki. Certyfikaty
+muszą pasować do nazw usług i ról klientów opisanych w [TLS/mTLS](transport-security.md).
 Nie używaj certyfikatów developerskich ani przykładowych haseł.
 
 Katalogi prywatne powinny mieć uprawnienia `0700`, a pliki sekretów `0600` z właścicielem
@@ -121,8 +123,17 @@ sudo ADMIN_SSH_IPV4_CIDR=203.0.113.10/32 \
 ```
 
 Instalator najpierw wykonuje `nft --check`. Polityka przyjmuje ruch istniejący, loopback
-i ICMP, publikuje HTTPS oraz dopuszcza SSH wyłącznie ze wskazanego IPv4 CIDR. Łańcuch
-forward pozostaje pod kontrolą Dockera; żaden kontener poza Nginx i lokalną Grafaną
+i ICMP, publikuje HTTPS oraz dopuszcza SSH wyłącznie ze wskazanego IPv4 CIDR. Na hoście
+z OpenSSH 9.9+/10.0+ zainstaluj również szablon hybrydowej wymiany kluczy SSH
+(`mlkem768x25519-sha256`):
+
+```bash
+sudo install -o root -g root -m 0644 deploy/compose/sshd-pqc.conf \
+  /etc/ssh/sshd_config.d/90-zglosto-pqc.conf
+sudo sshd -t && sudo systemctl reload ssh
+```
+
+Łańcuch forward pozostaje pod kontrolą Dockera; żaden kontener poza Nginx i lokalną Grafaną
 na `127.0.0.1` nie publikuje portu hosta.
 
 Lokalny RustFS pozostaje wyłącznie w prywatnej sieci Compose. Presigned uploady przechodzą
@@ -307,8 +318,11 @@ ALLOW_PRODUCTION_RESTORE=1 \
 
 Restore jest operacją okna serwisowego: weryfikuje sumy kontrolne, zatrzymuje publiczny
 ruch, odtwarza PostgreSQL i aktywny provider S3, uruchamia usługi oraz audytuje spójność
-obiektów. Certyfikaty i klucze należy najpierw wymienić atomowo na hoście, a dopiero potem
-wykonać `rotate-certs`.
+obiektów. Dla produkcyjnych kopii logicznych ustaw `ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE` oraz
+`ZGLOSTO_BACKUP_REQUIRE_ENCRYPTION=1` w `/etc/zglosto/compose-host.env`. Certyfikaty i klucze
+należy najpierw wymienić atomowo na hoście, a dopiero potem wykonać `rotate-certs` (polecenie
+odtwarza wszystkich konsumentów TLS, w tym `backend`, `frontend`, `llm_gateway` oraz lokalny
+`rustfs`).
 
 ## Diagnostyka i odzyskiwanie
 
