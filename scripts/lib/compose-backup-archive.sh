@@ -21,7 +21,18 @@ backup_stream_sha256() {
 
 load_backup_age_recipient() {
   backup_age_recipient=
-  if [ -z "${ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE:-}" ]; then return; fi
+  local require_encryption="${ZGLOSTO_BACKUP_REQUIRE_ENCRYPTION:-}"
+  if [ -n "$require_encryption" ] && [ "$require_encryption" != '0' ] && [ "$require_encryption" != '1' ]; then
+    printf '[backup] ZGLOSTO_BACKUP_REQUIRE_ENCRYPTION must be 0 or 1 when set\n' >&2
+    return 65
+  fi
+  if [ -z "${ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE:-}" ]; then
+    if [ "$require_encryption" = '1' ]; then
+      printf '[backup] Encrypted backups are required (ZGLOSTO_BACKUP_REQUIRE_ENCRYPTION=1), but ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE is unset\n' >&2
+      return 65
+    fi
+    return
+  fi
   if [ ! -f "$ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE" ] || [ ! -r "$ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE" ]; then
     printf '[backup] Unreadable backup recipient file: %s\n' "$ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE" >&2
     return 65

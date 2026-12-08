@@ -12,6 +12,25 @@ postgres_tls_key_path="${POSTGRES_TLS_KEY_PATH:-/run/secrets/database/postgres-s
 install -o postgres -g postgres -m 0644 "$postgres_tls_cert_path" /run/postgresql/tls/server.crt
 install -o postgres -g postgres -m 0600 "$postgres_tls_key_path" /run/postgresql/tls/server.key
 
+install -d -o postgres -g postgres -m 0700 /run/postgresql/pgbackrest.d
+rm -f /run/postgresql/pgbackrest.d/cipher.conf
+if [ -n "${PGBACKREST_REPO1_CIPHER_PASS_FILE:-}" ]; then
+    if [ ! -r "$PGBACKREST_REPO1_CIPHER_PASS_FILE" ]; then
+        printf 'pgBackRest cipher passphrase file is not readable: %s\n' "$PGBACKREST_REPO1_CIPHER_PASS_FILE" >&2
+        exit 78
+    fi
+    pgbackrest_cipher_pass="$(cat -- "$PGBACKREST_REPO1_CIPHER_PASS_FILE")"
+    pgbackrest_cipher_pass="${pgbackrest_cipher_pass%$'\r'}"
+    if [ "${#pgbackrest_cipher_pass}" -lt 32 ] || [ "$pgbackrest_cipher_pass" != "$(printf '%s' "$pgbackrest_cipher_pass" | tr -d '\r\n')" ]; then
+        printf 'pgBackRest cipher passphrase must be a single line of at least 32 characters\n' >&2
+        exit 78
+    fi
+    install -o postgres -g postgres -m 0600 /dev/null /run/postgresql/pgbackrest.d/cipher.conf
+    printf '[global]\nrepo1-cipher-type=aes-256-cbc\nrepo1-cipher-pass=%s\n' "$pgbackrest_cipher_pass" \
+        > /run/postgresql/pgbackrest.d/cipher.conf
+    unset pgbackrest_cipher_pass
+fi
+
 mkdir -p /var/lib/pgbackrest
 chown postgres:postgres /var/lib/pgbackrest
 install -o postgres -g postgres -m 0600 /dev/null /run/pgbackrest-runtime.env

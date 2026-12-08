@@ -170,7 +170,8 @@ kubectl -n zglosto create secret generic zglosto-database-credentials \
     --from-file=BACKEND_DATABASE_URL=tests/fixtures/database/backend-url \
     --from-file=DATABASE_MEDIA_WORKER_PASSWORD=tests/fixtures/database/media-worker-password \
     --from-file=MEDIA_WORKER_DATABASE_URL=tests/fixtures/database/media-worker-url \
-    --from-literal=DATABASE_DIRECT_URL='postgresql://zglosto_admin:phase9-database-password@database:54325/zglosto_db'
+    --from-literal=DATABASE_DIRECT_URL='postgresql://zglosto_admin:phase9-database-password@database:54325/zglosto_db' \
+    --from-literal=PGBACKREST_REPO1_CIPHER_PASS='phase9-pgbackrest-aes256-cipher-passphrase-fixture'
 kubectl -n zglosto create secret generic zglosto-rabbitmq-credentials \
     --from-literal=RABBITMQ_USER='zglosto' \
     --from-literal=RABBITMQ_PASSWORD='phase9-rabbitmq-password' \

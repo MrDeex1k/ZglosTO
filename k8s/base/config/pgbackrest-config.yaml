@@ -7,6 +7,7 @@ data:
   pgbackrest.conf: |
     [global]
     repo1-path=/var/lib/pgbackrest
+    config-include-path=/run/postgresql/pgbackrest.d
     process-max=2
     log-level-console=info
     repo1-retention-full=4
