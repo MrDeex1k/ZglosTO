@@ -98,6 +98,7 @@ services:
       RABBITMQ_USER_FILE: !reset null
       RABBITMQ_PASSWORD_FILE: !reset null
       RABBITMQ_DEFAULT_USER_FILE: /run/secrets/rabbitmq_user
+      RABBITMQ_HEALTHCHECK_CA_FILE: /run/secrets/service_ca
       RABBITMQ_DEFAULT_PASS_FILE: /run/secrets/rabbitmq_password
     volumes: !override
       - rabbitmq-data:/var/lib/rabbitmq
