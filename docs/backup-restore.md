@@ -133,25 +133,85 @@ metadanych zdjęć):
 - retencja wynosi cztery pełne i czternaście różnicowych backupów;
 - w profilach produkcyjnych (Compose przez `/run/secrets/pgbackrest_cipher_pass`,
   Kubernetes/K3s przez klucz `PGBACKREST_REPO1_CIPHER_PASS` w `zglosto-database-credentials`)
-  `database/start_db.sh` włącza szyfrowanie repozytorium `repo1-cipher-type=aes-256-cbc`
-  przez prywatny plik w tmpfs `/run/postgresql/pgbackrest.d/cipher.conf` (mode `0600`, poza
-  trwałym dyskiem). Wymagane jest jednoliniowe hasło o wysokiej entropii (>=32 znaki),
-  przechowywane osobno od repozytorium kopii. Symetryczny AES-256 pozostaje odporny kwantowo
-  zgodnie z NIST IR 8547 i NSA CNSA 2.0.
+  `database/start_db.sh` czyta hasło ze ścieżki `ZGLOSTO_PGBACKREST_CIPHER_PASS_FILE` i włącza
+  szyfrowanie repozytorium `repo1-cipher-type=aes-256-cbc` przez prywatny plik w tmpfs
+  `/run/postgresql/pgbackrest.d/cipher.conf` (mode `0600`, poza trwałym dyskiem). Obraz
+  linkuje ten katalog jako domyślny `/etc/pgbackrest/conf.d`, więc plik czytają wszystkie
+  wywołania pgBackRest, łącznie z `archive_command`. Zmienna celowo nie ma prefiksu
+  `PGBACKREST_`, bo pgBackRest interpretuje takie zmienne jako własne opcje. Wymagane jest
+  jednoliniowe hasło o wysokiej entropii (>=32 znaki), przechowywane osobno od repozytorium
+  kopii. Symetryczny AES-256 pozostaje odporny kwantowo zgodnie z NIST IR 8547 i NSA CNSA 2.0.
 
 Repozytorium pgBackRest musi być przechowywane na trwałym nośniku innym niż podstawowy dysk
 PostgreSQL w środowisku produkcyjnym (a przy replikacji do zewnętrznego S3/R2 — wyłącznie
-po HTTPS TLS 1.3). Automatyczny test projektu odtwarza przenośny dump logiczny; procedurę
-PITR z zaszyfrowanego repozytorium pgBackRest należy dodatkowo ćwiczyć w docelowej
-infrastrukturze. Faza 12 wymaga osobnego restore drill oraz pomiaru RTO/RPO dla Compose,
-Kubernetes i K3s.
+po HTTPS TLS 1.3). Faza 12 wymaga osobnego restore drill oraz pomiaru RTO/RPO dla Compose,
+Kubernetes i K3s w docelowej infrastrukturze.
+
+### Świeża instalacja z zaszyfrowanym repozytorium
+
+1. Wygeneruj hasło (np. `openssl rand -base64 48 | tr -d '\n'`) i zapisz je w menedżerze
+   sekretów oraz jako sekret `pgbackrest_cipher_pass` (Compose) lub klucz
+   `PGBACKREST_REPO1_CIPHER_PASS` (K8s/K3s). Utrata hasła oznacza utratę wszystkich kopii
+   fizycznych.
+2. Uruchom bazę na pustych wolumenach `postgres-data` i `pgbackrest-data`. Start tworzy stanzę,
+   sprawdza archiwizację WAL (`check`) i wykonuje pierwszy pełny backup. Kolejne starty nie
+   tworzą stanzy ani pełnego backupu ponownie, jeśli repozytorium już je zawiera.
+3. Potwierdź szyfrowanie na nośniku, a nie tylko w konfiguracji: pliki
+   `backup/zglosto_db/backup.info` i `archive/zglosto_db/archive.info` muszą zaczynać się
+   nagłówkiem `Salted__` (np. `head -c 8`). Pole `cipher` w `pgbackrest info` opisuje jedynie
+   bieżącą konfigurację.
+
+Start jest fail-closed: jeśli repozytorium nie daje się odczytać skonfigurowanym szyfrem
+(`pgbackrest info` zwraca status `99`, np. jawne repozytorium sprzed włączenia szyfrowania
+albo inne hasło), `start_db.sh` zatrzymuje PostgreSQL i kończy się kodem `78`, nie tworząc
+nowej stanzy i nie nadpisując repozytorium.
+
+**Ograniczenie migracji:** pgBackRest nie szyfruje istniejącego repozytorium w miejscu.
+Istniejącej jawnej stanzy nie należy ponownie używać z włączonym szyfrem. Trzeba utworzyć
+nowe, puste repozytorium i nowy pełny backup, a stare repozytorium zachować osobno do końca
+jego retencji, z kontrolą dostępu odpowiednią dla jawnych danych, lub bezpiecznie je usunąć.
+
+### Odtwarzanie PITR
+
+PITR wykonuje się do osobnego, pustego katalogu danych w izolowanym kontenerze, bez sieci i
+z repozytorium zamontowanym tylko do odczytu, a dopiero po weryfikacji przełącza ruch:
+
+```bash
+# w kontenerze obrazu database, z cipher.conf jak w start_db.sh
+pgbackrest --stanza=zglosto_db --pg1-path=/pitr --type=time \
+  "--target=2026-12-08 20:15:08.443548+00" --target-action=promote restore
+postgres -D /pitr -c archive_mode=off -c listen_addresses= ...
+```
+
+Log musi zawierać `recovery stopping before commit of transaction ...` z czasem po celu oraz
+przejście na nową linię czasu. Przed przełączeniem porównaj dane sprzed i po celu (np. marker
+zapisany tuż przed celem musi istnieć, a zmiany po celu nie). `archive_mode=off` zapobiega
+zapisaniu nowej linii czasu do repozytorium produkcyjnego podczas weryfikacji.
+
+## Kontrakt szyfrowania wolumenów roboczych
+
+Nazwa StorageClass lub wolumenu nie jest dowodem szyfrowania. Kontrakt sprawdza
+`scripts/verify-volume-encryption.ts` na działającej infrastrukturze i kończy się błędem,
+gdy czegokolwiek nie da się udowodnić:
+
+| Tryb                                   | Co jest dowodem                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `host --path PATH` (Linux, root)       | `findmnt` → `lsblk --inverse` musi zawierać warstwę `crypt`, a `cryptsetup status` musi pokazać `LUKS2`, `aes-xts-plain64` i klucz 512 bit (AES-256-XTS). Ścieżka `/dev/mapper/...` jest sprawdzana bezpośrednio.                                                                                                                                    |
+| `compose --project NAME` (Linux, root) | Wymagany `NAME_postgres-data`, opcjonalny `NAME_rustfs-data` (lokalny RustFS); każdy sprawdzany jak w trybie `host`. Docker Desktop (maszyna wirtualna) nie jest akceptowany. Zewnętrzny S3/R2 wymaga SSE-KMS po stronie providera.                                                                                                                  |
+| `kubernetes [--namespace zglosto]`     | Sprawdza powiązane PV dla `postgres-data-database-*` i `rustfs-data-rustfs-*`: Longhorn wymaga `encrypted=true` i `nodeStageSecretRef` na samym PV (zmiana klasy nie szyfruje istniejących PV); `local-path` wymaga atestacji ścieżki PV trybem `host` na wskazanym węźle; inne provisionery są odrzucane, dopóki kontrakt nie zostanie rozszerzony. |
+
+Profil `k3s-ha` używa `zglosto-ha` z Longhorn LUKS2 (`encrypted: 'true'`, sekret węzłowy
+`longhorn-system/zglosto-volume-crypto`). Sekret musi ustawiać `CRYPTO_KEY_CIPHER=aes-xts-plain64`
+i `CRYPTO_KEY_SIZE=512`, bo domyślne 256 bit w XTS oznacza AES-128. Rozmiar klucza potwierdza
+tryb `host --path /dev/mapper/<pv>` na węźle z podłączonym wolumenem. Istniejące PVC nie
+zmieniają szyfrowania; trzeba je odtworzyć z kopii na nowym wolumenie.
 
 ## Ochrona danych roboczych i eksportów w rzeczywistej architekturze
 
 | Strumień / magazyn                                    | Zawartość                                                                                                                                              | Ochrona w spoczynku i transporcie                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **PostgreSQL `/var/lib/postgresql`**                  | Historia zgłoszeń, konta, sesje, metadane zdjęć                                                                                                        | Transport: TLS 1.3 + `X25519MLKEM768`. Spoczynek: pełne szyfrowanie dysku/wolumenu hosta (`LUKS2` / `dm-crypt` `aes-xts-plain64`, 512-bit = AES-256-XTS) w Compose lub szyfrowana klasa wolumenów CSI (np. Longhorn LUKS2 AES-256-XTS) + szyfrowanie `etcd` w K8s/K3s.                                                                                                                                                                                                    |
-| **pgBackRest `/var/lib/pgbackrest`**                  | Kopie fizyczne i archiwum WAL                                                                                                                          | Szyfrowanie strumienia `AES-256-CBC` (`PGBACKREST_REPO1_CIPHER_PASS_FILE`) + szyfrowany nośnik poza failure domain hosta.                                                                                                                                                                                                                                                                                                                                                 |
+| **pgBackRest `/var/lib/pgbackrest`**                  | Kopie fizyczne i archiwum WAL                                                                                                                          | Szyfrowanie repozytorium `AES-256-CBC` (`ZGLOSTO_PGBACKREST_CIPHER_PASS_FILE`) + szyfrowany nośnik poza failure domain hosta.                                                                                                                                                                                                                                                                                                                                             |
 | **Kopie logiczne Compose (`backup-compose.sh`)**      | `database.dump`, `object-storage.ndjson.gz`, audyt, manifest                                                                                           | Hybrydowe szyfrowanie `age` (`age1pq1...`, ML-KEM-768 + X25519 + ChaCha20-Poly1305) strumieniowane bez jawnych plików pośrednich + opcjonalna blokada `ZGLOSTO_BACKUP_REQUIRE_ENCRYPTION=1`.                                                                                                                                                                                                                                                                              |
 | **Magazyn mediów (lokalny RustFS `/data` lub S3/R2)** | Zdjęcia zgłoszeń i realizacji (oryginały i WebP)                                                                                                       | Transport: HTTPS TLS 1.3 + `X25519MLKEM768` (również dla lokalnego RustFS przez `RUSTFS_TLS_PATH` i `S3_TLS_CA_PATH`). Spoczynek: dla zewnętrznego S3/R2 włączyć SSE-S3/SSE-KMS (AES-256), wersjonowanie i Object Lock; dla lokalnego RustFS 1.0.7 wbudowane backendy KMS `local`/`static` są wyłącznie developerskie, więc produkcyjna ochrona `/data` opiera się na szyfrowaniu wolumenu hosta/CSI (`LUKS2` AES-256-XTS) lub zewnętrznym KMS (Vault Transit / AWS KMS). |
 | **RabbitMQ `/var/lib/rabbitmq` i lokalny Redis**      | RabbitMQ: wyłącznie identyfikatory zadań (bez bajtów zdjęć); Redis: hashe HMAC rate-limitingu i publiczny cache (bez PII, `--appendonly no --save ""`) | RabbitMQ: AMQPS TLS 1.3 + `x25519mlkem768` + szyfrowany wolumen. Zewnętrzny Redis: `rediss://` TLS 1.3 + `X25519MLKEM768`.                                                                                                                                                                                                                                                                                                                                                |

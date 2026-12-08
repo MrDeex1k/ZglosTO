@@ -63,6 +63,53 @@ dla PgBouncera (`-starttls postgres`), PostgreSQL, RabbitMQ, RustFS, Backendu, F
 Authorization mTLS i LLM Gateway. Sam zapis konfiguracji w repozytorium ani lokalny test
 nie zastępują certyfikacji na żywym stagingu/produkcji.
 
+Każdy cel w pliku `PHASE12_TRANSPORT_TARGETS_FILE` może mieć opcjonalne `foreignCaFile`
+(łańcuch CA niezwiązany z usługą). Sonda wymaga wtedy, aby uzgodnienie z tym zaufaniem zostało
+odrzucone; brak odrzucenia oblewa cel (`foreignCaRejected: false`). Przy `requirePqc` oba
+skrypty oblewają cel także wtedy, gdy wynegocjowanej grupy nie da się zaobserwować (klient
+starszy niż OpenSSL 3.5), zamiast zakładać `X25519MLKEM768`.
+
+### Wynik weryfikacji przedwdrożeniowej (efemeryczny Compose, 2026-12-08)
+
+Bez stagingu weryfikację wykonano na izolowanym stacku produkcyjnym Compose z danymi
+syntetycznymi i osobnymi CA testowymi:
+
+- brzeg Nginx (public, upload, origin): domyślnie `X25519MLKEM768` w TLS 1.3; klient
+  wyłącznie hybrydowy i klasyczny fallback przechodzą, obcy CA jest odrzucany;
+- odcinki serwerowe PgBouncer (`-starttls postgres`), PostgreSQL, RabbitMQ, RustFS, Backend,
+  Frontend, Authorization i LLM Gateway: to samo, plus odrzucenie obcego CA;
+- odcinki klienckie potwierdzone w przechwyceniu ServerHello (grupa `0x11EC`): PgBouncer →
+  PostgreSQL (`verify-full`), Authorization/Backend/worker → PgBouncer, Backend/worker →
+  RabbitMQ, Backend/worker/Nginx → RustFS, Nginx → Frontend/Backend/Authorization/LLM Gateway;
+- mTLS Authorization i LLM Gateway: brak lub wygasły certyfikat klienta zrywa uzgodnienie,
+  tożsamość spoza allowlisty dostaje `403`.
+
+Rzeczywistej infrastruktury nadal wymagają: CDN i publiczny WebPKI przed originem (grupa
+negocjowana przez CDN do użytkownika i od CDN do originu), Traefik `ServersTransport` →
+Nginx i `TLSOption` w K3s/K8s, wystawianie przez cert-manager, KEDA HTTP add-on oraz
+zewnętrzne S3/R2/Redis/OTLP dostawców.
+
+### Pilot ML-DSA (osobny łańcuch testowy)
+
+`scripts/pqc-mldsa-pilot.sh` (OpenSSL 3.5+) tworzy tymczasowy łańcuch ML-DSA-87 → ML-DSA-65
+(FIPS 204, X.509 wg RFC 9881) obok klasycznego ECDSA P-256 i uruchamia jeden endpoint TLS 1.3
+z dwoma certyfikatami. Klient oferujący `mldsa65` dostaje łańcuch ML-DSA, klient klasyczny
+nadal ECDSA, obce CA są odrzucane, a skrypt usuwa wszystkie klucze po zakończeniu. Wynik
+dla runtime'ów projektu:
+
+| Runtime                                      | Certyfikat wyłącznie ML-DSA                    | Endpoint z dwoma certyfikatami |
+| -------------------------------------------- | ---------------------------------------------- | ------------------------------ |
+| OpenSSL 3.5 `s_client`/`s_server`            | działa (`mldsa65`)                             | działa                         |
+| Nginx (OpenSSL 3.5.9, dwa `ssl_certificate`) | serwuje ML-DSA klientom `mldsa65`              | działa                         |
+| Bun 1.4.5 (BoringSSL)                        | **blokada:** `EPROTO`, brak weryfikacji ML-DSA | działa (fallback ECDSA)        |
+| Go 1.27.4 `crypto/tls` (Traefik)             | **blokada:** `handshake failure`               | działa (fallback ECDSA)        |
+
+Konkretna blokada: klientami TLS PgBouncera, RabbitMQ, RustFS i usług wewnętrznych są procesy
+Bun (Authorization, Backend, worker, LLM Gateway), a w K8s/K3s także Traefik (Go). Żaden z nich
+nie weryfikuje certyfikatów ML-DSA, a przypięty cert-manager `v1.21.0` nie wystawia ich w GA.
+Wewnętrzna PKI pozostaje więc przy ECDSA P-256. Do czasu wsparcia w Bun i Go oraz GA w
+cert-managerze dopuszczalny jest wyłącznie wariant z dwoma certyfikatami na Nginx.
+
 ### Rozróżnienie KEX, szyfrowania danych, uwierzytelniania i podpisów (ocena i plan przejściowy)
 
 | Warstwa                                   | Mechanizm w ZgłosTO                                                                                                           | Status PQC                                                    | Krok przejściowy i ograniczenia                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
