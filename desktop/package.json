@@ -16,8 +16,8 @@
     "make:mac": "bun run package && bun scripts/make-dmg.ts"
   },
   "devDependencies": {
-    "@electron/packager": "20.3.0",
-    "electron": "45.5.0"
+    "@electron/packager": "20.3.1",
+    "electron": "45.6.1"
   },
   "productName": "ZgłosTO Desktop"
 }

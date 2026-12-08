@@ -531,7 +531,7 @@ Uruchamia osobny, jednorazowy PostgreSQL z pustym katalogiem danych i skryptami
 `01-init.sql`, `02-create-auth.sql`, `03-create-dbtables.sql`,
 `05-user-provisioning.sql` i `06-runtime-roles.sh` wykonywanymi przez oficjalny
 entrypoint wraz z aktualnymi grantami, bez migracji schematu. Bez sieci i portów hosta; wymaga lokalnie
-obrazu `postgres:19.0-alpine3.24` (test nie pobiera go automatycznie).
+obrazu `postgres:19.0-alpine3.25` (test nie pobiera go automatycznie).
 
 ### Aktualizacja istniejącej bazy po audycie backendu
 

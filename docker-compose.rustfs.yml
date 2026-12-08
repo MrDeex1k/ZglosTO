@@ -1,6 +1,6 @@
 services:
   rustfs:
-    image: rustfs/rustfs:1.0.6
+    image: rustfs/rustfs:1.0.7
     restart: unless-stopped
     environment:
       # Provider-specific names remain inside this local infrastructure override.

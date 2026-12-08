@@ -477,7 +477,7 @@ function validateModes(
       fail('local RustFS API must remain private on the internal Docker network');
     }
     if (
-      rustfs.image !== 'rustfs/rustfs:1.0.6' ||
+      rustfs.image !== 'rustfs/rustfs:1.0.7' ||
       backendEnvironment.S3_ENDPOINT !== 'http://rustfs:9000' ||
       workerEnvironment.S3_ENDPOINT !== 'http://rustfs:9000' ||
       rustfsEnvironment.RUSTFS_ACCESS_KEY_FILE !== '/run/secrets/rustfs-root/access-key-id' ||

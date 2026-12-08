@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@zglosto/contracts": "workspace:*",
-    "i18next": "27.2.9"
+    "i18next": "27.2.11"
   },
   "devDependencies": {
     "typescript": "7.0.2",

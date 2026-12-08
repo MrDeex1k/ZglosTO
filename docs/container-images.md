@@ -8,27 +8,27 @@ Projekt używa następujących przypiętych obrazów:
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | parser Dockerfile w BuildKit                    | `docker/dockerfile:1.29.0`                                                                     |
 | kompilacja pomocniczego narzędzia bazy          | `golang:1.27.4-alpine3.24` z przypiętym digestem                                               |
-| minimalny runtime usług Bun                     | `alpine:3.24.4` + binarny Bun 1.4.5                                                            |
+| minimalny runtime usług Bun                     | `alpine:3.25.0` + binarny Bun 1.4.5                                                            |
 | publiczny Nginx i runtime statycznego frontendu | `nginx:1.31.10-alpine3.24-slim`                                                                |
 | opcjonalny model DMR                            | `zglosto/basal-2.0-mini:q5_k_m`                                                                |
-| baza własnego obrazu database                   | `postgres:19.0-alpine3.24`                                                                     |
+| baza własnego obrazu database                   | `postgres:19.0-alpine3.25`                                                                     |
 | własny obraz poolera                            | `pgbouncer/Dockerfile` bazujący na `edoburu/pgbouncer:v1.26.1-p0`                              |
 | trwały broker bez panelu management             | `rabbitmq:4.4.1-alpine`                                                                        |
-| opcjonalny lokalny Redis                        | `redis:8.12.0-alpine3.23`                                                                      |
-| lokalny Object Storage zgodny z S3              | `rustfs/rustfs:1.0.6`                                                                          |
+| opcjonalny lokalny Redis                        | `redis:8.12.1-alpine3.23`                                                                      |
+| lokalny Object Storage zgodny z S3              | `rustfs/rustfs:1.0.7`                                                                          |
 | klient do inicjalizacji RustFS                  | `rustfs/rc:v0.1.38` z przypiętym digestem                                                      |
 | OpenTelemetry Collector                         | `otel/opentelemetry-collector-contrib:0.166.0`                                                 |
 | Prometheus                                      | `prom/prometheus:v3.16.0`                                                                      |
-| Loki                                            | `grafana/loki:3.7.10`                                                                          |
+| Loki                                            | `grafana/loki:3.7.11`                                                                          |
 | Tempo                                           | `grafana/tempo:3.1.1`                                                                          |
 | Alertmanager                                    | `prom/alertmanager:v0.35.1`                                                                    |
-| Grafana                                         | `grafana/grafana:13.3.2`                                                                       |
+| Grafana                                         | `grafana/grafana:13.4.0`                                                                       |
 | węzeł testowego klastra Kind                    | `kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5` |
-| serwer testowego klastra K3s                    | `rancher/k3s:v1.37.2-k3s1`                                                                     |
+| serwer testowego klastra K3s                    | `rancher/k3s:v1.37.3-k3s1`                                                                     |
 
 Wersje są przypięte jawnie, aby kolejne buildy nie zmieniały runtime'u wyłącznie przez przesunięcie ruchomego tagu bazowego.
 
-RustFS `1.0.6` jest przypiętym obrazem wieloarchitekturowym. Konfiguracja uruchamia go jako użytkownika
+RustFS `1.0.7` jest przypiętym obrazem wieloarchitekturowym. Konfiguracja uruchamia go jako użytkownika
 `10001`, zapisuje do wolumenu `/data`, nie publikuje portów `9000/9001` na hoście i jest
 sprawdzany przez `/health/ready`. Produkcyjny klaster oraz PVC pozostają zakresem Fazy 9.
 
@@ -62,7 +62,7 @@ Backend HTTP i `media_worker` są budowane z tego samego, niezmiennego artefaktu
 różnymi komendami, ENV, healthcheckami oraz limitami zasobów. Worker nie dziedziczy runtime'u
 procesu backendu i nie otwiera portu `3000`; współdzielenie obrazu ogranicza wyłącznie
 duplikowanie zależności i kodu infrastrukturalnego. Pipeline workera używa dokładnie
-przypiętego `sharp@0.35.5`; natywne binaria libvips są instalowane przez Bun dla platformy
+przypiętego `sharp@0.35.6`; natywne binaria libvips są instalowane przez Bun dla platformy
 obrazu podczas builda, a test obrazu wykonuje rzeczywiste kodowanie WebP.
 
 ## PostgreSQL 19

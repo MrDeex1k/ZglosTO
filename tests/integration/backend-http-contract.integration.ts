@@ -56,9 +56,7 @@ async function run(): Promise<void> {
     assert.equal(operations, contract.length, 'OpenAPI contains every preserved operation');
   }
 
-  console.log(
-    `[integration] PASS: ${contract.length} backend HTTP routes verified on ${runtime}`,
-  );
+  console.log(`[integration] PASS: ${contract.length} backend HTTP routes verified on ${runtime}`);
 }
 
 run().catch((error: unknown) => {
