@@ -24,7 +24,7 @@ while :; do
         printf 'Backup ancestors must be existing directories without symlinks: %s\n' "$checked" >&2
         exit 65
     fi
-    metadata=$(stat -c '%u %a' "$checked" 2>/dev/null) || metadata=$(stat -f '%u %Lp' "$checked")
+    metadata=$(stat -c '%u %a' "$checked" 2>/dev/null) || metadata=$(stat -f '%u %Mp%Lp' "$checked")
     read -r owner mode <<< "$metadata"
     if [ "$owner" -ne 0 ] && [ "$owner" -ne "$EUID" ]; then
         printf 'Untrusted backup directory owner: %s\n' "$checked" >&2
