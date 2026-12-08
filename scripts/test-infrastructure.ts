@@ -20,6 +20,12 @@ import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { checkClusterProduction } from './check-cluster-production.ts';
 import { checkDockerWorkspaces } from './check-docker-workspaces.ts';
+import {
+  cryptMappings,
+  cryptStatusProblems,
+  evaluateClusterVolumes,
+  parseCryptStatus,
+} from './verify-volume-encryption.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const render = (profile: string) =>
@@ -636,6 +642,127 @@ test('Longhorn accepts either YAML string quote style but rejects invalid replic
       /three Longhorn replicas/u,
     );
   }
+});
+
+test('HA storage keeps Longhorn LUKS2 encryption with node-side key Secrets only', () => {
+  const ha = render('k3s-ha');
+  checkClusterProduction(ha, true);
+  for (const broken of [
+    ha.replace(/^  encrypted: .+$/mu, "  encrypted: 'false'"),
+    ha.replace(/^  csi\.storage\.k8s\.io\/node-stage-secret-name: .+\n/mu, ''),
+    ha.replace(
+      /^  encrypted: .+$/mu,
+      "  encrypted: 'true'\n  csi.storage.k8s.io/provisioner-secret-name: zglosto-volume-crypto",
+    ),
+  ]) {
+    assert.throws(() => checkClusterProduction(broken, true), /LUKS2 encryption/u);
+  }
+});
+
+test('volume encryption contract proves block devices and bound PVs, not class names', () => {
+  const lsblk = (types: string[]) =>
+    JSON.stringify({
+      blockdevices: [
+        types.reduceRight<Record<string, unknown> | undefined>(
+          (child, type, index) => ({
+            name: `dev${index}`,
+            type,
+            ...(child ? { children: [child] } : {}),
+          }),
+          undefined,
+        ),
+      ],
+    });
+  assert.deepEqual(cryptMappings(lsblk(['lvm', 'crypt', 'part', 'disk'])), ['dev1']);
+  assert.deepEqual(cryptMappings(lsblk(['part', 'disk'])), []);
+
+  const status = (type: string, keysize: number) =>
+    parseCryptStatus(
+      `/dev/mapper/data is active.\n  type:    ${type}\n  cipher:  aes-xts-plain64\n  keysize: ${keysize} bits\n`,
+    );
+  assert.deepEqual(cryptStatusProblems(status('LUKS2', 512)), []);
+  assert.match(cryptStatusProblems(status('LUKS2', 256)).join(), /256 bits < 512/u);
+  assert.match(cryptStatusProblems(status('LUKS1', 512)).join(), /LUKS1 != LUKS2/u);
+
+  const claim = (name: string, volumeName: string) => ({
+    metadata: { name },
+    spec: { volumeName },
+    status: { phase: 'Bound' },
+  });
+  const longhornPv = (name: string, encrypted: string, secret = true) => ({
+    metadata: { name },
+    spec: {
+      storageClassName: 'zglosto-ha',
+      csi: {
+        driver: 'driver.longhorn.io',
+        volumeHandle: name,
+        volumeAttributes: { encrypted },
+        ...(secret ? { nodeStageSecretRef: { name: 'zglosto-volume-crypto' } } : {}),
+      },
+    },
+  });
+  const classes = {
+    items: [
+      {
+        metadata: { name: 'zglosto-ha' },
+        provisioner: 'driver.longhorn.io',
+        parameters: { encrypted: 'true' },
+      },
+      { metadata: { name: 'encrypted-looking' }, provisioner: 'example.com/csi' },
+      { metadata: { name: 'local-path' }, provisioner: 'rancher.io/local-path' },
+    ],
+  };
+  const findings = evaluateClusterVolumes(
+    {
+      items: [
+        claim('postgres-data-database-0', 'pv-a'),
+        claim('rustfs-data-rustfs-0', 'pv-b'),
+        claim('pgbackrest-data-database-0', 'pv-ignored'),
+        claim('postgres-data-database-1', 'pv-c'),
+        claim('postgres-data-database-2', 'pv-d'),
+        claim('postgres-data-database-3', 'pv-e'),
+      ],
+    },
+    {
+      items: [
+        longhornPv('pv-a', 'true'),
+        // The SC says encrypted, but this PV was provisioned before the change.
+        longhornPv('pv-b', 'false'),
+        longhornPv('pv-c', 'true', false),
+        {
+          metadata: { name: 'pv-d' },
+          spec: { storageClassName: 'encrypted-looking', csi: { driver: 'example.com/csi' } },
+        },
+        {
+          metadata: { name: 'pv-e' },
+          spec: {
+            storageClassName: 'local-path',
+            hostPath: { path: '/var/lib/rancher/k3s/storage/pv-e' },
+            nodeAffinity: {
+              required: { nodeSelectorTerms: [{ matchExpressions: [{ values: ['node-1'] }] }] },
+            },
+          },
+        },
+      ],
+    },
+    classes,
+  );
+  assert.deepEqual(
+    findings.map(({ claim: name, ok }) => [name, ok]),
+    [
+      ['postgres-data-database-0', true],
+      ['rustfs-data-rustfs-0', false],
+      ['postgres-data-database-1', false],
+      ['postgres-data-database-2', false],
+      ['postgres-data-database-3', false],
+    ],
+  );
+  assert.deepEqual(findings[0]?.hostCheck?.path, '/dev/mapper/pv-a');
+  assert.deepEqual(findings[4]?.hostCheck, {
+    node: 'node-1',
+    path: '/var/lib/rancher/k3s/storage/pv-e',
+  });
+  assert.match(findings[3]?.reason ?? '', /not covered/u);
 });
 
 test('failed restore audits stop temporary PgBouncer and preserve the original failure code', () => {
