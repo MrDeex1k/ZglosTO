@@ -4,7 +4,12 @@ import { betterAuth } from 'better-auth';
 import { customSession } from 'better-auth/plugins';
 import { Pool } from 'pg';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
-import { isRecord, type AuthorizationUserFields, type UserRole } from '@zglosto/contracts';
+import {
+  HYBRID_INTERNAL_TLS_GROUPS,
+  isRecord,
+  type AuthorizationUserFields,
+  type UserRole,
+} from '@zglosto/contracts';
 import { logAuthOperation } from './logger.ts';
 import { env } from './env.ts';
 import { betterAuthTrustedOrigins } from './origins.ts';
@@ -18,7 +23,7 @@ const dbPool = new Pool({
   ssl: {
     ca: readFileSync(env.databaseTlsCaPath, 'utf8'),
     minVersion: 'TLSv1.3',
-    ecdhCurve: 'X25519MLKEM768:X25519:P-256',
+    ecdhCurve: HYBRID_INTERNAL_TLS_GROUPS,
     rejectUnauthorized: true,
   },
 });

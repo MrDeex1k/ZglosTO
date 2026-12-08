@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { Injectable } from '@nestjs/common';
+import { HYBRID_INTERNAL_TLS_GROUPS } from '@zglosto/contracts';
 import { addCounter, recordHistogram } from '@zglosto/observability';
 import { Pool, type QueryResultRow } from 'pg';
 import { validateDatabaseConnectionEnvironment } from '../../../config/env.ts';
@@ -101,7 +102,7 @@ export class DatabaseService extends DatabaseReadinessProbe implements Transacti
         ssl: {
           ca: readFileSync(environment.tlsCaPath, 'utf8'),
           minVersion: 'TLSv1.3',
-          ecdhCurve: 'X25519MLKEM768:X25519:P-256',
+          ecdhCurve: HYBRID_INTERNAL_TLS_GROUPS,
           rejectUnauthorized: true,
         },
       });

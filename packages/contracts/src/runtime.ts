@@ -71,6 +71,9 @@ export const ClientAddressEnvironmentSchema = z.strictObject({
   trustedProxyHops: PositiveIntegerSchema,
 });
 
+export const HYBRID_INTERNAL_TLS_GROUPS = 'X25519MLKEM768:X25519:P-256';
+export const HYBRID_EXTERNAL_TLS_GROUPS = 'X25519MLKEM768:X25519:P-256:P-384:P-521';
+
 export type RedisMode = z.infer<typeof RedisModeSchema>;
 export type RedisConnectionEnvironment = z.infer<typeof RedisConnectionEnvironmentSchema>;
 export type LocalRateLimitEnvironment = z.infer<typeof LocalRateLimitEnvironmentSchema>;

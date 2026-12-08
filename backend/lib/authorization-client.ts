@@ -1,3 +1,4 @@
+import { HYBRID_INTERNAL_TLS_GROUPS } from '@zglosto/contracts';
 import { injectTraceContext } from '@zglosto/observability';
 import { readFileSync } from 'node:fs';
 import { Agent, request } from 'node:https';
@@ -34,7 +35,7 @@ export function createAuthorizationClient(
     key: readFileSync(environment.privateKeyPath),
     keepAlive: true,
     minVersion: 'TLSv1.3',
-    ecdhCurve: 'X25519MLKEM768:X25519:P-256',
+    ecdhCurve: HYBRID_INTERNAL_TLS_GROUPS,
     rejectUnauthorized: true,
   });
 

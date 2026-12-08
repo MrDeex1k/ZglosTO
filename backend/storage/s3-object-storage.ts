@@ -11,6 +11,7 @@ import {
   S3ServiceException,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { HYBRID_EXTERNAL_TLS_GROUPS } from '@zglosto/contracts';
 import type { ObjectStorageEnvironment } from '../config/env.ts';
 import type {
   ObjectBody,
@@ -58,7 +59,7 @@ export class S3ObjectStorage implements ObjectStorage {
       forcePathStyle: configuration.forcePathStyle,
       region: configuration.region,
       requestHandler: {
-        httpsAgent: { ecdhCurve: 'X25519MLKEM768:X25519:P-256:P-384:P-521' },
+        httpsAgent: { ecdhCurve: HYBRID_EXTERNAL_TLS_GROUPS },
       },
     });
     this.#presigningClient = new S3Client({

@@ -1,7 +1,11 @@
 import { injectTraceContext } from '@zglosto/observability';
 import { readFileSync } from 'node:fs';
 import { Agent, request } from 'node:https';
-import { LLM_CLASSIFICATION_HTTP_METHOD, LLM_CLASSIFICATION_PATH } from '@zglosto/contracts';
+import {
+  HYBRID_INTERNAL_TLS_GROUPS,
+  LLM_CLASSIFICATION_HTTP_METHOD,
+  LLM_CLASSIFICATION_PATH,
+} from '@zglosto/contracts';
 import { createWorkloadAuthHeaders, decodeWorkloadKey } from '@zglosto/workload-auth';
 import type { LlmEnvironment } from '../config/env.ts';
 
@@ -21,7 +25,7 @@ export function createLlmGatewayClient(environment: LlmEnvironment): LlmGatewayC
     key: readFileSync(environment.privateKeyPath),
     keepAlive: true,
     minVersion: 'TLSv1.3',
-    ecdhCurve: 'X25519MLKEM768:X25519:P-256',
+    ecdhCurve: HYBRID_INTERNAL_TLS_GROUPS,
     rejectUnauthorized: true,
   });
 
