@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import {
   cpSync,
   chmodSync,
@@ -14,6 +14,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -402,6 +403,34 @@ test('public edge probe rejects ambiguous PQC flag and invalid upload origins', 
   });
   assert.notEqual(invalidUpload.status, 0);
   assert.match(invalidUpload.stderr, /PHASE12_UPLOAD_ORIGIN must be an https origin/u);
+
+  const invalidOrigin = spawnSync('bun', [probeScript], {
+    cwd: root,
+    env: {
+      ...process.env,
+      PHASE12_PUBLIC_BASE_URL: 'https://zglosto.example.invalid',
+      PHASE12_ORIGIN_BASE_URL: 'http://origin.example.invalid',
+      PHASE12_REQUIRE_PQC: '0',
+    },
+    encoding: 'utf8',
+    timeout: 10_000,
+  });
+  assert.notEqual(invalidOrigin.status, 0);
+  assert.match(invalidOrigin.stderr, /PHASE12_ORIGIN_BASE_URL must use https/u);
+
+  const invalidOriginPort = spawnSync('bun', [probeScript], {
+    cwd: root,
+    env: {
+      ...process.env,
+      PHASE12_PUBLIC_BASE_URL: 'https://zglosto.example.invalid',
+      PHASE12_ORIGIN_PORT: '70000',
+      PHASE12_REQUIRE_PQC: '0',
+    },
+    encoding: 'utf8',
+    timeout: 10_000,
+  });
+  assert.notEqual(invalidOriginPort.status, 0);
+  assert.match(invalidOriginPort.stderr, /PHASE12_ORIGIN_PORT must be an integer/u);
 });
 
 test('backup failure resumes services; failed restore leaves writers stopped', () => {
@@ -997,3 +1026,205 @@ test('IAM bootstrap rejects reused root identity before any RC request', () => {
   assert.match(result.stderr, /identities must differ/u);
   assert.doesNotMatch(result.stderr, /root-secret-fixture|backend-secret-fixture/u);
 });
+
+test('backup fails closed when ZGLOSTO_BACKUP_REQUIRE_ENCRYPTION=1 without a PQ recipient', () => {
+  const fixture = maintenanceFixture();
+  try {
+    const missingRecipient = fixture.run('backup-compose.sh', join(fixture.directory, 'plain'), {
+      ZGLOSTO_BACKUP_REQUIRE_ENCRYPTION: '1',
+      ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE: '',
+    });
+    assert.equal(missingRecipient.status, 65, missingRecipient.stderr);
+    assert.match(missingRecipient.stderr, /ZGLOSTO_BACKUP_REQUIRE_ENCRYPTION=1/u);
+    assert.equal(existsSync(fixture.log), false);
+
+    const invalidFlag = fixture.run('backup-compose.sh', join(fixture.directory, 'ambiguous'), {
+      ZGLOSTO_BACKUP_REQUIRE_ENCRYPTION: 'true',
+    });
+    assert.equal(invalidFlag.status, 65, invalidFlag.stderr);
+    assert.match(invalidFlag.stderr, /must be 0 or 1/u);
+  } finally {
+    rmSync(fixture.directory, { recursive: true, force: true });
+  }
+});
+
+test('IAM bootstrap rejects unreadable S3_TLS_CA_PATH before invoking RC', () => {
+  const result = spawnSync('sh', [join(root, 'scripts/provision-storage-iam.sh')], {
+    env: {
+      PATH: process.env.PATH!,
+      RUSTFS_ROOT_ACCESS_KEY: 'root-fixture',
+      RUSTFS_ROOT_SECRET_KEY: 'root-secret-fixture',
+      S3_ACCESS_KEY_ID: 'backend-fixture',
+      S3_SECRET_ACCESS_KEY: 'backend-secret-fixture',
+      S3_WORKER_ACCESS_KEY_ID: 'worker-fixture',
+      S3_WORKER_SECRET_KEY: 'worker-secret-fixture',
+      S3_WORKER_SECRET_ACCESS_KEY: 'worker-secret-fixture',
+      S3_OPERATIONS_ACCESS_KEY_ID: 'operations-fixture',
+      S3_OPERATIONS_SECRET_ACCESS_KEY: 'operations-secret-fixture',
+      S3_BUCKET: 'zglosto-test',
+      S3_REGION: 'eu-central-1',
+      S3_OBJECT_PREFIX: 'incidents',
+      S3_ENDPOINT: 'https://rustfs:9000',
+      S3_TLS_CA_PATH: '/nonexistent/service-ca.crt',
+    },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 78);
+  assert.match(result.stderr, /Unreadable S3_TLS_CA_PATH/u);
+});
+
+const opensslSupportsHybrid = (() => {
+  const check = spawnSync('openssl', ['list', '-tls-groups'], { encoding: 'utf8' });
+  return check.status === 0 && check.stdout.includes('X25519MLKEM768');
+})();
+
+test(
+  'phase 12 transport PQC probe verifies hybrid KEX, classical fallback and CA rejection',
+  { skip: !opensslSupportsHybrid },
+  async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'zglosto-pqc-transport-'));
+    try {
+      const certPath = join(directory, 'server.crt');
+      const keyPath = join(directory, 'server.key');
+      const foreignCertPath = join(directory, 'foreign.crt');
+      const foreignKeyPath = join(directory, 'foreign.key');
+      execFileSync(
+        'openssl',
+        [
+          'req',
+          '-x509',
+          '-newkey',
+          'ec',
+          '-pkeyopt',
+          'ec_paramgen_curve:P-256',
+          '-nodes',
+          '-keyout',
+          keyPath,
+          '-out',
+          certPath,
+          '-days',
+          '7',
+          '-subj',
+          '/CN=backend',
+          '-addext',
+          'subjectAltName=DNS:backend,DNS:localhost,IP:127.0.0.1',
+        ],
+        { stdio: 'ignore' },
+      );
+      execFileSync(
+        'openssl',
+        [
+          'req',
+          '-x509',
+          '-newkey',
+          'ec',
+          '-pkeyopt',
+          'ec_paramgen_curve:P-256',
+          '-nodes',
+          '-keyout',
+          foreignKeyPath,
+          '-out',
+          foreignCertPath,
+          '-days',
+          '7',
+          '-subj',
+          '/CN=foreign',
+          '-addext',
+          'subjectAltName=DNS:foreign',
+        ],
+        { stdio: 'ignore' },
+      );
+
+      const server = createServer(
+        {
+          cert: readFileSync(certPath),
+          ecdhCurve: 'X25519MLKEM768:X25519:P-256',
+          key: readFileSync(keyPath),
+          minVersion: 'TLSv1.3',
+        },
+        (_request, response) => {
+          response.writeHead(200);
+          response.end('ok');
+        },
+      );
+      await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+      try {
+        const address = server.address();
+        assert.ok(address !== null && typeof address !== 'string');
+        const validTargets = join(directory, 'valid-targets.json');
+        writeFileSync(
+          validTargets,
+          JSON.stringify([
+            {
+              caFile: certPath,
+              host: '127.0.0.1',
+              minimumCertificateDays: 1,
+              name: 'backend-tls',
+              port: address.port,
+              protocol: 'tls',
+              requireClassicalFallback: true,
+              requirePqc: true,
+              servername: 'backend',
+            },
+          ]),
+        );
+        const probeScript = join(root, 'scripts', 'phase12-transport-pqc-test.ts');
+        const runProbe = (targetsPath: string) =>
+          new Promise<{ status: number; stderr: string; stdout: string }>((done) => {
+            execFile(
+              'bun',
+              [probeScript, '--targets-file', targetsPath],
+              { cwd: root, encoding: 'utf8', timeout: 15_000 },
+              (error, stdout, stderr) => {
+                const status =
+                  error === null
+                    ? 0
+                    : typeof (error as { code?: unknown }).code === 'number'
+                      ? (error as { code: number }).code
+                      : 1;
+                done({ status, stderr, stdout });
+              },
+            );
+          });
+        const passed = await runProbe(validTargets);
+        assert.equal(passed.status, 0, passed.stderr + passed.stdout);
+        const report = JSON.parse(passed.stdout) as {
+          passed: boolean;
+          targets: Array<{
+            classicalFallback: { ok: boolean };
+            defaultClient: { negotiatedGroup: string | null; ok: boolean };
+            hybridOnly: { ok: boolean };
+          }>;
+        };
+        assert.equal(report.passed, true);
+        assert.equal(report.targets[0]?.defaultClient.ok, true);
+        assert.match(report.targets[0]?.defaultClient.negotiatedGroup ?? '', /X25519MLKEM768/u);
+        assert.equal(report.targets[0]?.hybridOnly.ok, true);
+        assert.equal(report.targets[0]?.classicalFallback.ok, true);
+
+        const foreignTargets = join(directory, 'foreign-targets.json');
+        writeFileSync(
+          foreignTargets,
+          JSON.stringify([
+            {
+              caFile: foreignCertPath,
+              host: '127.0.0.1',
+              minimumCertificateDays: 1,
+              name: 'backend-foreign-ca',
+              port: address.port,
+              protocol: 'tls',
+              requirePqc: true,
+              servername: 'backend',
+            },
+          ]),
+        );
+        const rejected = await runProbe(foreignTargets);
+        assert.notEqual(rejected.status, 0);
+      } finally {
+        await new Promise<void>((done) => server.close(() => done()));
+      }
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  },
+);

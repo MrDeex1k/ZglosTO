@@ -102,7 +102,31 @@
     "offHostRetentionDays": 30,
     "monthlyCopies": 12,
     "restoreDrillRequired": true,
-    "offHostDestinationRequired": true
+    "offHostDestinationRequired": true,
+    "logicalBackupHybridPqAge": "age1pq1",
+    "physicalBackupCipher": "aes-256-cbc"
+  },
+  "pqcTransport": {
+    "edgeScript": "scripts/phase12-public-edge-test.ts",
+    "internalScript": "scripts/phase12-transport-pqc-test.ts",
+    "requiredHybridGroup": "X25519MLKEM768",
+    "classicalFallbackRequired": true,
+    "minimumTlsVersion": "TLSv1.3",
+    "requiredSegments": [
+      "user-to-edge-or-cdn",
+      "cdn-or-direct-to-origin",
+      "upload-origin",
+      "ingress-to-nginx",
+      "nginx-to-backend",
+      "nginx-to-frontend",
+      "nginx-to-rustfs",
+      "apps-to-pgbouncer",
+      "pgbouncer-to-postgresql",
+      "apps-to-rabbitmq",
+      "apps-to-authorization-mtls",
+      "apps-to-llm-gateway-mtls",
+      "apps-to-object-storage"
+    ]
   },
   "certificationOrder": [
     "static-quality",

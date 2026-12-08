@@ -88,6 +88,7 @@
     "phase12:host": "./scripts/phase12-certify.sh host",
     "phase12:dmr": "./scripts/phase12-certify.sh dmr",
     "phase12:edge": "./scripts/phase12-certify.sh edge",
+    "phase12:pqc:transport": "./scripts/phase12-certify.sh pqc-transport",
     "phase12:soak": "./scripts/phase12-certify.sh soak",
     "phase12:observability": "./scripts/phase12-certify.sh observability",
     "phase12:integration:minimal": "./scripts/phase12-certify.sh integration-minimal",

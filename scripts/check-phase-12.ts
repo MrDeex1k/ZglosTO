@@ -115,15 +115,28 @@ if (
   fail('external profiles must remain conditional on real providers');
 }
 
+const pqcTransport = record(contract.pqcTransport, 'pqcTransport');
+if (
+  pqcTransport.edgeScript !== 'scripts/phase12-public-edge-test.ts' ||
+  pqcTransport.internalScript !== 'scripts/phase12-transport-pqc-test.ts' ||
+  pqcTransport.requiredHybridGroup !== 'X25519MLKEM768' ||
+  pqcTransport.classicalFallbackRequired !== true ||
+  pqcTransport.minimumTlsVersion !== 'TLSv1.3'
+) {
+  fail('pqcTransport acceptance contract differs from the hybrid TLS 1.3 requirement');
+}
+
 for (const path of [
   'scripts/phase12-certify.sh',
   'scripts/phase12-host-audit.ts',
   'scripts/phase12-dmr-test.ts',
   'scripts/phase12-public-edge-test.ts',
+  'scripts/phase12-transport-pqc-test.ts',
   'scripts/phase12-load-test.ts',
   'scripts/phase12-observability-drill.ts',
   'scripts/phase12-resource-monitor.ts',
   'scripts/phase12-resource-profile.sh',
+  'deploy/compose/sshd-pqc.conf',
   'docs/phase-12-certification-plan.md',
   'docs/phase-12-local-evidence.md',
   'docs/phase-12-local-resource-sizing.md',
@@ -141,6 +154,7 @@ if ((statSync('scripts/phase12-resource-profile.sh').mode & 0o111) === 0) {
 }
 requireText('scripts/phase12-certify.sh', [
   'PHASE12_ALLOW_DESTRUCTIVE',
+  'pqc-transport',
   'integration-minimal',
   'integration-recommended',
   'production-runtime',
