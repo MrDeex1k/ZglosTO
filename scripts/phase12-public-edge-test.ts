@@ -305,7 +305,14 @@ const tlsNegotiation: SegmentNegotiationReport[] = await Promise.all(
     }
     if (
       requirePqc &&
-      defaultClientObservation.available &&
+      (!defaultClientObservation.available || defaultClientObservation.negotiatedGroup === null)
+    ) {
+      throw new Error(
+        `Could not observe the negotiated TLS 1.3 group for ${endpoint.label} (${endpoint.origin}); OpenSSL 3.5+ s_client is required with PHASE12_REQUIRE_PQC=1`,
+      );
+    }
+    if (
+      requirePqc &&
       defaultClientObservation.negotiatedGroup !== null &&
       !defaultClientObservation.negotiatedGroup.toUpperCase().includes('MLKEM')
     ) {
@@ -343,7 +350,7 @@ const hybridTls = requirePqc
       origin: entry.origin,
       label: entry.label,
       protocol: 'TLSv1.3',
-      group: entry.defaultClientObservation.negotiatedGroup ?? HYBRID_GROUP_NAME,
+      group: entry.defaultClientObservation.negotiatedGroup,
     }))
   : [];
 

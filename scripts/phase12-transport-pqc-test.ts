@@ -6,6 +6,7 @@ type TransportProtocol = 'postgres-starttls' | 'tls';
 type TransportTarget = {
   caFile: string;
   certFile: string | null;
+  foreignCaFile: string | null;
   host: string;
   keyFile: string | null;
   minimumCertificateDays: number;
@@ -30,6 +31,7 @@ type HandshakeProbeResult = {
 type TargetEvidence = {
   classicalFallback: HandshakeProbeResult;
   defaultClient: HandshakeProbeResult;
+  foreignCaRejected: boolean | null;
   host: string;
   hybridOnly: HandshakeProbeResult;
   name: string;
@@ -104,6 +106,7 @@ function parseTargets(raw: unknown): TransportTarget[] {
   const allowedKeys = new Set([
     'caFile',
     'certFile',
+    'foreignCaFile',
     'host',
     'keyFile',
     'minimumCertificateDays',
@@ -132,6 +135,7 @@ function parseTargets(raw: unknown): TransportTarget[] {
     return {
       caFile: requiredString(record, 'caFile', path),
       certFile,
+      foreignCaFile: optionalString(record, 'foreignCaFile', path),
       host: requiredString(record, 'host', path),
       keyFile,
       minimumCertificateDays: parsePositiveInt(record, 'minimumCertificateDays', 1, path),
@@ -174,7 +178,11 @@ function parseCertificateEndDate(
   return { notAfter, remainingDays };
 }
 
-function runOpenSslHandshake(target: TransportTarget, groups: string): HandshakeProbeResult {
+function runOpenSslHandshake(
+  target: TransportTarget,
+  groups: string,
+  caFile: string = target.caFile,
+): HandshakeProbeResult {
   const arguments_ = [
     's_client',
     '-connect',
@@ -182,7 +190,7 @@ function runOpenSslHandshake(target: TransportTarget, groups: string): Handshake
     '-servername',
     target.servername,
     '-CAfile',
-    target.caFile,
+    caFile,
     '-verify_return_error',
     '-verify_hostname',
     target.servername,
@@ -257,6 +265,11 @@ const results: TargetEvidence[] = targets.map((target) => {
   const defaultClient = runOpenSslHandshake(target, 'X25519MLKEM768:X25519:prime256v1');
   const hybridOnly = runOpenSslHandshake(target, 'X25519MLKEM768');
   const classicalFallback = runOpenSslHandshake(target, 'X25519:prime256v1');
+  // A chain that only verifies against an unrelated CA must be refused by the client.
+  const foreignCaRejected =
+    target.foreignCaFile === null
+      ? null
+      : !runOpenSslHandshake(target, 'X25519MLKEM768:X25519:prime256v1', target.foreignCaFile).ok;
 
   const certificateFresh =
     defaultClient.remainingDays !== null &&
@@ -266,11 +279,17 @@ const results: TargetEvidence[] = targets.map((target) => {
     defaultClient.negotiatedGroup.toUpperCase().includes('MLKEM');
   const hybridSatisfied = !target.requirePqc || (hybridOnly.ok && defaultNegotiatedHybrid);
   const classicalSatisfied = !target.requireClassicalFallback || classicalFallback.ok;
-  const passed = defaultClient.ok && certificateFresh && hybridSatisfied && classicalSatisfied;
+  const passed =
+    defaultClient.ok &&
+    certificateFresh &&
+    hybridSatisfied &&
+    classicalSatisfied &&
+    foreignCaRejected !== false;
 
   return {
     classicalFallback,
     defaultClient,
+    foreignCaRejected,
     host: target.host,
     hybridOnly,
     name: target.name,
