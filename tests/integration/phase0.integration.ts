@@ -384,13 +384,13 @@ async function createIncident(options: CreateIncidentOptions): Promise<CreateInc
       typ_sluzby: options.serviceKey ?? 'roads',
       zdjecie_incydentu_zglaszanego_upload_id: imageUploadId,
     },
-    ...(options.idempotencyKey === undefined
+    ...(options.idempotencyKey == null
       ? {}
       : { headers: { 'Idempotency-Key': options.idempotencyKey } }),
   };
   const path = '/api/mieszkaniec/incydenty';
   const firstRequest = request(path, input);
-  if (options.idempotencyKey !== undefined) {
+  if (options.idempotencyKey != null) {
     const [created, replayed] = await Promise.all([firstRequest, request(path, input)]);
     assert.deepEqual(
       replayed.payload,

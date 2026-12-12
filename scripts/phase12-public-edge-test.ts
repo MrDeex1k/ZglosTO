@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { request as httpsRequest } from 'node:https';
 import { connect } from 'node:tls';
 import { HYBRID_EXTERNAL_TLS_GROUPS } from '@zglosto/contracts';
+import { parseSClientOutput } from './lib/openssl-s-client.ts';
 
 const CLASSICAL_TLS_GROUPS = 'X25519:P-256';
 const HYBRID_GROUP_NAME = 'X25519MLKEM768';
@@ -196,20 +197,8 @@ function observeDefaultNegotiatedGroup(endpoint: TlsEndpoint): OpenSslGroupObser
       protocol: null,
     };
   }
-  const groupMatch =
-    combined.match(/Negotiated TLS1\.3 group:\s*([A-Za-z0-9_-]+)/u) ??
-    combined.match(/(?:Server|Peer) Temp Key:\s*([A-Za-z0-9_-]+)/u);
-  const protocolMatch =
-    combined.match(/Protocol\s*:\s*(TLSv1\.\d)/u) ?? combined.match(/New,\s*(TLSv1\.\d),/u);
-  const cipherMatch =
-    combined.match(/Cipher\s*:\s*([A-Z0-9_-]+)/u) ?? combined.match(/Cipher is\s+([A-Z0-9_-]+)/u);
-  return {
-    available: true,
-    cipher: cipherMatch?.[1] ?? null,
-    negotiatedGroup: groupMatch?.[1] ?? null,
-    opensslVersion,
-    protocol: protocolMatch?.[1] ?? null,
-  };
+  const { cipher, negotiatedGroup, protocol } = parseSClientOutput(combined);
+  return { available: true, cipher, negotiatedGroup, opensslVersion, protocol };
 }
 
 function verifyCertificate(label: string, certificate: EdgeCertificate): VerifiedEdgeCertificate {
@@ -311,6 +300,11 @@ const tlsNegotiation: SegmentNegotiationReport[] = await Promise.all(
         `Could not observe the negotiated TLS 1.3 group for ${endpoint.label} (${endpoint.origin}); OpenSSL 3.5+ s_client is required with PHASE12_REQUIRE_PQC=1`,
       );
     }
+    if (requirePqc && defaultClientObservation.protocol !== 'TLSv1.3') {
+      throw new Error(
+        `Default client negotiated ${defaultClientObservation.protocol ?? 'an unknown protocol'} instead of TLSv1.3 for ${endpoint.label} (${endpoint.origin})`,
+      );
+    }
     if (
       requirePqc &&
       defaultClientObservation.negotiatedGroup !== null &&
@@ -349,7 +343,7 @@ const hybridTls = requirePqc
   ? tlsNegotiation.map((entry) => ({
       origin: entry.origin,
       label: entry.label,
-      protocol: 'TLSv1.3',
+      protocol: entry.defaultClientObservation.protocol,
       group: entry.defaultClientObservation.negotiatedGroup,
     }))
   : [];

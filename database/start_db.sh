@@ -65,10 +65,15 @@ pgbackrest_command=(
 pgbackrest_info_command=(gosu postgres pgbackrest --stanza=zglosto_db --output=json info)
 
 stop_postgres_and_exit() {
+    trap - ERR
     kill -TERM "$postgres_pid" 2>/dev/null || true
     wait "$postgres_pid" || true
     exit "$1"
 }
+
+# Any failing pgBackRest step (including a non-zero `info`) must shut PostgreSQL
+# down cleanly instead of letting `set -e` drop PID 1 under a running server.
+trap 'pgbackrest_status=$?; printf "pgBackRest bootstrap failed (exit %s); stopping PostgreSQL.\n" "$pgbackrest_status" >&2; stop_postgres_and_exit "$pgbackrest_status"' ERR
 
 pgbackrest_info_json="$("${pgbackrest_info_command[@]}")"
 if [[ "$pgbackrest_info_json" == *'"code":99'* ]]; then
@@ -90,4 +95,5 @@ if [[ "$pgbackrest_info_json" != *'"type":"full"'* ]]; then
     "${pgbackrest_command[@]}" --type=full backup
 fi
 
+trap - ERR
 wait "$postgres_pid"

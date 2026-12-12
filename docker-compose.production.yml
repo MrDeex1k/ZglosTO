@@ -256,8 +256,14 @@ services:
         target: /etc/nginx/conf.d/default.conf
         mode: 0444
     secrets:
-      - frontend_server_cert
-      - frontend_server_key
+      # Same paths as the zglosto-frontend-tls Secret in Kubernetes, so both
+      # runtimes share frontend/production.conf unchanged.
+      - source: frontend_server_cert
+        target: /run/secrets/frontend/tls.crt
+      - source: frontend_server_key
+        target: /run/secrets/frontend/tls.key
+    # BusyBox wget in the slim NGINX image never verifies certificates; the flag only
+    # silences its warning. Peer verification is enforced by NGINX upstreams and phase 12.
     healthcheck:
       test:
         [
@@ -299,6 +305,8 @@ services:
       - public_tls_cert
       - public_tls_key
       - service_ca
+    # BusyBox wget in the slim NGINX image never verifies certificates; the flag only
+    # silences its warning. Peer verification is enforced by NGINX upstreams and phase 12.
     healthcheck:
       test:
         [

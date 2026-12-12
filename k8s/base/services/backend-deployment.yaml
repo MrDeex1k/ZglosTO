@@ -286,15 +286,21 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
+          # Kubelet probes over HTTPS without spawning a Bun process per check;
+          # certificate verification is covered by the Service CA clients and phase 12.
           livenessProbe:
-            exec:
-              command: ['bun', 'dist/nest/health/healthcheck.js', '--live']
+            httpGet:
+              path: /health/live
+              port: https
+              scheme: HTTPS
             initialDelaySeconds: 30
             periodSeconds: 10
             timeoutSeconds: 5
           readinessProbe:
-            exec:
-              command: ['bun', 'dist/nest/health/healthcheck.js']
+            httpGet:
+              path: /health/ready
+              port: https
+              scheme: HTTPS
             initialDelaySeconds: 5
             periodSeconds: 5
             timeoutSeconds: 5

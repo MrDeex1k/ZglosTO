@@ -106,6 +106,17 @@ function validateWorkloads(rendered: string): void {
   }
 }
 
+// proxy_ssl_conf_command is inherited only while no inner block sets its own, so
+// the hybrid group list must appear exactly once, at http level, for every upstream.
+function hasSingleHttpLevelProxyGroups(config: string): boolean {
+  const directives = [...config.matchAll(/proxy_ssl_conf_command\b/gu)];
+  return (
+    directives.length === 1 &&
+    config.includes('proxy_ssl_conf_command Groups X25519MLKEM768:') &&
+    (directives[0]?.index ?? Infinity) < config.indexOf('server {')
+  );
+}
+
 function validateRouting(rendered: string): void {
   const nginxConfig = resource(rendered, 'ConfigMap', 'nginx-config');
   if (
@@ -115,7 +126,7 @@ function validateRouting(rendered: string): void {
     !nginxConfig.includes('proxy_pass https://frontend:8080;') ||
     !nginxConfig.includes('proxy_pass https://authorization:9956/api/auth/;') ||
     !nginxConfig.includes('proxy_ssl_verify on;') ||
-    (nginxConfig.match(/proxy_ssl_conf_command Groups X25519MLKEM768:/gu)?.length ?? 0) < 5 ||
+    !hasSingleHttpLevelProxyGroups(nginxConfig) ||
     !nginxConfig.includes('proxy_pass https://backend:3000/;') ||
     nginxConfig.includes('proxy_pass http://') ||
     !nginxConfig.includes('location = /llm/health') ||
@@ -126,7 +137,8 @@ function validateRouting(rendered: string): void {
       'Nginx does not preserve verified TLS 1.3 hybrid KEX and same-origin /, /api, /api/auth and restricted /llm contract',
     );
   }
-  const frontendConfig = resource(rendered, 'ConfigMap', 'frontend-nginx-config');
+  // Generated from frontend/production.conf, so the name carries a content hash.
+  const frontendConfig = resource(rendered, 'ConfigMap', 'frontend-nginx-config-[a-z0-9]+');
   if (
     !frontendConfig.includes('listen 8080 ssl;') ||
     !frontendConfig.includes('ssl_protocols TLSv1.3;') ||

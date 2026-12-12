@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { HYBRID_EXTERNAL_TLS_GROUPS } from '@zglosto/contracts';
 import { createClient, type RedisClientType } from 'redis';
 import { RedisTransientStore, type TransientStoreOperationEvent } from './redis-transient-store.js';
-
-const HYBRID_EXTERNAL_TLS_GROUPS = 'X25519MLKEM768:X25519:P-256:P-384:P-521';
 
 interface DisabledRedisConfiguration {
   commandTimeoutMs: number;

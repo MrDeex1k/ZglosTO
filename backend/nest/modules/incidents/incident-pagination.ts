@@ -28,8 +28,8 @@ export function incidentPageRequest(query: IncidentListQuery): IncidentPageReque
   return {
     limit: query.limit ?? 50,
     after: query.cursor == null ? null : decodeCursor(query.cursor),
-    ...(query.status === undefined ? {} : { status: query.status }),
-    ...(query.serviceKey === undefined ? {} : { serviceKey: query.serviceKey }),
+    ...(query.status == null ? {} : { status: query.status }),
+    ...(query.serviceKey == null ? {} : { serviceKey: query.serviceKey }),
   };
 }
 

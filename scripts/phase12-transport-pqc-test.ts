@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { parseSClientOutput } from './lib/openssl-s-client.ts';
 
 type TransportProtocol = 'postgres-starttls' | 'tls';
 
@@ -211,19 +212,12 @@ function runOpenSslHandshake(
     timeout: 8_000,
   });
   const combined = `${execution.stdout ?? ''}\n${execution.stderr ?? ''}`;
-  const groupMatch =
-    combined.match(/Negotiated TLS1\.3 group:\s*([A-Za-z0-9_-]+)/u) ??
-    combined.match(/(?:Server|Peer) Temp Key:\s*([A-Za-z0-9_-]+)/u);
-  const protocolMatch =
-    combined.match(/Protocol\s*:\s*(TLSv1\.\d)/u) ?? combined.match(/New,\s*(TLSv1\.\d),/u);
-  const cipherMatch =
-    combined.match(/Cipher\s*:\s*([A-Z0-9_-]+)/u) ?? combined.match(/Cipher is\s+([A-Z0-9_-]+)/u);
-  const verifyOk = /Verify return code:\s*0 \(ok\)/u.test(combined);
+  const handshake = parseSClientOutput(combined);
   const certInfo = parseCertificateEndDate(execution.stdout ?? '');
 
-  const ok = execution.status === 0 && verifyOk && protocolMatch?.[1] === 'TLSv1.3';
+  const ok = execution.status === 0 && handshake.verifyOk && handshake.protocol === 'TLSv1.3';
   return {
-    cipher: cipherMatch?.[1] ?? null,
+    cipher: handshake.cipher,
     error: ok
       ? null
       : (execution.stderr || execution.stdout || 'openssl s_client failed')
@@ -231,10 +225,10 @@ function runOpenSslHandshake(
           .split('\n')
           .slice(-4)
           .join(' | '),
-    negotiatedGroup: groupMatch?.[1] ?? null,
+    negotiatedGroup: handshake.negotiatedGroup,
     notAfter: certInfo?.notAfter ?? null,
     ok,
-    protocol: protocolMatch?.[1] ?? null,
+    protocol: handshake.protocol,
     remainingDays: certInfo?.remainingDays ?? null,
   };
 }

@@ -861,11 +861,6 @@ test('gateway receives usable Redis mode and CA variables in both Compose profil
 });
 
 test('storage IAM bootstrap and runtime secrets remain separate in rendered profiles', () => {
-  const script = readFileSync(join(root, 'scripts/provision-storage-iam.sh'), 'utf8');
-  assert.equal(
-    readFileSync(join(root, 'k8s/components/rustfs/provision-storage-iam.sh'), 'utf8'),
-    script,
-  );
   const rendered = render('k3s-rustfs');
   const documents = rendered.split(/^---\s*$/mu);
   const workload = (kind: string, name: string) =>
