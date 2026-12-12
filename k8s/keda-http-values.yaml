@@ -5,4 +5,5 @@ interceptor:
     certPath: /certs/tls.crt
     keyPath: /certs/tls.key
     port: 8443
+    # Inherit Go's hybrid key exchange groups and classical fallbacks.
     minVersion: '1.3'

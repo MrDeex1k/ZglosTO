@@ -6,7 +6,7 @@ metadata:
   labels:
     app: nginx
   annotations:
-    secret.reloader.stakater.com/reload: zglosto-nginx-tls
+    secret.reloader.stakater.com/reload: zglosto-nginx-tls,zglosto-nginx-server-tls
 spec:
   replicas: 2
   selector:
@@ -44,7 +44,7 @@ spec:
             capabilities:
               drop: [ALL]
           ports:
-            - name: http
+            - name: https
               containerPort: 1235
           volumeMounts:
             - name: nginx-cache
@@ -61,6 +61,9 @@ spec:
             - name: nginx-tls
               mountPath: /run/secrets/nginx
               readOnly: true
+            - name: nginx-server-tls
+              mountPath: /run/secrets/nginx-server
+              readOnly: true
           resources:
             requests:
               memory: '128Mi'
@@ -71,13 +74,15 @@ spec:
           livenessProbe:
             httpGet:
               path: /health
-              port: http
+              port: https
+              scheme: HTTPS
             initialDelaySeconds: 30
             periodSeconds: 10
           readinessProbe:
             httpGet:
               path: /health
-              port: http
+              port: https
+              scheme: HTTPS
             initialDelaySeconds: 5
             periodSeconds: 5
       volumes:
@@ -101,5 +106,10 @@ spec:
         - name: nginx-tls
           secret:
             secretName: zglosto-nginx-tls
+            optional: false
+            defaultMode: 0440
+        - name: nginx-server-tls
+          secret:
+            secretName: zglosto-nginx-server-tls
             optional: false
             defaultMode: 0440

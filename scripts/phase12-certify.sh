@@ -51,6 +51,14 @@ public_edge_gate() {
     bun "$ROOT_DIR/scripts/phase12-public-edge-test.ts"
 }
 
+pqc_transport_gate() {
+  prepare_artifacts
+  [ -n "${PHASE12_TRANSPORT_TARGETS_FILE:-}" ] ||
+    fail 'pqc-transport requires PHASE12_TRANSPORT_TARGETS_FILE=/path/to/targets.json'
+  PHASE12_EVIDENCE_FILE="$ARTIFACT_DIR/pqc-transport.json" \
+    bun "$ROOT_DIR/scripts/phase12-transport-pqc-test.ts"
+}
+
 soak_gate() {
   prepare_artifacts
   [ -n "${PHASE12_BASE_URL:-}" ] ||
@@ -146,6 +154,9 @@ case "${1:-}" in
   edge)
     public_edge_gate
     ;;
+  pqc-transport)
+    pqc_transport_gate
+    ;;
   soak)
     soak_gate
     ;;
@@ -180,6 +191,7 @@ case "${1:-}" in
       '  host                     capture reference-host evidence' \
       '  dmr                      test real Basal 2.0 Mini 1.5B Q5 through Docker Model Runner' \
       '  edge                     verify real DNS, public TLS, HSTS and public probes' \
+      '  pqc-transport            verify TLS 1.3 and hybrid KEX on PgBouncer, PostgreSQL and internal services' \
       '  soak                     run the 60-minute acceptance soak against PHASE12_BASE_URL' \
       '  observability            run isolated metric -> trace -> log and failure drill' \
       '  integration-minimal      unavailable until the LLM-disabled fixture is implemented' \

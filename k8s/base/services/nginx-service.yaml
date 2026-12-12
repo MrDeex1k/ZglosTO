@@ -5,12 +5,15 @@ metadata:
   namespace: zglosto
   labels:
     app: nginx
+  annotations:
+    traefik.ingress.kubernetes.io/service.serversscheme: https
+    traefik.ingress.kubernetes.io/service.serverstransport: zglosto-nginx-internal-tls13@kubernetescrd
 spec:
   selector:
     app: nginx
   ports:
     - name: main-app
       port: 1235
-      targetPort: http
+      targetPort: https
       protocol: TCP
   type: ClusterIP

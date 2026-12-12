@@ -8,6 +8,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { TLSSocket } from 'node:tls';
 import { X509Certificate } from 'node:crypto';
 import { getRequestListener } from '@hono/node-server';
+import { HYBRID_INTERNAL_TLS_GROUPS } from '@zglosto/contracts';
 
 import type { MtlsEnvironment } from './env.ts';
 
@@ -79,6 +80,7 @@ export function startMtlsAuthorizationServer(
       allowHTTP1: true,
       ALPNProtocols: ['http/1.1'],
       minVersion: 'TLSv1.3',
+      ecdhCurve: HYBRID_INTERNAL_TLS_GROUPS,
     },
     (request, response) => {
       const identity = certificateIdentity(request);

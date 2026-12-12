@@ -9,7 +9,7 @@ import {
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import { bodyLimit } from 'hono/body-limit';
-import { routePath } from 'hono/route';
+import { matchedRoutes } from 'hono/route';
 import type { LocalRateLimiter } from '@zglosto/rate-limiting';
 import type { WhiteLabelConfigReadiness } from '@zglosto/white-label-config';
 
@@ -81,14 +81,14 @@ export function createAuthorizationApp(
     context.header('x-correlation-id', correlationId);
     await runWithAuthorizationLogContext(correlationId, next);
     const durationSeconds = (performance.now() - startedAt) / 1_000;
-    const matchedPath = routePath(context);
+    const matchedPath = matchedRoutes(context).find((route) => route.method !== 'ALL')?.path;
     const attributes = {
       'http.request.method': knownHttpMethods.has(context.req.method)
         ? context.req.method
         : '_OTHER',
       'http.response.status_code': context.res.status,
       'http.route':
-        context.res.status === 404 || !matchedPath || matchedPath === '*'
+        context.res.status === 404 || !matchedPath || matchedPath === '*' || matchedPath === '/*'
           ? 'unmatched'
           : matchedPath,
     };

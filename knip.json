@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignoreBinaries": ["kubectl", "openssl", "hdiutil"],
+  "ignoreBinaries": ["kubectl", "openssl", "hdiutil", "age", "age-keygen"],
   "ignoreUnresolved": ["./scripts/generate-dev-certificates.sh"],
   "workspaces": {
     "docs-site": {
@@ -34,6 +34,7 @@
     "backend": {
       "entry": [
         "contracts/http-contract.ts",
+        "nest/health/healthcheck.ts",
         "nest/media-worker/healthcheck.ts",
         "operations/object-storage-archive-cli.ts",
         "operations/object-storage-audit-cli.ts",

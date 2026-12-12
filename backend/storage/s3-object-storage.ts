@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import {
   CreateBucketCommand,
   DeleteObjectCommand,
@@ -11,6 +12,7 @@ import {
   S3ServiceException,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { HYBRID_EXTERNAL_TLS_GROUPS, HYBRID_INTERNAL_TLS_GROUPS } from '@zglosto/contracts';
 import type { ObjectStorageEnvironment } from '../config/env.ts';
 import type {
   ObjectBody,
@@ -49,6 +51,7 @@ export class S3ObjectStorage implements ObjectStorage {
     this.#autoCreateBucket = configuration.autoCreateBucket;
     this.#bucket = configuration.bucket;
     this.#objectPrefix = configuration.objectPrefix;
+    const tlsCa = configuration.tlsCaPath !== null ? readFileSync(configuration.tlsCaPath) : null;
     this.#client = new S3Client({
       credentials: {
         accessKeyId: configuration.accessKeyId,
@@ -57,6 +60,13 @@ export class S3ObjectStorage implements ObjectStorage {
       endpoint: configuration.endpoint,
       forcePathStyle: configuration.forcePathStyle,
       region: configuration.region,
+      requestHandler: {
+        httpsAgent: {
+          ecdhCurve: tlsCa !== null ? HYBRID_INTERNAL_TLS_GROUPS : HYBRID_EXTERNAL_TLS_GROUPS,
+          rejectUnauthorized: true,
+          ...(tlsCa !== null ? { ca: tlsCa, minVersion: 'TLSv1.3' } : {}),
+        },
+      },
     });
     this.#presigningClient = new S3Client({
       credentials: {

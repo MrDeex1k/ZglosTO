@@ -50,6 +50,8 @@ spec:
             - -c
             - ssl_min_protocol_version=TLSv1.3
             - -c
+            - ssl_groups=X25519MLKEM768:X25519:prime256v1
+            - -c
             - hba_file=/etc/postgresql/pg_hba.conf
           ports:
             - name: postgresql
@@ -80,6 +82,8 @@ spec:
               value: /run/secrets/database-credentials/postgres-password
             - name: DATABASE_DIRECT_URL_FILE
               value: /run/secrets/database-credentials/database-direct-url
+            - name: ZGLOSTO_PGBACKREST_CIPHER_PASS_FILE
+              value: /run/secrets/database-credentials/pgbackrest-cipher-pass
             - name: POSTGRES_TLS_CERT_PATH
               value: /run/secrets/database-tls/tls.crt
             - name: POSTGRES_TLS_KEY_PATH
@@ -172,6 +176,8 @@ spec:
                 path: postgres-password
               - key: DATABASE_DIRECT_URL
                 path: database-direct-url
+              - key: PGBACKREST_REPO1_CIPHER_PASS
+                path: pgbackrest-cipher-pass
         - name: database-tls
           secret:
             secretName: zglosto-database-tls

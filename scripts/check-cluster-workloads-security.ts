@@ -106,28 +106,70 @@ function validateWorkloads(rendered: string): void {
   }
 }
 
+// proxy_ssl_conf_command is inherited only while no inner block sets its own, so
+// the hybrid group list must appear exactly once, at http level, for every upstream.
+function hasSingleHttpLevelProxyGroups(config: string): boolean {
+  const directives = [...config.matchAll(/proxy_ssl_conf_command\b/gu)];
+  return (
+    directives.length === 1 &&
+    config.includes('proxy_ssl_conf_command Groups X25519MLKEM768:') &&
+    (directives[0]?.index ?? Infinity) < config.indexOf('server {')
+  );
+}
+
 function validateRouting(rendered: string): void {
   const nginxConfig = resource(rendered, 'ConfigMap', 'nginx-config');
   if (
-    !nginxConfig.includes('proxy_pass http://frontend:8080;') ||
+    !nginxConfig.includes('listen       1235 ssl;') ||
+    !nginxConfig.includes('ssl_protocols TLSv1.3;') ||
+    !nginxConfig.includes('ssl_ecdh_curve X25519MLKEM768:') ||
+    !nginxConfig.includes('proxy_pass https://frontend:8080;') ||
     !nginxConfig.includes('proxy_pass https://authorization:9956/api/auth/;') ||
     !nginxConfig.includes('proxy_ssl_verify on;') ||
-    !nginxConfig.includes('proxy_pass http://backend:3000/;') ||
+    !hasSingleHttpLevelProxyGroups(nginxConfig) ||
+    !nginxConfig.includes('proxy_pass https://backend:3000/;') ||
+    nginxConfig.includes('proxy_pass http://') ||
     !nginxConfig.includes('location = /llm/health') ||
     !nginxConfig.includes('location /llm/') ||
     !nginxConfig.includes('return 404;')
   ) {
-    fail('Nginx does not preserve the same-origin /, /api, /api/auth and restricted /llm contract');
+    fail(
+      'Nginx does not preserve verified TLS 1.3 hybrid KEX and same-origin /, /api, /api/auth and restricted /llm contract',
+    );
+  }
+  // Generated from frontend/production.conf, so the name carries a content hash.
+  const frontendConfig = resource(rendered, 'ConfigMap', 'frontend-nginx-config-[a-z0-9]+');
+  if (
+    !frontendConfig.includes('listen 8080 ssl;') ||
+    !frontendConfig.includes('ssl_protocols TLSv1.3;') ||
+    !frontendConfig.includes('ssl_ecdh_curve X25519MLKEM768:')
+  ) {
+    fail('frontend ConfigMap must serve TLS 1.3 with hybrid X25519MLKEM768 key exchange');
   }
   if (rendered.includes('authorization:9955') || rendered.includes('type: NodePort')) {
     fail('plaintext Authorization or NodePort exposure is forbidden');
   }
   const ingress = resource(rendered, 'Ingress', 'zglosto-ingress');
+  const nginxService = resource(rendered, 'Service', 'nginx');
+  const transport = resource(rendered, 'ServersTransport', 'nginx-internal-tls13');
   if (
     !ingress.includes('cert-manager.io/cluster-issuer: zglosto-public-issuer') ||
-    !ingress.includes('secretName: zglosto-public-tls')
+    !ingress.includes('secretName: zglosto-public-tls') ||
+    !ingress.includes(
+      'traefik.ingress.kubernetes.io/router.tls.options: zglosto-public-tls13@kubernetescrd',
+    ) ||
+    !resource(rendered, 'TLSOption', 'public-tls13').includes('minVersion: VersionTLS13') ||
+    !nginxService.includes('traefik.ingress.kubernetes.io/service.serversscheme: https') ||
+    !nginxService.includes(
+      'traefik.ingress.kubernetes.io/service.serverstransport: zglosto-nginx-internal-tls13@kubernetescrd',
+    ) ||
+    !transport.includes('minVersion: VersionTLS13') ||
+    !transport.includes('insecureSkipVerify: false') ||
+    !transport.includes('secret: zglosto-nginx-server-tls')
   ) {
-    fail('public Ingress must terminate TLS through the configured cert-manager issuer');
+    fail(
+      'public Ingress and Traefik ServersTransport must enforce verified TLS 1.3 through cert-manager',
+    );
   }
 }
 
@@ -135,7 +177,10 @@ function validateCertificates(rendered: string): void {
   const certificateNames = [
     'authorization-server',
     'backend-client',
+    'backend-server',
+    'frontend-server',
     'nginx-client',
+    'nginx-server',
     'authorization-healthcheck-client',
     'llm-gateway-server',
     'llm-gateway-healthcheck-client',
@@ -172,6 +217,9 @@ function validateCertificates(rendered: string): void {
     ) ||
     !resource(rendered, 'Certificate', 'llm-gateway-server').includes('- llm-gateway.zglosto') ||
     !resource(rendered, 'Certificate', 'authorization-server').includes('- authorization') ||
+    !resource(rendered, 'Certificate', 'backend-server').includes('- backend') ||
+    !resource(rendered, 'Certificate', 'frontend-server').includes('- frontend') ||
+    !resource(rendered, 'Certificate', 'nginx-server').includes('- nginx') ||
     !resource(rendered, 'Certificate', 'pgbouncer-server').includes('- pgbouncer') ||
     !resource(rendered, 'Certificate', 'database-server').includes('- database')
   ) {
@@ -197,6 +245,7 @@ function validateCertificates(rendered: string): void {
     ['Deployment', 'authorization'],
     ['Deployment', 'backend'],
     ['StatefulSet', 'database'],
+    ['Deployment', 'frontend'],
     ['Deployment', 'nginx'],
     ['Deployment', 'pgbouncer'],
     ['StatefulSet', 'rabbitmq'],
@@ -271,6 +320,14 @@ for (const profile of ['kubernetes', 'k3s'] as const) {
       'proxy_pass https://authorization:9956',
       'proxy_pass http://authorization:9955',
     ),
+  );
+  expectRejected(
+    `${profile}: plaintext backend upstream`,
+    rendered.replace('proxy_pass https://backend:3000/', 'proxy_pass http://backend:3000/'),
+  );
+  expectRejected(
+    `${profile}: insecure Traefik backend transport`,
+    rendered.replace('insecureSkipVerify: false', 'insecureSkipVerify: true'),
   );
   expectRejected(
     `${profile}: missing key rotation`,

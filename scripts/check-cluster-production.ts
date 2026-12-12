@@ -63,6 +63,17 @@ export function checkClusterProduction(rendered: string, ha = false): void {
     ) {
       throw new Error('HA storage must retain data and use three Longhorn replicas');
     }
+    // Declarative half of the at-rest contract; scripts/verify-volume-encryption.ts
+    // proves the bound PVs and the LUKS2 key size on the nodes.
+    if (
+      !/^  encrypted: (?:"true"|'true')\s*$/mu.test(storage) ||
+      !['node-publish', 'node-stage'].every((kind) =>
+        new RegExp(`^  csi\\.storage\\.k8s\\.io/${kind}-secret-name: \\S+$`, 'mu').test(storage),
+      ) ||
+      /provisioner-secret-name/u.test(storage)
+    ) {
+      throw new Error('HA storage must use Longhorn LUKS2 encryption with node-side key Secrets');
+    }
   }
 }
 

@@ -62,6 +62,7 @@ const secretEnvironmentNames = [
   'MEDIA_WORKER_DATABASE_URL',
   'DATABASE_DIRECT_URL',
   'DATABASE_URL',
+  'PGBACKREST_REPO1_CIPHER_PASS',
   'PGBOUNCER_CLIENT_URL',
   'POSTGRES_PASSWORD',
   'RABBITMQ_DEFAULT_PASS',
@@ -406,6 +407,41 @@ function validateModes(
     );
   }
 
+  const database = asRecord(services.database, 'services.database');
+  const databaseEnvironment = asRecord(database.environment, 'services.database.environment');
+  if (
+    !Array.isArray(database.command) ||
+    !database.command.includes('ssl_min_protocol_version=TLSv1.3') ||
+    !database.command.includes('ssl_groups=X25519MLKEM768:X25519:prime256v1')
+  ) {
+    fail('PostgreSQL must support hybrid TLS 1.3 key exchange');
+  }
+  if (
+    databaseEnvironment.ZGLOSTO_PGBACKREST_CIPHER_PASS_FILE !==
+    '/run/secrets/pgbackrest_cipher_pass'
+  ) {
+    fail(
+      'production PostgreSQL must encrypt the pgBackRest repository from a file-backed passphrase',
+    );
+  }
+  const databaseHealthcheck = asRecord(database.healthcheck, 'services.database.healthcheck');
+  if (
+    !Array.isArray(databaseHealthcheck.test) ||
+    databaseHealthcheck.test[1] !== '/usr/local/bin/load-container-secrets'
+  ) {
+    fail('production PostgreSQL healthcheck must resolve DATABASE_DIRECT_URL_FILE');
+  }
+  const databaseDockerfile = readFileSync('database/Dockerfile', 'utf8');
+  const databaseStartScript = readFileSync('database/start_db.sh', 'utf8');
+  if (
+    !databaseDockerfile.includes('ln -s /run/postgresql/pgbackrest.d /etc/pgbackrest/conf.d') ||
+    !databaseStartScript.includes(`"$pgbackrest_info_json" == *'"code":99'*`)
+  ) {
+    fail(
+      'database image must load the runtime pgBackRest cipher and refuse a plaintext repository',
+    );
+  }
+
   const nginx = asRecord(services.nginx, 'services.nginx');
   const nginxPorts = nginx.ports;
   if (
@@ -432,9 +468,38 @@ function validateModes(
   }
 
   const backend = asRecord(services.backend, 'services.backend');
+  const frontend = asRecord(services.frontend, 'services.frontend');
   const worker = asRecord(services.media_worker, 'services.media_worker');
   const backendEnvironment = asRecord(backend.environment, 'services.backend.environment');
   const workerEnvironment = asRecord(worker.environment, 'services.media_worker.environment');
+  if (
+    backendEnvironment.BACKEND_TLS_CERT_PATH !== '/run/secrets/backend_server_cert' ||
+    backendEnvironment.BACKEND_TLS_KEY_PATH !== '/run/secrets/backend_server_key' ||
+    backendEnvironment.BACKEND_TLS_CA_PATH !== '/run/secrets/service_ca' ||
+    backendEnvironment.BACKEND_TLS_SERVER_NAME !== 'backend'
+  ) {
+    fail('production backend must serve verified internal TLS 1.3 with Service CA healthchecks');
+  }
+  const backendHealthcheck = asRecord(backend.healthcheck, 'services.backend.healthcheck');
+  if (!JSON.stringify(backendHealthcheck.test).includes('dist/nest/health/healthcheck.js')) {
+    fail('production backend healthcheck must use the verified TLS healthcheck script');
+  }
+  const frontendSecrets = Array.isArray(frontend.secrets) ? frontend.secrets : [];
+  const frontendConfigs = Array.isArray(frontend.configs) ? frontend.configs : [];
+  if (
+    !JSON.stringify(frontendSecrets).includes('frontend_server_cert') ||
+    !JSON.stringify(frontendSecrets).includes('frontend_server_key') ||
+    !JSON.stringify(frontendConfigs).includes('frontend_production_config')
+  ) {
+    fail('production frontend must mount its TLS 1.3 config and server certificate secrets');
+  }
+  const publicStorageEndpoint = backendEnvironment.S3_PUBLIC_ENDPOINT;
+  if (
+    typeof publicStorageEndpoint !== 'string' ||
+    URL.parse(publicStorageEndpoint)?.protocol !== 'https:'
+  ) {
+    fail('public Object Storage uploads must use HTTPS');
+  }
   if (modes.objectStorage === 'local') {
     const rustfs = asRecord(services.rustfs, 'services.rustfs');
     validateOptionalServiceHardening('rustfs', rustfs);
@@ -461,18 +526,28 @@ function validateModes(
       fail('local RustFS API must remain private on the internal Docker network');
     }
     if (
-      rustfs.image !== 'rustfs/rustfs:1.0.6' ||
-      backendEnvironment.S3_ENDPOINT !== 'http://rustfs:9000' ||
-      workerEnvironment.S3_ENDPOINT !== 'http://rustfs:9000' ||
+      rustfs.image !== 'rustfs/rustfs:1.0.7' ||
+      rustfsEnvironment.RUSTFS_TLS_PATH !== '/run/secrets/rustfs-tls' ||
+      backendEnvironment.S3_ENDPOINT !== 'https://rustfs:9000' ||
+      workerEnvironment.S3_ENDPOINT !== 'https://rustfs:9000' ||
+      backendEnvironment.S3_TLS_CA_PATH !== '/run/secrets/service_ca' ||
+      workerEnvironment.S3_TLS_CA_PATH !== '/run/secrets/service_ca' ||
       rustfsEnvironment.RUSTFS_ACCESS_KEY_FILE !== '/run/secrets/rustfs-root/access-key-id' ||
       rustfsEnvironment.RUSTFS_SECRET_KEY_FILE !== '/run/secrets/rustfs-root/secret-access-key' ||
       Object.hasOwn(rustfsEnvironment, 'RUSTFS_ACCESS_KEY') ||
       Object.hasOwn(rustfsEnvironment, 'RUSTFS_SECRET_KEY')
     ) {
-      fail('local Object Storage must use pinned internal RustFS with file-backed credentials');
+      fail(
+        'local Object Storage must use pinned internal RustFS over verified TLS with file-backed credentials',
+      );
     }
   } else {
     if (Object.hasOwn(services, 'rustfs')) fail('external Object Storage contains RustFS');
+    for (const { S3_ENDPOINT: endpoint } of [backendEnvironment, workerEnvironment]) {
+      if (typeof endpoint !== 'string' || URL.parse(endpoint)?.protocol !== 'https:') {
+        fail('external Object Storage traffic must use HTTPS');
+      }
+    }
     for (const [name, service] of [
       ['backend', backend],
       ['media_worker', worker],
@@ -616,6 +691,29 @@ if (
   contract.supportedCombinationCount !== 54
 ) {
   fail('contract must identify implemented Phase 11 step 10 and all 54 supported combinations');
+}
+
+const nginxProductionConfig = readFileSync('nginx/production.conf', 'utf8');
+if (
+  !nginxProductionConfig.includes('ssl_protocols TLSv1.3;') ||
+  !nginxProductionConfig.includes('ssl_ecdh_curve X25519MLKEM768:') ||
+  !nginxProductionConfig.includes('proxy_ssl_conf_command Groups X25519MLKEM768:') ||
+  !nginxProductionConfig.includes('proxy_pass https://frontend:8080;') ||
+  !nginxProductionConfig.includes('proxy_pass https://backend:3000/;') ||
+  !nginxProductionConfig.includes('proxy_pass https://$rustfs_endpoint$request_uri;') ||
+  nginxProductionConfig.includes('proxy_pass http://')
+) {
+  fail(
+    'production Nginx must configure TLS 1.3 with hybrid X25519MLKEM768 key exchange and verified HTTPS upstreams',
+  );
+}
+const frontendProductionConfig = readFileSync('frontend/production.conf', 'utf8');
+if (
+  !frontendProductionConfig.includes('listen 8080 ssl;') ||
+  !frontendProductionConfig.includes('ssl_protocols TLSv1.3;') ||
+  !frontendProductionConfig.includes('ssl_ecdh_curve X25519MLKEM768:')
+) {
+  fail('production frontend Nginx must serve TLS 1.3 with hybrid X25519MLKEM768 key exchange');
 }
 
 const imageEnvironment = validateImageEnvironment(options.imagesEnvironmentFile);

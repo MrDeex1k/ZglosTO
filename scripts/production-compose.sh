@@ -3,6 +3,7 @@
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$ROOT_DIR/scripts/lib/compose-backup-archive.sh"
 ENV_FILE="${PRODUCTION_ENV_FILE:-$ROOT_DIR/.env.production}"
 STATE_DIR="${PRODUCTION_STATE_DIR:-$ROOT_DIR/.state/production-compose}"
 BACKUP_ROOT="${PRODUCTION_BACKUP_ROOT:-$STATE_DIR/backups}"
@@ -176,8 +177,8 @@ validate_secret_files() {
   done < "$SECRET_MANIFEST"
 
   if [ "$OBJECT_STORAGE_MODE" = local ]; then
-    for secret_file in rustfs-root-access-key rustfs-root-secret-key; do
-      [ -s "$secrets_dir/$secret_file" ] || fail "Missing local storage bootstrap secret: $secret_file"
+    for secret_file in rustfs-root-access-key rustfs-root-secret-key rustfs-server.crt rustfs-server.key; do
+      [ -s "$secrets_dir/$secret_file" ] || fail "Missing local storage bootstrap or TLS secret: $secret_file"
     done
   fi
   case "$REDIS_MODE" in
@@ -204,6 +205,7 @@ validate_secret_files() {
 validate() {
   require_positive_integer PRODUCTION_WAIT_TIMEOUT_SECONDS "$WAIT_TIMEOUT_SECONDS"
   require_positive_integer PRODUCTION_BACKUP_RETENTION_COUNT "$BACKUP_RETENTION_COUNT"
+  load_backup_age_recipient
   configure_compose
   command -v docker >/dev/null 2>&1 || fail "docker is not installed"
   command -v curl >/dev/null 2>&1 || fail "curl is not installed"
@@ -412,9 +414,23 @@ rollback_release() {
 rotate_certificates() {
   validate
   acquire_lock
-  log "Recreating TLS consumers with the rotated secret files"
+  local tls_services=(
+    database
+    pgbouncer
+    rabbitmq
+    authorization
+    backend
+    media_worker
+    llm_gateway
+    frontend
+    nginx
+  )
+  if [ "$OBJECT_STORAGE_MODE" = local ]; then
+    tls_services+=(rustfs)
+  fi
+  log "Recreating TLS consumers with the rotated secret files: ${tls_services[*]}"
   "${compose[@]}" up --detach --wait --wait-timeout "$WAIT_TIMEOUT_SECONDS" --force-recreate \
-    database pgbouncer rabbitmq authorization backend media_worker nginx
+    "${tls_services[@]}"
   smoke
 }
 

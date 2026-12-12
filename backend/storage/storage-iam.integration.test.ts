@@ -104,6 +104,7 @@ describe.runIf(Boolean(endpoint))('RustFS scoped IAM against a disposable server
       secretAccessKey: 'iam-test-operations-secret-unique',
       forcePathStyle: true,
       autoCreateBucket: false,
+      tlsCaPath: null,
       uploadExpirySeconds: 300,
     });
     try {

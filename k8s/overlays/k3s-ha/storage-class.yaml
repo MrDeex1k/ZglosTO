@@ -10,3 +10,13 @@ parameters:
   numberOfReplicas: '3'
   replicaSoftAntiAffinity: disabled
   fsType: ext4
+  # LUKS2 per volume. The longhorn-system/zglosto-volume-crypto Secret must set
+  # CRYPTO_KEY_CIPHER=aes-xts-plain64 and CRYPTO_KEY_SIZE=512 (AES-256-XTS);
+  # verify with scripts/verify-volume-encryption.ts (docs/backup-restore.md).
+  encrypted: 'true'
+  csi.storage.k8s.io/node-publish-secret-name: zglosto-volume-crypto
+  csi.storage.k8s.io/node-publish-secret-namespace: longhorn-system
+  csi.storage.k8s.io/node-stage-secret-name: zglosto-volume-crypto
+  csi.storage.k8s.io/node-stage-secret-namespace: longhorn-system
+  csi.storage.k8s.io/node-expand-secret-name: zglosto-volume-crypto
+  csi.storage.k8s.io/node-expand-secret-namespace: longhorn-system

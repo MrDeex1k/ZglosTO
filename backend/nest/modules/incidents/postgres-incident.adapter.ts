@@ -313,11 +313,11 @@ export class PostgresIncidentAdapter extends IncidentDomainPort {
       parameters.push(scope.value);
       predicates.push(`i.${scope.column} = $${parameters.length}`);
     }
-    if (page.status !== undefined) {
+    if (page.status != null) {
       parameters.push(page.status);
       predicates.push(`i.status_incydentu = $${parameters.length}`);
     }
-    if (page.serviceKey !== undefined) {
+    if (page.serviceKey != null) {
       parameters.push(page.serviceKey);
       predicates.push(`i.service_key = $${parameters.length}`);
     }

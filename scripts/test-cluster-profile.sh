@@ -7,7 +7,7 @@ KEEP_CLUSTER=${KEEP_CLUSTER:-0}
 KIND_VERSION=${KIND_VERSION:-v0.32.0}
 KIND_NODE_IMAGE=${KIND_NODE_IMAGE:-kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5}
 K3D_VERSION=${K3D_VERSION:-v5.9.0}
-K3S_IMAGE=${K3S_IMAGE:-rancher/k3s:v1.37.2-k3s1}
+K3S_IMAGE=${K3S_IMAGE:-rancher/k3s:v1.37.3-k3s1}
 CERT_MANAGER_VERSION=${CERT_MANAGER_VERSION:-v1.21.0}
 RELOADER_CHART_VERSION=${RELOADER_CHART_VERSION:-2.2.14}
 KEDA_CHART_VERSION=${KEDA_CHART_VERSION:-2.20.0}
@@ -98,8 +98,8 @@ images=(
     "zglosto/llm-gateway:$TAG"
     "zglosto/frontend:$TAG"
     "zglosto/nginx:$TAG"
-    "rustfs/rustfs:1.0.6"
-    "redis:8.12.0-alpine3.23"
+    "rustfs/rustfs:1.0.7"
+    "redis:8.12.1-alpine3.23"
 )
 
 if [ "$PROFILE" = "kubernetes" ]; then
@@ -170,7 +170,8 @@ kubectl -n zglosto create secret generic zglosto-database-credentials \
     --from-file=BACKEND_DATABASE_URL=tests/fixtures/database/backend-url \
     --from-file=DATABASE_MEDIA_WORKER_PASSWORD=tests/fixtures/database/media-worker-password \
     --from-file=MEDIA_WORKER_DATABASE_URL=tests/fixtures/database/media-worker-url \
-    --from-literal=DATABASE_DIRECT_URL='postgresql://zglosto_admin:phase9-database-password@database:54325/zglosto_db'
+    --from-literal=DATABASE_DIRECT_URL='postgresql://zglosto_admin:phase9-database-password@database:54325/zglosto_db' \
+    --from-literal=PGBACKREST_REPO1_CIPHER_PASS='phase9-pgbackrest-aes256-cipher-passphrase-fixture'
 kubectl -n zglosto create secret generic zglosto-rabbitmq-credentials \
     --from-literal=RABBITMQ_USER='zglosto' \
     --from-literal=RABBITMQ_PASSWORD='phase9-rabbitmq-password' \

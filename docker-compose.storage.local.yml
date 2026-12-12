@@ -1,6 +1,6 @@
 services:
   rustfs:
-    image: ${RUSTFS_IMAGE:-rustfs/rustfs:1.0.6}
+    image: ${RUSTFS_IMAGE:-rustfs/rustfs:1.0.7}
     pull_policy: missing
     restart: always
     init: true
@@ -12,6 +12,7 @@ services:
       RUSTFS_CONSOLE_ENABLE: 'false'
       RUSTFS_OBS_LOG_DIRECTORY: ''
       RUSTFS_CORS_ALLOWED_ORIGINS: ${FRONTEND_ORIGIN:?FRONTEND_ORIGIN is required}
+      RUSTFS_TLS_PATH: /run/secrets/rustfs-tls
     volumes:
       - rustfs-data:/data
     secrets:
@@ -21,10 +22,30 @@ services:
       - source: rustfs_root_secret_key
         target: /run/secrets/rustfs-root/secret-access-key
         mode: 0440
+      - source: rustfs_server_cert
+        target: /run/secrets/rustfs-tls/rustfs_cert.pem
+        mode: 0440
+      - source: rustfs_server_key
+        target: /run/secrets/rustfs-tls/rustfs_key.pem
+        mode: 0440
+      - source: service_ca
+        target: /run/secrets/service_ca
+        mode: 0444
     networks:
       - internal-net
     healthcheck:
-      test: [CMD, curl, --fail, --silent, http://127.0.0.1:9000/health/ready]
+      test:
+        [
+          CMD,
+          curl,
+          --fail,
+          --silent,
+          --cacert,
+          /run/secrets/service_ca,
+          --resolve,
+          'rustfs:9000:127.0.0.1',
+          'https://rustfs:9000/health/ready',
+        ]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -48,7 +69,8 @@ services:
 
   backend:
     environment:
-      S3_ENDPOINT: http://rustfs:9000
+      S3_ENDPOINT: https://rustfs:9000
+      S3_TLS_CA_PATH: /run/secrets/service_ca
       S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://uploads.127.0.0.1.nip.io:1235}
       S3_UPLOAD_EXPIRY_SECONDS: ${S3_UPLOAD_EXPIRY_SECONDS:-300}
       S3_FORCE_PATH_STYLE: 'true'
@@ -59,7 +81,8 @@ services:
 
   media_worker:
     environment:
-      S3_ENDPOINT: http://rustfs:9000
+      S3_ENDPOINT: https://rustfs:9000
+      S3_TLS_CA_PATH: /run/secrets/service_ca
       S3_FORCE_PATH_STYLE: 'true'
       S3_AUTO_CREATE_BUCKET: 'false'
     depends_on:
@@ -76,7 +99,8 @@ services:
     tmpfs: ['/tmp:rw,noexec,nosuid,nodev,size=16m,uid=10001,gid=10001,mode=0700']
     entrypoint: [sh, /provision/provision-storage-iam.sh]
     environment:
-      S3_ENDPOINT: http://rustfs:9000
+      S3_ENDPOINT: https://rustfs:9000
+      S3_TLS_CA_PATH: /run/secrets/service_ca
       S3_REGION: ${S3_REGION:?S3_REGION is required}
       S3_BUCKET: ${S3_BUCKET:?S3_BUCKET is required}
       S3_OBJECT_PREFIX: ${S3_OBJECT_PREFIX:-incidents}
@@ -97,6 +121,7 @@ services:
       - s3_worker_secret_access_key
       - s3_operations_access_key_id
       - s3_operations_secret_access_key
+      - service_ca
     volumes: [./scripts/provision-storage-iam.sh:/provision/provision-storage-iam.sh:ro]
     networks: [internal-net]
     depends_on:
@@ -114,6 +139,10 @@ secrets:
     file: ${ZTO_SECRETS_DIR:?ZTO_SECRETS_DIR is required}/rustfs-root-access-key
   rustfs_root_secret_key:
     file: ${ZTO_SECRETS_DIR:?ZTO_SECRETS_DIR is required}/rustfs-root-secret-key
+  rustfs_server_cert:
+    file: ${ZTO_SECRETS_DIR:?ZTO_SECRETS_DIR is required}/rustfs-server.crt
+  rustfs_server_key:
+    file: ${ZTO_SECRETS_DIR:?ZTO_SECRETS_DIR is required}/rustfs-server.key
   s3_operations_access_key_id:
     file: ${ZTO_SECRETS_DIR:?ZTO_SECRETS_DIR is required}/s3-operations-access-key-id
   s3_operations_secret_access_key:

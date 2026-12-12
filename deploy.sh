@@ -135,6 +135,12 @@ for img in database pgbouncer rabbitmq authorization backend llm-gateway fronten
 done
 
 kubectl get ingressclass traefik >/dev/null
+for traefik_crd in tlsoptions.traefik.io serverstransports.traefik.io; do
+        if ! kubectl get crd "$traefik_crd" >/dev/null 2>&1; then
+                echo "Brak Traefik CRD $traefik_crd wymaganego przez publiczny Ingress i wewnętrzny TLS." >&2
+                exit 1
+        fi
+done
 if [ "$CLUSTER_PROFILE" = 'k3s-ha' ]; then
         ./scripts/check-k3s-ha.sh
 fi

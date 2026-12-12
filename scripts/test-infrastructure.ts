@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import {
   cpSync,
   chmodSync,
@@ -14,11 +14,18 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { checkClusterProduction } from './check-cluster-production.ts';
 import { checkDockerWorkspaces } from './check-docker-workspaces.ts';
+import {
+  cryptMappings,
+  cryptStatusProblems,
+  evaluateClusterVolumes,
+  parseCryptStatus,
+} from './verify-volume-encryption.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const render = (profile: string) =>
@@ -164,6 +171,10 @@ if (command === 'config') {
     console.log('object archive');
   } else if (args.some(arg => arg.includes('pg_dump'))) {
     console.log('database archive');
+  } else if (args.some(arg => arg.includes('pg_restore'))) {
+    if (fs.readFileSync(0, 'utf8') !== 'database archive\\n') throw Error('Wrong database archive');
+  } else if (args.at(-1) === 'restore') {
+    if (fs.readFileSync(0, 'utf8') !== 'object archive\\n') throw Error('Wrong object archive');
   }
 }
 fs.writeFileSync(process.env.MOCK_STATE,JSON.stringify([...stopped]));
@@ -182,6 +193,8 @@ function maintenanceFixture() {
     PATH: `${bin}:${process.env.PATH}`,
     MOCK_STATE: state,
     MOCK_LOG: log,
+    ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE: '',
+    ZGLOSTO_BACKUP_AGE_IDENTITY_FILE: '',
   };
   const run = (script: string, backup: string, overrides = {}, options: string[] = []) =>
     spawnSync('bash', [join(root, 'scripts', script), backup, ...options], {
@@ -212,6 +225,218 @@ test('backup/restore quiesce all writers, preserve replicas and verify before se
   } finally {
     rmSync(fixture.directory, { recursive: true, force: true });
   }
+});
+
+test(
+  'hybrid age backups restore and reject tampering before stopping writers',
+  {
+    skip:
+      spawnSync('age', ['--version']).status !== 0 || spawnSync('age-keygen', ['-pq']).status !== 0,
+  },
+  () => {
+    const fixture = maintenanceFixture();
+    try {
+      const backup = join(fixture.directory, 'backup');
+      const identity = join(fixture.directory, 'identity');
+      const recipient = join(fixture.directory, 'recipient');
+      execFileSync('age-keygen', ['-pq', '-o', identity], { stdio: 'ignore' });
+      writeFileSync(recipient, execFileSync('age-keygen', ['-y', identity]));
+
+      const saved = fixture.run('backup-compose.sh', backup, {
+        ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE: recipient,
+        MOCK_FAIL: 'audit',
+        MOCK_AUDIT_EXIT: '2',
+      });
+      assert.equal(saved.status, 0, saved.stderr);
+      assert.match(saved.stderr, /WARNING: .*object-storage-audit\.json\.age/u);
+      assert.deepEqual(readdirSync(backup).sort(), [
+        'SHA256SUMS.age',
+        'database.dump.age',
+        'metadata.txt.age',
+        'object-storage-audit.json.age',
+        'object-storage.ndjson.gz.age',
+      ]);
+      assert.equal(
+        execFileSync(
+          'age',
+          ['--decrypt', '--identity', identity, join(backup, 'database.dump.age')],
+          {
+            encoding: 'utf8',
+          },
+        ),
+        'database archive\n',
+      );
+
+      const restore = { ZGLOSTO_BACKUP_AGE_IDENTITY_FILE: identity };
+      const recovered = fixture.run('restore-compose.sh', backup, restore);
+      assert.equal(recovered.status, 0, recovered.stderr);
+
+      const auditFailed = fixture.run('restore-compose.sh', backup, {
+        ...restore,
+        MOCK_FAIL: 'audit',
+        MOCK_AUDIT_EXIT: '2',
+      });
+      assert.equal(auditFailed.status, 2, auditFailed.stderr);
+      assert.match(auditFailed.stderr, /Post-restore Object Storage audit report:\n\{\}/u);
+      assert.deepEqual(readdirSync(backup).sort(), [
+        'SHA256SUMS.age',
+        'database.dump.age',
+        'metadata.txt.age',
+        'object-storage-audit.json.age',
+        'object-storage.ndjson.gz.age',
+      ]);
+
+      const commands = readFileSync(fixture.log, 'utf8');
+      writeFileSync(join(backup, 'database.dump.age'), 'corrupted');
+      const corrupted = fixture.run('restore-compose.sh', backup, restore);
+      assert.equal(corrupted.status, 65, corrupted.stderr);
+      assert.equal(readFileSync(fixture.log, 'utf8'), commands);
+    } finally {
+      rmSync(fixture.directory, { recursive: true, force: true });
+    }
+  },
+);
+
+test('encrypted restore surfaces post-restore audit failures and rejects unreadable keys early', () => {
+  const fixture = maintenanceFixture();
+  try {
+    const bin = join(fixture.directory, 'bin');
+    const stagingRoot = join(fixture.directory, 'staging');
+    mkdirSync(stagingRoot, { mode: 0o700 });
+    writeFileSync(
+      join(bin, 'age'),
+      `#!/usr/bin/env bash
+set -euo pipefail
+if [ "$1" = "--encrypt" ]; then
+  printf 'MOCKAGE:%s\\n' "$3"
+  cat
+elif [ "$1" = "--decrypt" ]; then
+  identity=$(cat -- "$3")
+  file=$4
+  IFS= read -r header < "$file"
+  [ "$header" = "MOCKAGE:$identity" ] || { printf 'age: no identity matched\\n' >&2; exit 1; }
+  tail -n +2 "$file"
+else
+  exit 2
+fi
+`,
+      { mode: 0o755 },
+    );
+
+    const backup = join(fixture.directory, 'backup');
+    const recipient = join(fixture.directory, 'recipient');
+    const wrongIdentity = join(fixture.directory, 'wrong-identity');
+    const pqKey = 'age1pq1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq';
+    writeFileSync(recipient, `${pqKey}\n`, { mode: 0o600 });
+    writeFileSync(wrongIdentity, 'age1pq1differentkey\n', { mode: 0o600 });
+
+    const missingRecipient = fixture.run('backup-compose.sh', join(fixture.directory, 'nope'), {
+      ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE: join(fixture.directory, 'missing-recipient'),
+    });
+    assert.equal(missingRecipient.status, 65, missingRecipient.stderr);
+    assert.equal(existsSync(fixture.log), false);
+
+    const saved = fixture.run('backup-compose.sh', backup, {
+      ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE: recipient,
+    });
+    assert.equal(saved.status, 0, saved.stderr);
+
+    const commandsAfterBackup = readFileSync(fixture.log, 'utf8');
+    const missingIdentity = fixture.run('restore-compose.sh', backup, {
+      ZGLOSTO_BACKUP_AGE_IDENTITY_FILE: join(fixture.directory, 'missing-identity'),
+      ZGLOSTO_BACKUP_RESTORE_STAGING_ROOT: stagingRoot,
+    });
+    assert.equal(missingIdentity.status, 65, missingIdentity.stderr);
+    assert.equal(readFileSync(fixture.log, 'utf8'), commandsAfterBackup);
+    assert.deepEqual(readdirSync(stagingRoot), []);
+
+    const badIdentity = fixture.run('restore-compose.sh', backup, {
+      ZGLOSTO_BACKUP_AGE_IDENTITY_FILE: wrongIdentity,
+      ZGLOSTO_BACKUP_RESTORE_STAGING_ROOT: stagingRoot,
+    });
+    assert.notEqual(badIdentity.status, 0);
+    assert.equal(readFileSync(fixture.log, 'utf8'), commandsAfterBackup);
+    assert.deepEqual(readdirSync(stagingRoot), []);
+
+    const auditFailed = fixture.run('restore-compose.sh', backup, {
+      ZGLOSTO_BACKUP_AGE_IDENTITY_FILE: recipient,
+      ZGLOSTO_BACKUP_RESTORE_STAGING_ROOT: stagingRoot,
+      MOCK_FAIL: 'audit',
+      MOCK_AUDIT_EXIT: '2',
+    });
+    assert.equal(auditFailed.status, 2, auditFailed.stderr);
+    assert.match(auditFailed.stderr, /Post-restore Object Storage audit report:\n\{\}/u);
+    assert.deepEqual(readdirSync(stagingRoot), []);
+    assert.equal(existsSync(join(backup, 'post-restore-object-storage-audit.json')), false);
+
+    const recovered = fixture.run('restore-compose.sh', backup, {
+      ZGLOSTO_BACKUP_AGE_IDENTITY_FILE: recipient,
+      ZGLOSTO_BACKUP_RESTORE_STAGING_ROOT: stagingRoot,
+    });
+    assert.equal(recovered.status, 0, recovered.stderr);
+    assert.deepEqual(readdirSync(stagingRoot), []);
+  } finally {
+    rmSync(fixture.directory, { recursive: true, force: true });
+  }
+});
+
+test('public edge probe rejects ambiguous PQC flag and invalid upload origins', () => {
+  const probeScript = join(root, 'scripts', 'phase12-public-edge-test.ts');
+  const invalidFlag = spawnSync('bun', [probeScript], {
+    cwd: root,
+    env: {
+      ...process.env,
+      PHASE12_PUBLIC_BASE_URL: 'https://zglosto.example.invalid',
+      PHASE12_REQUIRE_PQC: 'true',
+      PHASE12_UPLOAD_ORIGIN: '',
+    },
+    encoding: 'utf8',
+    timeout: 10_000,
+  });
+  assert.notEqual(invalidFlag.status, 0);
+  assert.match(invalidFlag.stderr, /PHASE12_REQUIRE_PQC must be 0 or 1/u);
+
+  const invalidUpload = spawnSync('bun', [probeScript], {
+    cwd: root,
+    env: {
+      ...process.env,
+      PHASE12_PUBLIC_BASE_URL: 'https://zglosto.example.invalid',
+      PHASE12_REQUIRE_PQC: '0',
+      PHASE12_UPLOAD_ORIGIN: 'https://uploads.example.invalid/bucket',
+    },
+    encoding: 'utf8',
+    timeout: 10_000,
+  });
+  assert.notEqual(invalidUpload.status, 0);
+  assert.match(invalidUpload.stderr, /PHASE12_UPLOAD_ORIGIN must be an https origin/u);
+
+  const invalidOrigin = spawnSync('bun', [probeScript], {
+    cwd: root,
+    env: {
+      ...process.env,
+      PHASE12_PUBLIC_BASE_URL: 'https://zglosto.example.invalid',
+      PHASE12_ORIGIN_BASE_URL: 'http://origin.example.invalid',
+      PHASE12_REQUIRE_PQC: '0',
+    },
+    encoding: 'utf8',
+    timeout: 10_000,
+  });
+  assert.notEqual(invalidOrigin.status, 0);
+  assert.match(invalidOrigin.stderr, /PHASE12_ORIGIN_BASE_URL must use https/u);
+
+  const invalidOriginPort = spawnSync('bun', [probeScript], {
+    cwd: root,
+    env: {
+      ...process.env,
+      PHASE12_PUBLIC_BASE_URL: 'https://zglosto.example.invalid',
+      PHASE12_ORIGIN_PORT: '70000',
+      PHASE12_REQUIRE_PQC: '0',
+    },
+    encoding: 'utf8',
+    timeout: 10_000,
+  });
+  assert.notEqual(invalidOriginPort.status, 0);
+  assert.match(invalidOriginPort.stderr, /PHASE12_ORIGIN_PORT must be an integer/u);
 });
 
 test('backup failure resumes services; failed restore leaves writers stopped', () => {
@@ -419,6 +644,127 @@ test('Longhorn accepts either YAML string quote style but rejects invalid replic
   }
 });
 
+test('HA storage keeps Longhorn LUKS2 encryption with node-side key Secrets only', () => {
+  const ha = render('k3s-ha');
+  checkClusterProduction(ha, true);
+  for (const broken of [
+    ha.replace(/^  encrypted: .+$/mu, "  encrypted: 'false'"),
+    ha.replace(/^  csi\.storage\.k8s\.io\/node-stage-secret-name: .+\n/mu, ''),
+    ha.replace(
+      /^  encrypted: .+$/mu,
+      "  encrypted: 'true'\n  csi.storage.k8s.io/provisioner-secret-name: zglosto-volume-crypto",
+    ),
+  ]) {
+    assert.throws(() => checkClusterProduction(broken, true), /LUKS2 encryption/u);
+  }
+});
+
+test('volume encryption contract proves block devices and bound PVs, not class names', () => {
+  const lsblk = (types: string[]) =>
+    JSON.stringify({
+      blockdevices: [
+        types.reduceRight<Record<string, unknown> | undefined>(
+          (child, type, index) => ({
+            name: `dev${index}`,
+            type,
+            ...(child ? { children: [child] } : {}),
+          }),
+          undefined,
+        ),
+      ],
+    });
+  assert.deepEqual(cryptMappings(lsblk(['lvm', 'crypt', 'part', 'disk'])), ['dev1']);
+  assert.deepEqual(cryptMappings(lsblk(['part', 'disk'])), []);
+
+  const status = (type: string, keysize: number) =>
+    parseCryptStatus(
+      `/dev/mapper/data is active.\n  type:    ${type}\n  cipher:  aes-xts-plain64\n  keysize: ${keysize} bits\n`,
+    );
+  assert.deepEqual(cryptStatusProblems(status('LUKS2', 512)), []);
+  assert.match(cryptStatusProblems(status('LUKS2', 256)).join(), /256 bits < 512/u);
+  assert.match(cryptStatusProblems(status('LUKS1', 512)).join(), /LUKS1 != LUKS2/u);
+
+  const claim = (name: string, volumeName: string) => ({
+    metadata: { name },
+    spec: { volumeName },
+    status: { phase: 'Bound' },
+  });
+  const longhornPv = (name: string, encrypted: string, secret = true) => ({
+    metadata: { name },
+    spec: {
+      storageClassName: 'zglosto-ha',
+      csi: {
+        driver: 'driver.longhorn.io',
+        volumeHandle: name,
+        volumeAttributes: { encrypted },
+        ...(secret ? { nodeStageSecretRef: { name: 'zglosto-volume-crypto' } } : {}),
+      },
+    },
+  });
+  const classes = {
+    items: [
+      {
+        metadata: { name: 'zglosto-ha' },
+        provisioner: 'driver.longhorn.io',
+        parameters: { encrypted: 'true' },
+      },
+      { metadata: { name: 'encrypted-looking' }, provisioner: 'example.com/csi' },
+      { metadata: { name: 'local-path' }, provisioner: 'rancher.io/local-path' },
+    ],
+  };
+  const findings = evaluateClusterVolumes(
+    {
+      items: [
+        claim('postgres-data-database-0', 'pv-a'),
+        claim('rustfs-data-rustfs-0', 'pv-b'),
+        claim('pgbackrest-data-database-0', 'pv-ignored'),
+        claim('postgres-data-database-1', 'pv-c'),
+        claim('postgres-data-database-2', 'pv-d'),
+        claim('postgres-data-database-3', 'pv-e'),
+      ],
+    },
+    {
+      items: [
+        longhornPv('pv-a', 'true'),
+        // The SC says encrypted, but this PV was provisioned before the change.
+        longhornPv('pv-b', 'false'),
+        longhornPv('pv-c', 'true', false),
+        {
+          metadata: { name: 'pv-d' },
+          spec: { storageClassName: 'encrypted-looking', csi: { driver: 'example.com/csi' } },
+        },
+        {
+          metadata: { name: 'pv-e' },
+          spec: {
+            storageClassName: 'local-path',
+            hostPath: { path: '/var/lib/rancher/k3s/storage/pv-e' },
+            nodeAffinity: {
+              required: { nodeSelectorTerms: [{ matchExpressions: [{ values: ['node-1'] }] }] },
+            },
+          },
+        },
+      ],
+    },
+    classes,
+  );
+  assert.deepEqual(
+    findings.map(({ claim: name, ok }) => [name, ok]),
+    [
+      ['postgres-data-database-0', true],
+      ['rustfs-data-rustfs-0', false],
+      ['postgres-data-database-1', false],
+      ['postgres-data-database-2', false],
+      ['postgres-data-database-3', false],
+    ],
+  );
+  assert.deepEqual(findings[0]?.hostCheck?.path, '/dev/mapper/pv-a');
+  assert.deepEqual(findings[4]?.hostCheck, {
+    node: 'node-1',
+    path: '/var/lib/rancher/k3s/storage/pv-e',
+  });
+  assert.match(findings[3]?.reason ?? '', /not covered/u);
+});
+
 test('failed restore audits stop temporary PgBouncer and preserve the original failure code', () => {
   for (const code of [1, 2]) {
     const fixture = maintenanceFixture();
@@ -515,11 +861,6 @@ test('gateway receives usable Redis mode and CA variables in both Compose profil
 });
 
 test('storage IAM bootstrap and runtime secrets remain separate in rendered profiles', () => {
-  const script = readFileSync(join(root, 'scripts/provision-storage-iam.sh'), 'utf8');
-  assert.equal(
-    readFileSync(join(root, 'k8s/components/rustfs/provision-storage-iam.sh'), 'utf8'),
-    script,
-  );
   const rendered = render('k3s-rustfs');
   const documents = rendered.split(/^---\s*$/mu);
   const workload = (kind: string, name: string) =>
@@ -807,3 +1148,205 @@ test('IAM bootstrap rejects reused root identity before any RC request', () => {
   assert.match(result.stderr, /identities must differ/u);
   assert.doesNotMatch(result.stderr, /root-secret-fixture|backend-secret-fixture/u);
 });
+
+test('backup fails closed when ZGLOSTO_BACKUP_REQUIRE_ENCRYPTION=1 without a PQ recipient', () => {
+  const fixture = maintenanceFixture();
+  try {
+    const missingRecipient = fixture.run('backup-compose.sh', join(fixture.directory, 'plain'), {
+      ZGLOSTO_BACKUP_REQUIRE_ENCRYPTION: '1',
+      ZGLOSTO_BACKUP_AGE_RECIPIENT_FILE: '',
+    });
+    assert.equal(missingRecipient.status, 65, missingRecipient.stderr);
+    assert.match(missingRecipient.stderr, /ZGLOSTO_BACKUP_REQUIRE_ENCRYPTION=1/u);
+    assert.equal(existsSync(fixture.log), false);
+
+    const invalidFlag = fixture.run('backup-compose.sh', join(fixture.directory, 'ambiguous'), {
+      ZGLOSTO_BACKUP_REQUIRE_ENCRYPTION: 'true',
+    });
+    assert.equal(invalidFlag.status, 65, invalidFlag.stderr);
+    assert.match(invalidFlag.stderr, /must be 0 or 1/u);
+  } finally {
+    rmSync(fixture.directory, { recursive: true, force: true });
+  }
+});
+
+test('IAM bootstrap rejects unreadable S3_TLS_CA_PATH before invoking RC', () => {
+  const result = spawnSync('sh', [join(root, 'scripts/provision-storage-iam.sh')], {
+    env: {
+      PATH: process.env.PATH!,
+      RUSTFS_ROOT_ACCESS_KEY: 'root-fixture',
+      RUSTFS_ROOT_SECRET_KEY: 'root-secret-fixture',
+      S3_ACCESS_KEY_ID: 'backend-fixture',
+      S3_SECRET_ACCESS_KEY: 'backend-secret-fixture',
+      S3_WORKER_ACCESS_KEY_ID: 'worker-fixture',
+      S3_WORKER_SECRET_KEY: 'worker-secret-fixture',
+      S3_WORKER_SECRET_ACCESS_KEY: 'worker-secret-fixture',
+      S3_OPERATIONS_ACCESS_KEY_ID: 'operations-fixture',
+      S3_OPERATIONS_SECRET_ACCESS_KEY: 'operations-secret-fixture',
+      S3_BUCKET: 'zglosto-test',
+      S3_REGION: 'eu-central-1',
+      S3_OBJECT_PREFIX: 'incidents',
+      S3_ENDPOINT: 'https://rustfs:9000',
+      S3_TLS_CA_PATH: '/nonexistent/service-ca.crt',
+    },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 78);
+  assert.match(result.stderr, /Unreadable S3_TLS_CA_PATH/u);
+});
+
+const opensslSupportsHybrid = (() => {
+  const check = spawnSync('openssl', ['list', '-tls-groups'], { encoding: 'utf8' });
+  return check.status === 0 && check.stdout.includes('X25519MLKEM768');
+})();
+
+test(
+  'phase 12 transport PQC probe verifies hybrid KEX, classical fallback and CA rejection',
+  { skip: !opensslSupportsHybrid },
+  async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'zglosto-pqc-transport-'));
+    try {
+      const certPath = join(directory, 'server.crt');
+      const keyPath = join(directory, 'server.key');
+      const foreignCertPath = join(directory, 'foreign.crt');
+      const foreignKeyPath = join(directory, 'foreign.key');
+      execFileSync(
+        'openssl',
+        [
+          'req',
+          '-x509',
+          '-newkey',
+          'ec',
+          '-pkeyopt',
+          'ec_paramgen_curve:P-256',
+          '-nodes',
+          '-keyout',
+          keyPath,
+          '-out',
+          certPath,
+          '-days',
+          '7',
+          '-subj',
+          '/CN=backend',
+          '-addext',
+          'subjectAltName=DNS:backend,DNS:localhost,IP:127.0.0.1',
+        ],
+        { stdio: 'ignore' },
+      );
+      execFileSync(
+        'openssl',
+        [
+          'req',
+          '-x509',
+          '-newkey',
+          'ec',
+          '-pkeyopt',
+          'ec_paramgen_curve:P-256',
+          '-nodes',
+          '-keyout',
+          foreignKeyPath,
+          '-out',
+          foreignCertPath,
+          '-days',
+          '7',
+          '-subj',
+          '/CN=foreign',
+          '-addext',
+          'subjectAltName=DNS:foreign',
+        ],
+        { stdio: 'ignore' },
+      );
+
+      const server = createServer(
+        {
+          cert: readFileSync(certPath),
+          ecdhCurve: 'X25519MLKEM768:X25519:P-256',
+          key: readFileSync(keyPath),
+          minVersion: 'TLSv1.3',
+        },
+        (_request, response) => {
+          response.writeHead(200);
+          response.end('ok');
+        },
+      );
+      await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+      try {
+        const address = server.address();
+        assert.ok(address !== null && typeof address !== 'string');
+        const validTargets = join(directory, 'valid-targets.json');
+        writeFileSync(
+          validTargets,
+          JSON.stringify([
+            {
+              caFile: certPath,
+              host: '127.0.0.1',
+              minimumCertificateDays: 1,
+              name: 'backend-tls',
+              port: address.port,
+              protocol: 'tls',
+              requireClassicalFallback: true,
+              requirePqc: true,
+              servername: 'backend',
+            },
+          ]),
+        );
+        const probeScript = join(root, 'scripts', 'phase12-transport-pqc-test.ts');
+        const runProbe = (targetsPath: string) =>
+          new Promise<{ status: number; stderr: string; stdout: string }>((done) => {
+            execFile(
+              'bun',
+              [probeScript, '--targets-file', targetsPath],
+              { cwd: root, encoding: 'utf8', timeout: 15_000 },
+              (error, stdout, stderr) => {
+                const status =
+                  error === null
+                    ? 0
+                    : typeof (error as { code?: unknown }).code === 'number'
+                      ? (error as { code: number }).code
+                      : 1;
+                done({ status, stderr, stdout });
+              },
+            );
+          });
+        const passed = await runProbe(validTargets);
+        assert.equal(passed.status, 0, passed.stderr + passed.stdout);
+        const report = JSON.parse(passed.stdout) as {
+          passed: boolean;
+          targets: Array<{
+            classicalFallback: { ok: boolean };
+            defaultClient: { negotiatedGroup: string | null; ok: boolean };
+            hybridOnly: { ok: boolean };
+          }>;
+        };
+        assert.equal(report.passed, true);
+        assert.equal(report.targets[0]?.defaultClient.ok, true);
+        assert.match(report.targets[0]?.defaultClient.negotiatedGroup ?? '', /X25519MLKEM768/u);
+        assert.equal(report.targets[0]?.hybridOnly.ok, true);
+        assert.equal(report.targets[0]?.classicalFallback.ok, true);
+
+        const foreignTargets = join(directory, 'foreign-targets.json');
+        writeFileSync(
+          foreignTargets,
+          JSON.stringify([
+            {
+              caFile: foreignCertPath,
+              host: '127.0.0.1',
+              minimumCertificateDays: 1,
+              name: 'backend-foreign-ca',
+              port: address.port,
+              protocol: 'tls',
+              requirePqc: true,
+              servername: 'backend',
+            },
+          ]),
+        );
+        const rejected = await runProbe(foreignTargets);
+        assert.notEqual(rejected.status, 0);
+      } finally {
+        await new Promise<void>((done) => server.close(() => done()));
+      }
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  },
+);

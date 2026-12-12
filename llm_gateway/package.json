@@ -21,11 +21,11 @@
     "@zglosto/observability": "workspace:*",
     "@zglosto/transient-store": "workspace:*",
     "@zglosto/workload-auth": "workspace:*",
-    "hono": "4.13.22",
+    "hono": "5.0.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/node": "26.6.10",
+    "@types/node": "26.6.11",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   },

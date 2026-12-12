@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Inject, Injectable } from '@nestjs/common';
 import { AMQPChannel, AMQPClient, type AMQPMessage } from '@cloudamqp/amqp-client';
-import { MEDIA_PROCESSING_TOPOLOGY_V1 } from '@zglosto/contracts';
+import { HYBRID_INTERNAL_TLS_GROUPS, MEDIA_PROCESSING_TOPOLOGY_V1 } from '@zglosto/contracts';
 import { addCounter, injectTraceContext } from '@zglosto/observability';
 import { validateRabbitMqEnvironment } from '../../../config/env.ts';
 import { GracefulShutdownRegistry } from '../../platform/graceful-shutdown.registry.ts';
@@ -150,6 +150,7 @@ export class RabbitMqService extends MessageBrokerPublisher {
       const tlsOptions = {
         ca: readFileSync(environment.tlsCaPath),
         minVersion: 'TLSv1.3' as const,
+        ecdhCurve: HYBRID_INTERNAL_TLS_GROUPS,
         rejectUnauthorized: true,
         servername: environment.serverName,
       };

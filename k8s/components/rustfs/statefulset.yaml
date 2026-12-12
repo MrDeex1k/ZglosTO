@@ -6,7 +6,7 @@ metadata:
   labels:
     app: rustfs
   annotations:
-    secret.reloader.stakater.com/reload: zglosto-rustfs-root
+    secret.reloader.stakater.com/reload: zglosto-rustfs-root,zglosto-rustfs-tls
 spec:
   serviceName: rustfs-headless
   replicas: 1
@@ -33,7 +33,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: rustfs
-          image: rustfs/rustfs:1.0.6
+          image: rustfs/rustfs:1.0.7
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -55,6 +55,8 @@ spec:
               value: 'false'
             - name: RUSTFS_OBS_LOG_DIRECTORY
               value: ''
+            - name: RUSTFS_TLS_PATH
+              value: /run/secrets/rustfs-tls
           ports:
             - name: s3
               containerPort: 9000
@@ -63,6 +65,9 @@ spec:
               mountPath: /data
             - name: object-storage-credentials
               mountPath: /run/secrets/object-storage
+              readOnly: true
+            - name: rustfs-tls
+              mountPath: /run/secrets/rustfs-tls
               readOnly: true
           resources:
             requests:
@@ -75,6 +80,7 @@ spec:
             httpGet:
               path: /health/ready
               port: s3
+              scheme: HTTPS
             failureThreshold: 60
             periodSeconds: 5
             timeoutSeconds: 3
@@ -82,6 +88,7 @@ spec:
             httpGet:
               path: /health/live
               port: s3
+              scheme: HTTPS
             periodSeconds: 15
             timeoutSeconds: 3
             failureThreshold: 6
@@ -89,6 +96,7 @@ spec:
             httpGet:
               path: /health/ready
               port: s3
+              scheme: HTTPS
             periodSeconds: 5
             timeoutSeconds: 3
             failureThreshold: 6
@@ -103,6 +111,16 @@ spec:
                 path: access-key-id
               - key: RUSTFS_ROOT_SECRET_KEY
                 path: secret-access-key
+        - name: rustfs-tls
+          secret:
+            secretName: zglosto-rustfs-tls
+            optional: false
+            defaultMode: 0440
+            items:
+              - key: tls.crt
+                path: rustfs_cert.pem
+              - key: tls.key
+                path: rustfs_key.pem
   volumeClaimTemplates:
     - metadata:
         name: rustfs-data

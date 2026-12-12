@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { HYBRID_EXTERNAL_TLS_GROUPS } from '@zglosto/contracts';
 import { createClient, type RedisClientType } from 'redis';
 import { RedisTransientStore, type TransientStoreOperationEvent } from './redis-transient-store.js';
 
@@ -74,6 +75,7 @@ export function createTransientStoreRuntime(
 
   const tlsSocket = {
     connectTimeout: connectTimeoutMs,
+    ecdhCurve: HYBRID_EXTERNAL_TLS_GROUPS,
     reconnectStrategy: false as const,
     rejectUnauthorized: true,
     servername: parsedUrl.hostname,
