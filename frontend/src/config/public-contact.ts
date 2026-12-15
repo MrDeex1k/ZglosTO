@@ -11,11 +11,14 @@ function isPlaceholderEmail(email: string): boolean {
   );
 }
 
-/** "+48 22 000 00 00": the subscriber part is all zeros, so nobody would answer it. */
+/**
+ * "+48 22 000 00 00": the subscriber part is all zeros, so nobody would answer it.
+ * Short municipal lines ("19 115", "986") are real and must be kept.
+ */
 function isPlaceholderPhone(phone: string): boolean {
   const digits = phone.replace(/\D/g, '');
-  if (digits.length < 7) return true;
-  return /^0+$/.test(digits.slice(-7));
+  if (digits.length === 0 || /^0+$/.test(digits)) return true;
+  return digits.length >= 7 && /^0+$/.test(digits.slice(-7));
 }
 
 function isPlaceholderAddress(address: string): boolean {
