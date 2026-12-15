@@ -1,5 +1,3 @@
-import { NativeChoice } from '@/components/ui/native-choice';
-import { NavigationSurface } from '@/components/ui/navigation-surface';
 import { ActivityIndicator, FlatList, View, SafeAreaView } from '@/components/ui/native';
 import type { CurrentResolvedIncidentDto } from '@zglosto/contracts';
 import { useQuery } from '@tanstack/react-query';
@@ -15,6 +13,7 @@ import { routeForSession } from '@/auth/session-model';
 import { ConnectivityNotice } from '@/components/feedback/connectivity-notice';
 import { StatePanel } from '@/components/feedback/state-panel';
 import { Button } from '@/components/ui/button';
+import { LanguageMenu } from '@/components/ui/language-menu';
 import { Text } from '@/components/ui/text';
 import { type RuntimeConfigState, useRuntimeConfig } from '@/config/runtime-config';
 import { useLocale } from '@/i18n/i18n-provider';
@@ -70,13 +69,22 @@ function ReadyPublicIncidentsScreen({
 
   const header = (
     <View className="gap-6 pb-6 pt-4">
-      <View className="gap-3">
-        <Text accessibilityRole="header" variant="title">
+      <View className="flex-row items-center justify-between gap-3">
+        <Text accessibilityRole="header" className="flex-1" variant="title">
           {cityName}
         </Text>
-        <Text className="text-lg leading-[1.56] text-muted">
-          {t(($) => $.mobile.publicFeed.description)}
-        </Text>
+        {/* The display font draws its glyphs low in the line box; nudge the menu onto them. */}
+        <View className="top-[5px]">
+          <LanguageMenu
+            label={t(($) => $.mobile.languageSettings.title)}
+            onSelect={(nextLocale) => void setLocale(nextLocale)}
+            options={[
+              { label: t(($) => $.common.polish), value: 'pl-PL' },
+              { label: t(($) => $.common.english), value: 'en' },
+            ]}
+            selected={locale}
+          />
+        </View>
       </View>
 
       <View className="gap-3">
@@ -89,18 +97,6 @@ function ReadyPublicIncidentsScreen({
             : t(($) => $.mobile.auth.openDashboard)}
         </Button>
       </View>
-
-      <NavigationSurface>
-        <NativeChoice
-          label={t(($) => $.mobile.languageSettings.title)}
-          onSelect={(nextLocale) => void setLocale(nextLocale)}
-          options={[
-            { label: t(($) => $.common.polish), value: 'pl-PL' },
-            { label: t(($) => $.common.english), value: 'en' },
-          ]}
-          selected={locale}
-        />
-      </NavigationSurface>
 
       <Text accessibilityRole="header" className="pt-2" variant="heading">
         {t(($) => $.mobile.publicFeed.title)}
