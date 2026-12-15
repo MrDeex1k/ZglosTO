@@ -2,17 +2,19 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { cn } from '@/lib/utils';
+
 import { Input } from '../ui/input';
 
 /** Password field with a reveal toggle, so people on phones can check what they typed. */
-export function PasswordInput(props: Omit<ComponentProps<typeof Input>, 'type'>) {
+export function PasswordInput({ className, ...props }: Omit<ComponentProps<typeof Input>, 'type'>) {
   const { t } = useTranslation();
   const [isVisible, setIsVisible] = useState(false);
   const Icon = isVisible ? EyeOff : Eye;
 
   return (
     <div className="relative">
-      <Input {...props} type={isVisible ? 'text' : 'password'} className="pr-12" />
+      <Input {...props} type={isVisible ? 'text' : 'password'} className={cn('pr-12', className)} />
       <button
         type="button"
         aria-pressed={isVisible}

@@ -57,7 +57,7 @@ export function StatusTrack({
           <span
             key={stage}
             className={cn(
-              'absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 transition-colors duration-500',
+              'absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 transition-colors duration-500 motion-reduce:transition-none',
               index <= current
                 ? cn('border-transparent', STAGE_FILL_CLASS_NAMES[status])
                 : 'border-border bg-card',

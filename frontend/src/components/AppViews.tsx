@@ -303,7 +303,7 @@ export function HomeView({
                 render={
                   <Button
                     size="xl"
-                    className="mt-8 transition-transform active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+                    className="mt-8 active:scale-[0.98] motion-reduce:active:scale-100"
                   />
                 }
               >

@@ -43,7 +43,7 @@ interface SubmissionAlertProps {
 const TONE = {
   success: { border: 'border-success', text: 'text-success', Icon: CheckCircle },
   emergency: { border: 'border-brand-primary', text: 'text-brand-primary', Icon: Phone },
-  review: { border: 'border-warning', text: 'text-warning', Icon: AlertCircle },
+  review: { border: 'border-warning', text: 'text-warning-foreground', Icon: AlertCircle },
   error: { border: 'border-destructive', text: 'text-destructive', Icon: AlertCircle },
 } as const;
 
@@ -128,7 +128,7 @@ export function SubmissionAlert({
             size="lg"
             className={cn(
               isError
-                ? 'bg-destructive text-primary-foreground hover:bg-destructive/90'
+                ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
                 : undefined,
             )}
             onClick={onContinue}
