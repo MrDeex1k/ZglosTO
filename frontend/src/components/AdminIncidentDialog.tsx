@@ -17,6 +17,7 @@ import { getIncidentStatusLabel } from '../lib/incident-status';
 import type { Incident } from '../types/incident';
 import { formatPolishDate } from '../utils/dateUtils';
 import { FieldErrors } from './forms/field-errors';
+import { fieldErrorProps } from '../forms/field-a11y';
 import { IncidentAddressDirectionsLink } from './IncidentAddressDirectionsLink';
 import { ServiceTag } from './ServiceTag';
 import {
@@ -354,8 +355,7 @@ function AdminIncidentDialogContent({
                         <SelectTrigger
                           id="admin-incident-service"
                           className="w-full"
-                          aria-invalid={field.state.meta.errors.length > 0}
-                          aria-describedby="admin-incident-service-errors"
+                          {...fieldErrorProps('admin-incident-service', field.state.meta.errors)}
                         >
                           <SelectValue placeholder={t(($) => $.admin.servicePlaceholder)} />
                         </SelectTrigger>

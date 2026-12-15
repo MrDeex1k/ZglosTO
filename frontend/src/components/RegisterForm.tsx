@@ -105,7 +105,9 @@ export function RegisterForm({ onLoginClick, onRegisterSuccess }: RegisterFormPr
     <main className="flex flex-1 items-start justify-center bg-background px-4 py-8 sm:py-10 lg:items-center lg:py-12">
       <div className="w-full max-w-md">
         <div className="rounded-sheet border border-border bg-card p-6 sm:p-8">
-          <h2 className="mb-6 text-foreground sm:mb-8">{t(($) => $.auth.registerTitle)}</h2>
+          <h1 className="mb-6 text-[length:clamp(1.625rem,1.35rem+1.1vw,2.125rem)] leading-[1.1] text-foreground sm:mb-8">
+            {t(($) => $.auth.registerTitle)}
+          </h1>
 
           <form
             className="space-y-5 sm:space-y-6"

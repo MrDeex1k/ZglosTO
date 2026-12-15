@@ -4,11 +4,9 @@ import { Calendar, CheckCircle2, Image as ImageIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { getServiceLabel } from '../config/services';
 import { serviceIncidentFormSchema, type ServiceIncidentFormValues } from '../forms/schemas';
 import { submitClientForm } from '../forms/submit';
 import { useServiceIncidentMutation } from '../hooks/use-incident-mutations';
-import { getCurrentLocale } from '../i18n';
 import { getIncidentStatusLabel } from '../lib/incident-status';
 import { ApiResponseError, fetchServiceIncident } from '../services/api';
 import { mapServiceIncident } from '../queries/incidents';
@@ -68,15 +66,8 @@ function ServiceIncidentInformation({ incident }: Readonly<{ incident: ServiceIn
 
       <StatusTrack status={incident.adminStatus} />
 
-      <div>
-        <div className="mb-1 text-muted-foreground">{t(($) => $.incidents.details.service)}</div>
-        <div className="text-foreground">
-          {getServiceLabel(incident.service, getCurrentLocale())}
-        </div>
-      </div>
-
       <div className="flex items-start gap-2">
-        <Calendar className="mt-0.5 h-4 w-4 text-muted-foreground" />
+        <Calendar aria-hidden="true" className="mt-0.5 h-4 w-4 text-muted-foreground" />
         <div>
           <div className="text-muted-foreground">{t(($) => $.incidents.details.reportedAt)}</div>
           <div className="text-foreground">{formatPolishDate(incident.createdAt)}</div>
@@ -85,7 +76,7 @@ function ServiceIncidentInformation({ incident }: Readonly<{ incident: ServiceIn
 
       {incident.resolvedAt !== null && (
         <div className="flex items-start gap-2">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 text-success" />
+          <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 text-success" />
           <div>
             <div className="text-muted-foreground">{t(($) => $.incidents.details.resolvedAt)}</div>
             <div className="text-foreground">{formatPolishDate(incident.resolvedAt)}</div>
@@ -132,7 +123,7 @@ function ServiceIncidentImages({
         {incident.imageUrl !== null && (
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-muted-foreground">
-              <ImageIcon className="h-4 w-4" />
+              <ImageIcon aria-hidden="true" className="h-4 w-4" />
               {t(($) => $.incidents.details.reportPhoto)}
             </div>
             <img
@@ -145,7 +136,7 @@ function ServiceIncidentImages({
         {incident.resolvedImageUrl !== null && (
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-muted-foreground">
-              <CheckCircle2 className="h-4 w-4 text-success" />
+              <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-success" />
               {t(($) => $.incidents.details.resolvedPhoto)}
             </div>
             <img
@@ -319,13 +310,14 @@ export function ServiceIncidentDialog({
 
             <form.Field name="checked">
               {(field) => (
-                <div>
-                  <div className="mb-2 text-muted-foreground">
+                <fieldset className="m-0 min-w-0 border-0 p-0">
+                  <legend className="mb-2 text-muted-foreground">
                     {t(($) => $.incidents.serviceDialog.checked)}
-                  </div>
+                  </legend>
                   <div className="flex gap-2">
                     <Button
                       type="button"
+                      aria-pressed={field.state.value}
                       variant={field.state.value ? 'default' : 'outline'}
                       className={field.state.value ? 'bg-success hover:bg-success/90' : ''}
                       onClick={() => field.handleChange(true)}
@@ -335,6 +327,7 @@ export function ServiceIncidentDialog({
                     </Button>
                     <Button
                       type="button"
+                      aria-pressed={!field.state.value}
                       variant={!field.state.value ? 'default' : 'outline'}
                       className={!field.state.value ? 'bg-foreground hover:bg-foreground/85' : ''}
                       onClick={() => field.handleChange(false)}
@@ -343,7 +336,7 @@ export function ServiceIncidentDialog({
                       {t(($) => $.incidents.serviceDialog.no)}
                     </Button>
                   </div>
-                </div>
+                </fieldset>
               )}
             </form.Field>
 
@@ -358,7 +351,7 @@ export function ServiceIncidentDialog({
                   </label>
                   {isFixed && (
                     <div className="mb-2 flex items-center gap-2 rounded-lg border border-success/30 bg-success/10 p-3">
-                      <CheckCircle2 className="h-5 w-5 text-success" />
+                      <CheckCircle2 aria-hidden="true" className="h-5 w-5 text-success" />
                       <span className="text-success">
                         {t(($) => $.incidents.serviceDialog.resolvedLocked)}
                       </span>
@@ -419,7 +412,7 @@ export function ServiceIncidentDialog({
                     />
                     <label
                       htmlFor="resolved-image-upload"
-                      className="cursor-pointer rounded-lg bg-muted px-3 py-2 text-foreground hover:bg-muted peer-focus-visible:ring-2 peer-focus-visible:ring-ring"
+                      className="cursor-pointer rounded-lg bg-muted px-3 py-2 text-foreground hover:bg-secondary peer-focus-visible:ring-2 peer-focus-visible:ring-ring"
                     >
                       {t(($) => $.incidents.serviceDialog.choosePhoto)}
                     </label>

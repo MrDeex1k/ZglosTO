@@ -32,6 +32,7 @@ import { updateUserPermissions } from '../services/api';
 import type { Incident } from '../types/incident';
 import { AdminIncidentDialog } from './AdminIncidentDialog';
 import { FieldErrors } from './forms/field-errors';
+import { fieldErrorProps } from '../forms/field-a11y';
 import { IncidentPageControls, type IncidentPagination } from './IncidentPageControls';
 import { IncidentCard, IncidentListMessage, IncidentSheet } from './IncidentCard';
 import { IncidentStatusFilterBar } from './IncidentStatusFilterBar';
@@ -270,7 +271,7 @@ function PermissionsView() {
             className="cursor-pointer rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             onClick={() => setAlert(null)}
           >
-            <X className="w-5 h-5" />
+            <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </output>
       )}
@@ -288,8 +289,7 @@ function PermissionsView() {
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(event) => field.handleChange(event.target.value)}
-                    aria-invalid={field.state.meta.errors.length > 0}
-                    aria-describedby="role-permissions-email-errors"
+                    {...fieldErrorProps('role-permissions-email', field.state.meta.errors)}
                     disabled={permissionsMutation.isPending}
                   />
                   <FieldErrors
@@ -338,8 +338,7 @@ function PermissionsView() {
                           value={field.state.value}
                           onBlur={field.handleBlur}
                           onChange={(event) => field.handleChange(event.target.value)}
-                          aria-invalid={field.state.meta.errors.length > 0}
-                          aria-describedby="permissions-service-errors"
+                          {...fieldErrorProps('permissions-service', field.state.meta.errors)}
                           disabled={permissionsMutation.isPending}
                           className="h-10 w-full rounded-lg border border-input bg-input-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                         >
