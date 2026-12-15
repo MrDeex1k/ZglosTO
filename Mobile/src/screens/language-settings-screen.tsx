@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { NativeChoice } from '@/components/ui/native-choice';
+import { BackButton } from '@/components/ui/back-button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { useLocale } from '@/i18n/i18n-provider';
@@ -26,7 +27,7 @@ export function LanguageSettingsScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-canvas" edges={['left', 'right', 'bottom']}>
+    <SafeAreaView className="flex-1 bg-canvas" edges={['top', 'left', 'right', 'bottom']}>
       <ScrollView
         contentContainerClassName="mx-auto w-full max-w-xl gap-6 px-6 py-8"
         contentInsetAdjustmentBehavior="automatic"
@@ -63,6 +64,8 @@ export function LanguageSettingsScreen() {
             {t(($) => $.mobile.languageSettings.error)}
           </Text>
         ) : null}
+
+        <BackButton />
       </ScrollView>
     </SafeAreaView>
   );

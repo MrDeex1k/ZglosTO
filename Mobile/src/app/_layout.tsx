@@ -54,6 +54,7 @@ function RootNavigator() {
               presentation: Platform.OS === 'ios' ? 'formSheet' : 'modal',
               sheetAllowedDetents: [1],
               sheetGrabberVisible: true,
+              headerShown: false,
               title: t(($) => $.mobile.reportIncident.routeTitle),
             }}
           />

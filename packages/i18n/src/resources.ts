@@ -12,6 +12,7 @@ export const plPLTranslation = {
     error: 'Błąd',
     showPassword: 'Pokaż hasło',
     close: 'Zamknij',
+    back: 'Wróć',
   },
   navigation: {
     home: 'Strona główna',
@@ -680,6 +681,7 @@ export const enTranslation = {
     error: 'Error',
     showPassword: 'Show password',
     close: 'Close',
+    back: 'Back',
   },
   navigation: {
     home: 'Home',

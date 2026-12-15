@@ -7,7 +7,7 @@ export default function SettingsLayout() {
     <Stack>
       <Stack.Screen
         name="language"
-        options={{ title: t(($) => $.mobile.languageSettings.routeTitle) }}
+        options={{ headerShown: false, title: t(($) => $.mobile.languageSettings.routeTitle) }}
       />
     </Stack>
   );
