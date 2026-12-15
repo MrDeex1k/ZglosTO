@@ -52,7 +52,8 @@
         "metro.config.cjs",
         "plugins/**/*.cjs",
         "scripts/**/*.{mjs,ts}",
-        "src/app/**/*.{ts,tsx}"
+        "src/app/**/*.{ts,tsx}",
+        "src/**/*.{android,ios}.{ts,tsx}"
       ],
       "expo": false,
       "ignoreDependencies": [
