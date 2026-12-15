@@ -2,7 +2,7 @@ import { ActivityIndicator, FlatList, View, SafeAreaView } from '@/components/ui
 import type { CurrentResolvedIncidentDto } from '@zglosto/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Redirect, router } from 'expo-router';
-import { type ListRenderItemInfo } from 'react-native';
+import { Platform, type ListRenderItemInfo } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
 
@@ -73,8 +73,8 @@ function ReadyPublicIncidentsScreen({
         <Text accessibilityRole="header" className="flex-1" variant="title">
           {cityName}
         </Text>
-        {/* The display font draws its glyphs low in the line box; nudge the menu onto them. */}
-        <View className="top-[5px]">
+        {/* On iOS the display font draws its glyphs low in the line box; nudge the menu onto them. */}
+        <View style={{ top: Platform.OS === 'ios' ? 5 : 0 }}>
           <LanguageMenu
             label={t(($) => $.mobile.languageSettings.title)}
             onSelect={(nextLocale) => void setLocale(nextLocale)}

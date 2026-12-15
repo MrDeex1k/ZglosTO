@@ -10,6 +10,9 @@ import { useState } from 'react';
 
 import type { LanguageMenuProps } from '@/components/ui/language-menu';
 import { useMobileTheme } from '@/theme/theme-provider';
+import { mobileTokens } from '@/theme/tokens';
+
+const { colors } = mobileTokens;
 
 /**
  * Material 3 text button with a dropdown menu. The shared `Picker` renders a full-width
@@ -27,11 +30,15 @@ export function LanguageMenu<T extends string>({
 
   return (
     <Host matchContents style={{ minHeight: 48 }}>
-      <DropdownMenu expanded={expanded} onDismissRequest={() => setExpanded(false)}>
+      <DropdownMenu
+        color={colors.surface}
+        expanded={expanded}
+        onDismissRequest={() => setExpanded(false)}
+      >
         <DropdownMenu.Trigger>
           <TextButton
             colors={{ contentColor: theme.primary }}
-            modifiers={[semantics({ contentDescription: `${label}: ${selectedLabel}` })]}
+            modifiers={[semantics({ contentDescription: label })]}
             onClick={() => setExpanded(true)}
           >
             <Text color={theme.primary} style={{ fontWeight: '600' }}>
@@ -43,6 +50,12 @@ export function LanguageMenu<T extends string>({
           {options.map((option) => (
             <SelectableDropdownMenuItem
               key={option.value}
+              colors={{
+                containerColor: colors.surface,
+                selectedContainerColor: colors.background,
+                selectedTextColor: theme.primary,
+                textColor: colors.foreground,
+              }}
               onClick={() => {
                 setExpanded(false);
                 if (option.value !== selected) onSelect(option.value);
