@@ -10,6 +10,8 @@ type PressableProps = ComponentProps<typeof Pressable>;
 export interface ButtonProps extends Omit<PressableProps, 'children'> {
   children: ReactNode;
   className?: string;
+  /** Leading glyph, drawn before the label in the label's colour. */
+  icon?: ReactNode;
   variant?: 'primary' | 'secondary' | 'subtle';
   size?: 'default' | 'large';
 }
@@ -33,6 +35,7 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
     children,
     className,
     disabled,
+    icon,
     size = 'default',
     variant = 'primary',
     ...props
@@ -45,7 +48,7 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
       accessibilityRole={accessibilityRole}
       accessibilityState={{ ...accessibilityState, disabled: disabled === true }}
       className={cn(
-        'items-center justify-center rounded-xl px-5',
+        'flex-row items-center justify-center gap-2 rounded-xl px-5',
         size === 'large' ? 'min-h-16 py-4' : 'min-h-14 py-3',
         containerClasses[variant],
         disabled && 'opacity-50',
@@ -54,6 +57,7 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
       disabled={disabled}
       {...props}
     >
+      {icon}
       <Text
         className={cn(
           'text-center font-bold',
