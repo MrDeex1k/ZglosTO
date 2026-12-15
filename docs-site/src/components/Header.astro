@@ -33,7 +33,7 @@ const homeHref = import.meta.env.BASE_URL;
 ---
 
 <header class="sticky top-0 z-30 border-b border-border bg-card/80 backdrop-blur-lg">
-  <div class="mx-auto flex items-center justify-between h-14 px-4 lg:px-6">
+  <div class="mx-auto flex items-center justify-between h-(--nb-header-height) px-4 lg:px-6">
     <div class="flex items-center gap-3">
       <a href={homeHref} class="group">
         <span class="font-semibold text-sm text-foreground group-hover:text-primary transition-colors">
@@ -42,13 +42,13 @@ const homeHref = import.meta.env.BASE_URL;
       </a>
 
       {showSections && (
-        <nav aria-label="Sections" class="hidden md:flex items-center gap-1 ml-4 pl-4 border-l border-border h-6">
+        <nav aria-label="Sections" class="hidden md:flex items-center overflow-y-hidden gap-1 ml-4 pl-4 border-l border-border h-6">
           {sections.map((section) => (
             <a
               href={section.href}
               aria-current={section.isActive ? "page" : undefined}
               class:list={[
-                "px-2 py-1 rounded-md text-[0.8125rem] font-medium no-underline transition-colors",
+                "px-2 py-1 rounded-md text-[0.8125rem] leading-4 font-medium no-underline transition-colors",
                 section.isActive
                   ? "text-foreground bg-accent"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent/60",

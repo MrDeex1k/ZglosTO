@@ -66,6 +66,7 @@
   /* Layout */
   --nb-sidebar-width: 16rem;
   --nb-toc-width: 15rem;
+  --nb-header-height: 3.5rem;
   --nb-content-max: 50rem;
 
   /* Typography — self-hosted via @fontsource-variable in BaseLayout.astro */

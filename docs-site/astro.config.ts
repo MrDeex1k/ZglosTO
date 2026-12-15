@@ -10,6 +10,8 @@ const nimbusConfig = defineNimbusConfig({
   locale: 'pl',
   github: null,
   socialImageAlt: 'Podgląd dokumentacji ZgłosTO',
+  // Docs live under /docs on the app's domain; the frontend owns /.well-known.
+  agents: { discovery: false },
 });
 
 export default defineConfig({

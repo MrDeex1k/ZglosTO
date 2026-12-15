@@ -70,6 +70,14 @@ const llmsUrl = Astro.site
         const applyTheme = () => {
           const root = document.documentElement;
           const mode = resolveMode();
+          // On a theme switch, draw one frame without transitions so controls
+          // change colour together with the page instead of fading behind it.
+          if (root.style.colorScheme && root.style.colorScheme !== mode) {
+            const style = document.createElement("style");
+            style.textContent = "*,*::before,*::after{transition:none!important}";
+            document.head.appendChild(style);
+            requestAnimationFrame(() => requestAnimationFrame(() => style.remove()));
+          }
           if (mode === "dark") root.setAttribute("data-mode", "dark");
           else root.removeAttribute("data-mode");
           root.style.colorScheme = mode;
