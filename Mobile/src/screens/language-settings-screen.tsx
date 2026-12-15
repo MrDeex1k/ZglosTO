@@ -1,4 +1,4 @@
-import { View, SafeAreaView } from '@/components/ui/native';
+import { ScrollView, View, SafeAreaView } from '@/components/ui/native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -27,7 +27,10 @@ export function LanguageSettingsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-canvas" edges={['left', 'right', 'bottom']}>
-      <View className="mx-auto w-full max-w-xl flex-1 gap-6 px-6 py-8">
+      <ScrollView
+        contentContainerClassName="mx-auto w-full max-w-xl gap-6 px-6 py-8"
+        contentInsetAdjustmentBehavior="automatic"
+      >
         <View className="gap-2">
           <Text accessibilityRole="header" variant="title">
             {t(($) => $.mobile.languageSettings.title)}
@@ -60,7 +63,7 @@ export function LanguageSettingsScreen() {
             {t(($) => $.mobile.languageSettings.error)}
           </Text>
         ) : null}
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
