@@ -217,6 +217,17 @@ if kubectl kustomize "$KUSTOMIZE_OVERLAY" | grep -q 'otel\.example\.invalid'; th
         echo "Ustaw prawdziwy endpoint w overlayu trybu external przed wdrożeniem." >&2
         exit 1
 fi
+if kubectl kustomize "$KUSTOMIZE_OVERLAY" | grep -q 'name: zglosto-ha'; then
+        existing_sc_encrypted="$(kubectl get storageclass zglosto-ha -o jsonpath='{.parameters.encrypted}' 2>/dev/null || true)"
+        if kubectl get storageclass zglosto-ha >/dev/null 2>&1 && [ "$existing_sc_encrypted" != "true" ]; then
+                echo "Istniejąca klasa StorageClass/zglosto-ha ma niezaszyfrowane parametry, których Kubernetes nie pozwala zaktualizować w miejscu." >&2
+                echo "Ponieważ reclaimPolicy to Retain, usuń starą klasę (zachowuje istniejące PV/dane): kubectl delete storageclass zglosto-ha" >&2
+                echo "Następnie ponów ./deploy.sh. Szczegóły migracji wolumenów: docs/backup-restore.md." >&2
+                exit 1
+        fi
+fi
+# Job/storage-provision has an immutable pod template; recreate it on upgrades when present.
+kubectl delete job storage-provision -n "$NAMESPACE" --ignore-not-found=true --wait=true
 kubectl apply -k "$KUSTOMIZE_OVERLAY"
 check_command "Zastosowanie bazy Kustomize i overlayu Kubernetes"
 

@@ -194,17 +194,23 @@ Nazwa StorageClass lub wolumenu nie jest dowodem szyfrowania. Kontrakt sprawdza
 `scripts/verify-volume-encryption.ts` na działającej infrastrukturze i kończy się błędem,
 gdy czegokolwiek nie da się udowodnić:
 
-| Tryb                                   | Co jest dowodem                                                                                                                                                                                                                                                                                                                                      |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `host --path PATH` (Linux, root)       | `findmnt` → `lsblk --inverse` musi zawierać warstwę `crypt`, a `cryptsetup status` musi pokazać `LUKS2`, `aes-xts-plain64` i klucz 512 bit (AES-256-XTS). Ścieżka `/dev/mapper/...` jest sprawdzana bezpośrednio.                                                                                                                                    |
-| `compose --project NAME` (Linux, root) | Wymagany `NAME_postgres-data`, opcjonalny `NAME_rustfs-data` (lokalny RustFS); każdy sprawdzany jak w trybie `host`. Docker Desktop (maszyna wirtualna) nie jest akceptowany. Zewnętrzny S3/R2 wymaga SSE-KMS po stronie providera.                                                                                                                  |
-| `kubernetes [--namespace zglosto]`     | Sprawdza powiązane PV dla `postgres-data-database-*` i `rustfs-data-rustfs-*`: Longhorn wymaga `encrypted=true` i `nodeStageSecretRef` na samym PV (zmiana klasy nie szyfruje istniejących PV); `local-path` wymaga atestacji ścieżki PV trybem `host` na wskazanym węźle; inne provisionery są odrzucane, dopóki kontrakt nie zostanie rozszerzony. |
+| Tryb                                   | Co jest dowodem                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `host --path PATH` (Linux, root)       | `findmnt` → `lsblk --inverse` musi zawierać warstwę `crypt`, a `cryptsetup status` musi pokazać `LUKS2`, `aes-xts-plain64` i klucz 512 bit (AES-256-XTS). Ścieżka `/dev/mapper/...` jest sprawdzana bezpośrednio.                                                                                                                                                                                                                                   |
+| `compose --project NAME` (Linux, root) | Wymagany `NAME_postgres-data`, opcjonalny `NAME_rustfs-data` (lokalny RustFS); każdy sprawdzany jak w trybie `host`. Docker Desktop (maszyna wirtualna) nie jest akceptowany. Zewnętrzny S3/R2 wymaga SSE-KMS po stronie providera.                                                                                                                                                                                                                 |
+| `kubernetes [--namespace zglosto]`     | Sprawdza powiązane PV dla `postgres-data-database-*` i `rustfs-data-rustfs-*`: Longhorn wymaga `encrypted=true` i `nodeStageSecretRef` na samym PV (zmiana klasy nie szyfruje istniejących PV) oraz pozostaje niekompletny (`FAIL`) do czasu atestacji rozmiaru klucza trybem `host` na węźle; `local-path` wymaga atestacji ścieżki PV trybem `host` na wskazanym węźle; inne provisionery są odrzucane, dopóki kontrakt nie zostanie rozszerzony. |
 
 Profil `k3s-ha` używa `zglosto-ha` z Longhorn LUKS2 (`encrypted: 'true'`, sekret węzłowy
 `longhorn-system/zglosto-volume-crypto`). Sekret musi ustawiać `CRYPTO_KEY_CIPHER=aes-xts-plain64`
 i `CRYPTO_KEY_SIZE=512`, bo domyślne 256 bit w XTS oznacza AES-128. Rozmiar klucza potwierdza
-tryb `host --path /dev/mapper/<pv>` na węźle z podłączonym wolumenem. Istniejące PVC nie
-zmieniają szyfrowania; trzeba je odtworzyć z kopii na nowym wolumenie.
+tryb `host --path /dev/mapper/<pv>` na węźle z podłączonym wolumenem.
+
+**Migracja istniejącej instalacji `k3s-ha`:** Kubernetes zabrania zmiany `parameters` w istniejącym
+`StorageClass/zglosto-ha` (`updates to parameters are forbidden`). Ponieważ klasa ma
+`reclaimPolicy: Retain`, przed ponownym uruchomieniem `./deploy.sh` usuń starą definicję klasy
+(`kubectl delete storageclass zglosto-ha`) — operacja nie usuwa istniejących PV ani danych.
+Następnie `./deploy.sh` utworzy nową zaszyfrowaną klasę dla nowych wolumenów. Istniejące PVC nie
+zmieniają szyfrowania w miejscu; trzeba je odtworzyć z kopii na nowym wolumenie.
 
 ## Ochrona danych roboczych i eksportów w rzeczywistej architekturze
 

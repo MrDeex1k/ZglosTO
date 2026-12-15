@@ -20,6 +20,7 @@ type TransportTarget = {
 };
 
 type HandshakeProbeResult = {
+  certificateVerifyFailed: boolean;
   cipher: string | null;
   error: string | null;
   negotiatedGroup: string | null;
@@ -32,6 +33,7 @@ type HandshakeProbeResult = {
 type TargetEvidence = {
   classicalFallback: HandshakeProbeResult;
   defaultClient: HandshakeProbeResult;
+  foreignCaProbe: HandshakeProbeResult | null;
   foreignCaRejected: boolean | null;
   host: string;
   hybridOnly: HandshakeProbeResult;
@@ -215,12 +217,28 @@ function runOpenSslHandshake(
   const handshake = parseSClientOutput(combined);
   const certInfo = parseCertificateEndDate(execution.stdout ?? '');
 
-  const ok = execution.status === 0 && handshake.verifyOk && handshake.protocol === 'TLSv1.3';
+  const ok =
+    execution.error === undefined &&
+    execution.status === 0 &&
+    handshake.verifyOk &&
+    handshake.protocol === 'TLSv1.3';
+  const certificateVerifyFailed =
+    execution.error === undefined &&
+    !handshake.verifyOk &&
+    /verify error:|certificate verify failed|self-signed certificate|unable to get local issuer certificate|unable to verify the first certificate|Verify return code:\s*(?!0\s*\(ok\))\d+/iu.test(
+      combined,
+    );
   return {
+    certificateVerifyFailed,
     cipher: handshake.cipher,
     error: ok
       ? null
-      : (execution.stderr || execution.stdout || 'openssl s_client failed')
+      : (
+          execution.error?.message ||
+          execution.stderr ||
+          execution.stdout ||
+          'openssl s_client failed'
+        )
           .trim()
           .split('\n')
           .slice(-4)
@@ -259,11 +277,13 @@ const results: TargetEvidence[] = targets.map((target) => {
   const defaultClient = runOpenSslHandshake(target, 'X25519MLKEM768:X25519:prime256v1');
   const hybridOnly = runOpenSslHandshake(target, 'X25519MLKEM768');
   const classicalFallback = runOpenSslHandshake(target, 'X25519:prime256v1');
-  // A chain that only verifies against an unrelated CA must be refused by the client.
-  const foreignCaRejected =
+  // A chain that only verifies against an unrelated CA must be refused with a cert verification error.
+  const foreignCaProbe =
     target.foreignCaFile === null
       ? null
-      : !runOpenSslHandshake(target, 'X25519MLKEM768:X25519:prime256v1', target.foreignCaFile).ok;
+      : runOpenSslHandshake(target, 'X25519MLKEM768:X25519:prime256v1', target.foreignCaFile);
+  const foreignCaRejected =
+    foreignCaProbe === null ? null : !foreignCaProbe.ok && foreignCaProbe.certificateVerifyFailed;
 
   const certificateFresh =
     defaultClient.remainingDays !== null &&
@@ -283,6 +303,7 @@ const results: TargetEvidence[] = targets.map((target) => {
   return {
     classicalFallback,
     defaultClient,
+    foreignCaProbe,
     foreignCaRejected,
     host: target.host,
     hybridOnly,

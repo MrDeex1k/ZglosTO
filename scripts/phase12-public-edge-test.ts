@@ -47,7 +47,9 @@ const originBaseUrl = rawOriginBaseUrl
 const originConnectHost = process.env.PHASE12_ORIGIN_CONNECT_HOST?.trim() || null;
 const rawOriginPort = process.env.PHASE12_ORIGIN_PORT?.trim() || '';
 const originPort = rawOriginPort
-  ? Number.parseInt(rawOriginPort, 10)
+  ? /^\d+$/u.test(rawOriginPort)
+    ? Number(rawOriginPort)
+    : Number.NaN
   : Number.parseInt(originBaseUrl?.port || baseUrl.port || '443', 10);
 if (!Number.isSafeInteger(originPort) || originPort < 1 || originPort > 65_535) {
   throw new Error('PHASE12_ORIGIN_PORT must be an integer between 1 and 65535');
@@ -370,6 +372,13 @@ async function probeRoute(path: string): Promise<{
   }
 
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (action: () => void): void => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(deadline);
+      action();
+    };
     const outgoing = httpsRequest(
       {
         ca: publicCa,
@@ -381,7 +390,6 @@ async function probeRoute(path: string): Promise<{
         port: Number.parseInt(target.port || '443', 10),
         rejectUnauthorized: true,
         servername: target.hostname,
-        timeout: 7_000,
       },
       (response) => {
         response.resume();
@@ -394,18 +402,24 @@ async function probeRoute(path: string): Promise<{
               : Array.isArray(hstsHeader)
                 ? hstsHeader.join(', ')
                 : null;
-          resolve({
-            ok: status >= 200 && status < 300,
-            path,
-            status,
-            strictTransportSecurity,
-          });
+          finish(() =>
+            resolve({
+              ok: status >= 200 && status < 300,
+              path,
+              status,
+              strictTransportSecurity,
+            }),
+          );
         });
-        response.once('error', reject);
+        response.once('error', (error) => finish(() => reject(error)));
       },
     );
-    outgoing.setTimeout(7_000, () => outgoing.destroy(new Error(`Route probe timed out: ${path}`)));
-    outgoing.once('error', reject);
+    const deadline = setTimeout(() => {
+      const timeoutError = new Error(`Route probe timed out: ${path}`);
+      outgoing.destroy(timeoutError);
+      finish(() => reject(timeoutError));
+    }, 7_000);
+    outgoing.once('error', (error) => finish(() => reject(error)));
     outgoing.end();
   });
 }

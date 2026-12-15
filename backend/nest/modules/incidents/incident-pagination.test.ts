@@ -10,7 +10,7 @@ import type { ServiceCatalogSynchronizer } from './service-catalog-synchronizer.
 /** Query strings decoded by lenient clients can carry explicit nulls past the schema's types. */
 function queryWithNullFilters(limit?: number): IncidentListQuery {
   const query: Record<string, unknown> = { status: null, serviceKey: null };
-  if (limit !== undefined) query.limit = limit;
+  if (typeof limit === 'number') query.limit = limit;
   // SAFETY: the null filters are the case under test; every other field matches the schema.
   return query as IncidentListQuery;
 }

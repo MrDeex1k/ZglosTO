@@ -424,19 +424,21 @@ test('public edge probe rejects ambiguous PQC flag and invalid upload origins', 
   assert.notEqual(invalidOrigin.status, 0);
   assert.match(invalidOrigin.stderr, /PHASE12_ORIGIN_BASE_URL must use https/u);
 
-  const invalidOriginPort = spawnSync('bun', [probeScript], {
-    cwd: root,
-    env: {
-      ...process.env,
-      PHASE12_PUBLIC_BASE_URL: 'https://zglosto.example.invalid',
-      PHASE12_ORIGIN_PORT: '70000',
-      PHASE12_REQUIRE_PQC: '0',
-    },
-    encoding: 'utf8',
-    timeout: 10_000,
-  });
-  assert.notEqual(invalidOriginPort.status, 0);
-  assert.match(invalidOriginPort.stderr, /PHASE12_ORIGIN_PORT must be an integer/u);
+  for (const badPort of ['70000', '443.5']) {
+    const invalidOriginPort = spawnSync('bun', [probeScript], {
+      cwd: root,
+      env: {
+        ...process.env,
+        PHASE12_PUBLIC_BASE_URL: 'https://zglosto.example.invalid',
+        PHASE12_ORIGIN_PORT: badPort,
+        PHASE12_REQUIRE_PQC: '0',
+      },
+      encoding: 'utf8',
+      timeout: 10_000,
+    });
+    assert.notEqual(invalidOriginPort.status, 0);
+    assert.match(invalidOriginPort.stderr, /PHASE12_ORIGIN_PORT must be an integer/u);
+  }
 });
 
 test('backup failure resumes services; failed restore leaves writers stopped', () => {
@@ -674,7 +676,44 @@ test('volume encryption contract proves block devices and bound PVs, not class n
       ],
     });
   assert.deepEqual(cryptMappings(lsblk(['lvm', 'crypt', 'part', 'disk'])), ['dev1']);
+  assert.deepEqual(cryptMappings(lsblk(['crypt', 'lvm', 'part', 'disk'])), ['dev0']);
   assert.deepEqual(cryptMappings(lsblk(['part', 'disk'])), []);
+  // Mixed LVM (one encrypted PV, one plaintext PV) must fail closed.
+  assert.deepEqual(
+    cryptMappings(
+      JSON.stringify({
+        blockdevices: [
+          {
+            name: 'vg-data',
+            type: 'lvm',
+            children: [
+              { name: 'crypt0', type: 'crypt', children: [{ name: 'sda1', type: 'part' }] },
+              { name: 'sdb1', type: 'part', children: [{ name: 'sdb', type: 'disk' }] },
+            ],
+          },
+        ],
+      }),
+    ),
+    [],
+  );
+  // Multi-branch LVM where every backing PV is encrypted returns every crypt mapping.
+  assert.deepEqual(
+    cryptMappings(
+      JSON.stringify({
+        blockdevices: [
+          {
+            name: 'vg-data',
+            type: 'lvm',
+            children: [
+              { name: 'crypt0', type: 'crypt', children: [{ name: 'sda1', type: 'part' }] },
+              { name: 'crypt1', type: 'crypt', children: [{ name: 'sdb1', type: 'part' }] },
+            ],
+          },
+        ],
+      }),
+    ),
+    ['crypt0', 'crypt1'],
+  );
 
   const status = (type: string, keysize: number) =>
     parseCryptStatus(
@@ -750,13 +789,14 @@ test('volume encryption contract proves block devices and bound PVs, not class n
   assert.deepEqual(
     findings.map(({ claim: name, ok }) => [name, ok]),
     [
-      ['postgres-data-database-0', true],
+      ['postgres-data-database-0', false],
       ['rustfs-data-rustfs-0', false],
       ['postgres-data-database-1', false],
       ['postgres-data-database-2', false],
       ['postgres-data-database-3', false],
     ],
   );
+  assert.match(findings[0]?.reason ?? '', /node-side host attestation required/u);
   assert.deepEqual(findings[0]?.hostCheck?.path, '/dev/mapper/pv-a');
   assert.deepEqual(findings[4]?.hostCheck, {
     node: 'node-1',

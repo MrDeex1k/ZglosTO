@@ -37,16 +37,27 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
-/** Names of dm-crypt mappings found in `lsblk --json --inverse` output. */
+/**
+ * Names of dm-crypt mappings covering every backing-device branch in
+ * `lsblk --json --inverse` output. Returns an empty array if any backing
+ * branch reaches a non-crypt leaf (for example, an LVM volume spanning one
+ * encrypted and one plaintext partition).
+ */
 export function cryptMappings(lsblkJson: string): string[] {
   const parsed = record(JSON.parse(lsblkJson));
   const devices = Array.isArray(parsed.blockdevices) ? (parsed.blockdevices as BlockDevice[]) : [];
+  if (!devices.length) return [];
   const found: string[] = [];
-  const visit = (device: BlockDevice): void => {
-    if (device.type === 'crypt') found.push(device.name);
-    for (const child of device.children ?? []) visit(child);
+  const isBranchEncrypted = (device: BlockDevice): boolean => {
+    if (device.type === 'crypt') {
+      found.push(device.name);
+      return true;
+    }
+    const children = device.children ?? [];
+    if (!children.length) return false;
+    return children.every((child) => isBranchEncrypted(child));
   };
-  for (const device of devices) visit(device);
+  if (!devices.every((device) => isBranchEncrypted(device))) return [];
   return [...new Set(found)];
 }
 
@@ -134,11 +145,12 @@ export function evaluateClusterVolumes(
         });
         continue;
       }
-      // CRYPTO_KEY_SIZE lives in a Secret; the mapped device on the node is the proof.
+      // CRYPTO_KEY_SIZE lives in a Secret; stay incomplete until node-side attestation proves LUKS2 512-bit XTS.
       findings.push({
         claim,
-        ok: true,
-        reason: 'Longhorn PV encrypted; verify LUKS2 key size on the attached node',
+        ok: false,
+        reason:
+          'Longhorn PV has encrypted=true and nodeStageSecretRef; node-side host attestation required to prove LUKS2 cipher and 512-bit key',
         hostCheck: {
           node: '<node running the pod>',
           path: `/dev/mapper/${text(csi.volumeHandle)}`,
@@ -196,12 +208,18 @@ function verifyHostPath(path: string): CryptStatus[] {
 }
 
 function composeVolumePath(volume: string): string | undefined {
-  let inspected: Json;
+  let raw: string;
   try {
-    inspected = record((JSON.parse(run('docker', ['volume', 'inspect', volume])) as unknown[])[0]);
-  } catch {
-    return undefined;
+    raw = run('docker', ['volume', 'inspect', volume]);
+  } catch (error) {
+    const stderr =
+      error && typeof error === 'object' && 'stderr' in error
+        ? String((error as { stderr?: unknown }).stderr ?? '')
+        : '';
+    if (/no such volume/iu.test(stderr)) return undefined;
+    throw error;
   }
+  const inspected = record((JSON.parse(raw) as unknown[])[0]);
   const options = record(inspected.Options);
   // A bind-backed local volume stores data at its device path, not the Docker mountpoint.
   if (text(options.o).split(',').includes('bind') && text(options.device))
