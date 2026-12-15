@@ -50,7 +50,10 @@ const originPort = rawOriginPort
   ? /^\d+$/u.test(rawOriginPort)
     ? Number(rawOriginPort)
     : Number.NaN
-  : Number.parseInt(originBaseUrl?.port || baseUrl.port || '443', 10);
+  : Number.parseInt(
+      originBaseUrl !== null ? originBaseUrl.port || '443' : baseUrl.port || '443',
+      10,
+    );
 if (!Number.isSafeInteger(originPort) || originPort < 1 || originPort > 65_535) {
   throw new Error('PHASE12_ORIGIN_PORT must be an integer between 1 and 65535');
 }

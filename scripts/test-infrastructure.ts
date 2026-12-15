@@ -21,10 +21,12 @@ import { test } from 'node:test';
 import { checkClusterProduction } from './check-cluster-production.ts';
 import { checkDockerWorkspaces } from './check-docker-workspaces.ts';
 import {
+  assertLocalDockerEndpoint,
   cryptMappings,
   cryptStatusProblems,
   evaluateClusterVolumes,
   parseCryptStatus,
+  resolveFilesystemSources,
 } from './verify-volume-encryption.ts';
 
 const root = resolve(import.meta.dirname, '..');
@@ -714,6 +716,21 @@ test('volume encryption contract proves block devices and bound PVs, not class n
     ),
     ['crypt0', 'crypt1'],
   );
+
+  assert.deepEqual(resolveFilesystemSources('ext4', '/dev/mapper/crypt0'), ['/dev/mapper/crypt0']);
+  assert.deepEqual(
+    resolveFilesystemSources(
+      'btrfs',
+      '/dev/mapper/cryptA[/@]',
+      '/dev/mapper/cryptA[/@]\n/dev/sdb\n',
+    ),
+    ['/dev/mapper/cryptA', '/dev/sdb'],
+  );
+  assert.throws(() => resolveFilesystemSources('btrfs', '/dev/mapper/cryptA', ''), /SOURCES/u);
+  assert.throws(() => resolveFilesystemSources('zfs', 'tank/pg'), /unsupported filesystem/u);
+  assert.doesNotThrow(() => assertLocalDockerEndpoint('unix:///var/run/docker.sock'));
+  assert.throws(() => assertLocalDockerEndpoint('ssh://root@prod.example'), /non-local Docker/u);
+  assert.throws(() => assertLocalDockerEndpoint('tcp://10.0.0.5:2376'), /non-local Docker/u);
 
   const status = (type: string, keysize: number) =>
     parseCryptStatus(

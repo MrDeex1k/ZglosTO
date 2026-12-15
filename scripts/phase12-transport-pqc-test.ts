@@ -270,18 +270,29 @@ if (opensslVersionCheck.status !== 0) {
   throw new Error('OpenSSL CLI (3.5+ recommended for X25519MLKEM768) is required');
 }
 const opensslVersion = opensslVersionCheck.stdout.trim();
+const opensslGroupsCheck = spawnSync('openssl', ['list', '-tls-groups'], {
+  encoding: 'utf8',
+  timeout: 3_000,
+});
+const opensslSupportsHybrid =
+  opensslGroupsCheck.status === 0 && opensslGroupsCheck.stdout.includes('X25519MLKEM768');
 
 const targets = parseTargets(JSON.parse(readFileSync(targetsFilePath, 'utf8')) as unknown);
 
 const results: TargetEvidence[] = targets.map((target) => {
-  const defaultClient = runOpenSslHandshake(target, 'X25519MLKEM768:X25519:prime256v1');
+  // OpenSSL 3.0 rejects unknown group names outright; keep the baseline probe usable when PQC is optional.
+  const baselineGroups =
+    opensslSupportsHybrid || target.requirePqc
+      ? 'X25519MLKEM768:X25519:prime256v1'
+      : 'X25519:prime256v1';
+  const defaultClient = runOpenSslHandshake(target, baselineGroups);
   const hybridOnly = runOpenSslHandshake(target, 'X25519MLKEM768');
   const classicalFallback = runOpenSslHandshake(target, 'X25519:prime256v1');
   // A chain that only verifies against an unrelated CA must be refused with a cert verification error.
   const foreignCaProbe =
     target.foreignCaFile === null
       ? null
-      : runOpenSslHandshake(target, 'X25519MLKEM768:X25519:prime256v1', target.foreignCaFile);
+      : runOpenSslHandshake(target, baselineGroups, target.foreignCaFile);
   const foreignCaRejected =
     foreignCaProbe === null ? null : !foreignCaProbe.ok && foreignCaProbe.certificateVerifyFailed;
 

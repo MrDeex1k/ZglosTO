@@ -177,8 +177,98 @@ export function evaluateClusterVolumes(
   return findings;
 }
 
+const SINGLE_DEVICE_FILESYSTEMS = new Set(['ext2', 'ext3', 'ext4', 'xfs']);
+
+function stripMountSubvolume(source: string): string {
+  return source.trim().replace(/\[.*\]$/u, '');
+}
+
+/**
+ * Resolves every backing block device for a mounted filesystem and fails closed
+ * on multi-device or non-block layouts whose members cannot be enumerated.
+ */
+export function resolveFilesystemSources(
+  fstype: string,
+  source: string,
+  sourcesOutput?: string,
+): string[] {
+  const normalizedType = fstype.trim().toLowerCase();
+  if (SINGLE_DEVICE_FILESYSTEMS.has(normalizedType)) {
+    const device = stripMountSubvolume(source);
+    if (!device.startsWith('/dev/')) {
+      throw new Error(
+        `filesystem ${normalizedType} is on ${device || 'an unknown source'}, not a block device`,
+      );
+    }
+    return [device];
+  }
+  if (normalizedType === 'btrfs') {
+    const members = [
+      ...new Set(
+        (sourcesOutput ?? '')
+          .split(/\r?\n/u)
+          .map((line) => stripMountSubvolume(line))
+          .filter(Boolean),
+      ),
+    ];
+    if (!members.length) {
+      throw new Error('btrfs filesystem members could not be enumerated via findmnt SOURCES');
+    }
+    for (const member of members) {
+      if (!member.startsWith('/dev/')) {
+        throw new Error(`btrfs member ${member} is not a block device`);
+      }
+    }
+    return members;
+  }
+  throw new Error(
+    `unsupported filesystem type ${normalizedType || 'unknown'}: cannot verify all backing devices`,
+  );
+}
+
+/** Rejects remote Docker endpoints so local host checks cannot attest a remote daemon's paths. */
+export function assertLocalDockerEndpoint(endpoint: string): void {
+  const normalized = endpoint.trim();
+  if (!normalized.startsWith('unix://')) {
+    throw new Error(
+      `remote or non-local Docker endpoint (${normalized || 'empty'}) cannot be attested with local host checks`,
+    );
+  }
+}
+
 function run(command: string, arguments_: readonly string[]): string {
   return execFileSync(command, arguments_, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+function verifyLocalDockerDaemon(): void {
+  const envHost = process.env.DOCKER_HOST?.trim();
+  if (envHost) {
+    assertLocalDockerEndpoint(envHost);
+    return;
+  }
+  const contextHost = run('docker', [
+    'context',
+    'inspect',
+    '--format',
+    '{{.Endpoints.docker.Host}}',
+  ]).trim();
+  assertLocalDockerEndpoint(contextHost);
+}
+
+function hostSourcesForPath(path: string): string[] {
+  if (path.startsWith('/dev/')) return [path];
+  const parsed = record(
+    JSON.parse(run('findmnt', ['--json', '--output', 'FSTYPE,SOURCE', '--target', path])),
+  );
+  const filesystems = Array.isArray(parsed.filesystems) ? (parsed.filesystems as Json[]) : [];
+  const mount = record(filesystems[0]);
+  const fstype = text(mount.fstype);
+  const source = text(mount.source);
+  const sourcesOutput =
+    fstype.trim().toLowerCase() === 'btrfs'
+      ? run('findmnt', ['--noheadings', '--output', 'SOURCES', '--target', path])
+      : undefined;
+  return resolveFilesystemSources(fstype, source, sourcesOutput);
 }
 
 function verifyHostPath(path: string): CryptStatus[] {
@@ -187,24 +277,25 @@ function verifyHostPath(path: string): CryptStatus[] {
       `host checks require the Linux host that owns ${path} (Docker Desktop VMs cannot be attested)`,
     );
   }
-  // A Longhorn mapping (/dev/mapper/...) is checked directly; anything else by its mount.
-  const source = path.startsWith('/dev/')
-    ? path
-    : run('findmnt', ['--noheadings', '--output', 'SOURCE', '--target', path])
-        .trim()
-        .replace(/\[.*\]$/u, '');
-  if (!source.startsWith('/dev/'))
-    throw new Error(`${path} is on ${source || 'an unknown source'}, not a block device`);
-  const mappings = cryptMappings(
-    run('lsblk', ['--json', '--inverse', '--output', 'NAME,TYPE', source]),
-  );
-  if (!mappings.length) throw new Error(`${path} (${source}) has no dm-crypt layer`);
-  return mappings.map((name) => {
-    const status = parseCryptStatus(run('cryptsetup', ['status', name]));
-    const problems = cryptStatusProblems(status);
-    if (problems.length) throw new Error(`${path} via ${name}: ${problems.join(', ')}`);
-    return status;
-  });
+  // A Longhorn mapping (/dev/mapper/...) is checked directly; anything else by all mount members.
+  const sources = hostSourcesForPath(path);
+  const verifiedMappings = new Set<string>();
+  const statuses: CryptStatus[] = [];
+  for (const source of sources) {
+    const mappings = cryptMappings(
+      run('lsblk', ['--json', '--inverse', '--output', 'NAME,TYPE', source]),
+    );
+    if (!mappings.length) throw new Error(`${path} (${source}) has no dm-crypt layer`);
+    for (const name of mappings) {
+      if (verifiedMappings.has(name)) continue;
+      verifiedMappings.add(name);
+      const status = parseCryptStatus(run('cryptsetup', ['status', name]));
+      const problems = cryptStatusProblems(status);
+      if (problems.length) throw new Error(`${path} via ${name}: ${problems.join(', ')}`);
+      statuses.push(status);
+    }
+  }
+  return statuses;
 }
 
 function composeVolumePath(volume: string): string | undefined {
@@ -245,6 +336,7 @@ function main(argv: readonly string[]): void {
   if (mode === 'compose') {
     const project = option('--project');
     if (!project) throw new Error('Usage: verify-volume-encryption.ts compose --project NAME');
+    verifyLocalDockerDaemon();
     for (const name of [...COMPOSE_VOLUMES.required, ...COMPOSE_VOLUMES.ifPresent]) {
       const path = composeVolumePath(`${project}_${name}`);
       if (!path) {
