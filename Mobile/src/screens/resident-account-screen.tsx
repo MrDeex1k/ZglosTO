@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { MobileSessionState } from '@/auth/route-access';
 import { useSession } from '@/auth/session-provider';
+import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
@@ -101,9 +102,10 @@ function ReadyResidentAccountScreen({
         <Button disabled={isSigningOut} onPress={logout}>
           {isSigningOut ? t(($) => $.mobile.auth.signingOut) : t(($) => $.mobile.auth.signOut)}
         </Button>
-        <Button onPress={() => router.replace('/resident')} variant="subtle">
-          {t(($) => $.mobile.account.backToReports)}
-        </Button>
+        <BackButton
+          label={t(($) => $.mobile.account.backToReports)}
+          onPress={() => router.replace('/resident')}
+        />
       </ScrollView>
     </SafeAreaView>
   );

@@ -21,6 +21,7 @@ import { ServiceResolutionImageField } from '@/components/incidents/service-reso
 import { StatusTrack } from '@/components/incidents/status-track';
 import { ConnectivityNotice } from '@/components/feedback/connectivity-notice';
 import { StatePanel } from '@/components/feedback/state-panel';
+import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -328,9 +329,7 @@ function ReadyServiceIncidentDetails({
           />
         </Card>
 
-        <Button onPress={() => router.back()} variant="secondary">
-          {t(($) => $.mobile.serviceDetails.back)}
-        </Button>
+        <BackButton label={t(($) => $.mobile.serviceDetails.back)} />
       </ScrollView>
     </>
   );

@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 import { useSession } from '@/auth/session-provider';
 import { routeForSession } from '@/auth/session-model';
 import { FormFieldError } from '@/components/feedback/form-field-error';
+import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -113,9 +114,7 @@ export function LoginScreen() {
             >
               {t(($) => $.mobile.registration.register)}
             </Button>
-            <Button disabled={isSubmitting} onPress={() => router.back()} variant="subtle">
-              {t(($) => $.mobile.routes.backHome)}
-            </Button>
+            <BackButton disabled={isSubmitting} label={t(($) => $.mobile.routes.backHome)} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
