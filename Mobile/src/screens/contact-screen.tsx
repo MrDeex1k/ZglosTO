@@ -1,5 +1,6 @@
 import { ScrollView, View, SafeAreaView } from '@/components/ui/native';
 import * as Linking from 'expo-linking';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -10,6 +11,12 @@ import { Text } from '@/components/ui/text';
 import { useRuntimeConfig } from '@/config/runtime-config';
 import { createEmailLink, createPhoneLink } from '@/features/support/contact-links';
 import { useLocale } from '@/i18n/i18n-provider';
+import { mobileTokens } from '@/theme/tokens';
+
+/** Trailing glyph that names where a contact action leads: mail, phone or the browser. */
+function ContactActionIcon({ name }: { name: SymbolViewProps['name'] }) {
+  return <SymbolView name={name} size={18} tintColor={mobileTokens.colors.muted} />;
+}
 
 export function ContactScreen() {
   const runtime = useRuntimeConfig();
@@ -60,16 +67,32 @@ function ReadyContactScreen({
               <Text>{contact.officeHours[locale]}</Text>
             </View>
           )}
-          <Button onPress={() => openLink(createEmailLink(contact.email))} variant="secondary">
+          <Button
+            onPress={() => openLink(createEmailLink(contact.email))}
+            trailingIcon={<ContactActionIcon name={{ android: 'mail', ios: 'envelope' }} />}
+            variant="secondary"
+          >
             {`${t(($) => $.mobile.contact.email)}: ${contact.email}`}
           </Button>
           {phone === null ? null : (
-            <Button onPress={() => openLink(createPhoneLink(phone))} variant="secondary">
+            <Button
+              onPress={() => openLink(createPhoneLink(phone))}
+              trailingIcon={<ContactActionIcon name={{ android: 'call', ios: 'phone' }} />}
+              variant="secondary"
+            >
               {`${t(($) => $.mobile.contact.phone)}: ${phone}`}
             </Button>
           )}
           {website === null ? null : (
-            <Button onPress={() => openLink(website)} variant="secondary">
+            <Button
+              onPress={() => openLink(website)}
+              trailingIcon={
+                <ContactActionIcon
+                  name={{ android: 'open_in_new', ios: 'arrow.up.right.square' }}
+                />
+              }
+              variant="secondary"
+            >
               {t(($) => $.mobile.contact.website)}
             </Button>
           )}

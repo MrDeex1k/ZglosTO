@@ -1,4 +1,4 @@
-import { Pressable, type View } from '@/components/ui/native';
+import { Pressable, View } from '@/components/ui/native';
 import { forwardRef, type ComponentProps, type ReactNode } from 'react';
 
 import { cn } from '@/lib/cn';
@@ -12,6 +12,8 @@ export interface ButtonProps extends Omit<PressableProps, 'children'> {
   className?: string;
   /** Leading glyph, drawn before the label in the label's colour. */
   icon?: ReactNode;
+  /** Glyph pinned to the trailing edge that hints at what the press does. */
+  trailingIcon?: ReactNode;
   variant?: 'primary' | 'secondary' | 'subtle';
   size?: 'default' | 'large';
 }
@@ -37,6 +39,7 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
     disabled,
     icon,
     size = 'default',
+    trailingIcon,
     variant = 'primary',
     ...props
   },
@@ -50,6 +53,7 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
       className={cn(
         'flex-row items-center justify-center gap-2 rounded-xl px-5',
         size === 'large' ? 'min-h-16 py-4' : 'min-h-14 py-3',
+        trailingIcon !== undefined && 'px-12',
         containerClasses[variant],
         disabled && 'opacity-50',
         className,
@@ -67,6 +71,11 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
       >
         {children}
       </Text>
+      {trailingIcon === undefined ? null : (
+        <View className="absolute right-5" pointerEvents="none">
+          {trailingIcon}
+        </View>
+      )}
     </Pressable>
   );
 });
