@@ -14,6 +14,7 @@ import { useSession } from '@/auth/session-provider';
 import { ServiceIncidentCard } from '@/components/incidents/service-incident-card';
 import { ConnectivityNotice } from '@/components/feedback/connectivity-notice';
 import { StatePanel } from '@/components/feedback/state-panel';
+import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
@@ -282,9 +283,10 @@ function ReadyServiceHome({
             <Button disabled={isSigningOut} onPress={() => void logout()}>
               {isSigningOut ? t(($) => $.mobile.auth.signingOut) : t(($) => $.mobile.auth.signOut)}
             </Button>
-            <Button onPress={() => router.replace('/')} variant="secondary">
-              {t(($) => $.mobile.routes.backHome)}
-            </Button>
+            <BackButton
+              label={t(($) => $.mobile.routes.backHome)}
+              onPress={() => router.replace('/')}
+            />
           </View>
         }
         ListHeaderComponent={header}

@@ -1,9 +1,10 @@
-import { View, SafeAreaView } from '@/components/ui/native';
+import { ScrollView, View, SafeAreaView } from '@/components/ui/native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { NativeChoice } from '@/components/ui/native-choice';
+import { BackButton } from '@/components/ui/back-button';
 import { Card } from '@/components/ui/card';
+import { LanguageMenu } from '@/components/ui/language-menu';
 import { Text } from '@/components/ui/text';
 import { useLocale } from '@/i18n/i18n-provider';
 
@@ -26,8 +27,11 @@ export function LanguageSettingsScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-canvas" edges={['left', 'right', 'bottom']}>
-      <View className="mx-auto w-full max-w-xl flex-1 gap-6 px-6 py-8">
+    <SafeAreaView className="flex-1 bg-canvas" edges={['top', 'left', 'right', 'bottom']}>
+      <ScrollView
+        contentContainerClassName="mx-auto w-full max-w-xl gap-6 px-6 py-8"
+        contentInsetAdjustmentBehavior="automatic"
+      >
         <View className="gap-2">
           <Text accessibilityRole="header" variant="title">
             {t(($) => $.mobile.languageSettings.title)}
@@ -37,8 +41,9 @@ export function LanguageSettingsScreen() {
           </Text>
         </View>
 
-        <Card>
-          <NativeChoice
+        <Card className="flex-row items-center justify-between gap-3 py-3">
+          <Text className="font-semibold">{t(($) => $.common.language)}</Text>
+          <LanguageMenu
             disabled={state === 'saving'}
             label={t(($) => $.mobile.languageSettings.title)}
             onSelect={changeLocale}
@@ -60,7 +65,9 @@ export function LanguageSettingsScreen() {
             {t(($) => $.mobile.languageSettings.error)}
           </Text>
         ) : null}
-      </View>
+
+        <BackButton />
+      </ScrollView>
     </SafeAreaView>
   );
 }

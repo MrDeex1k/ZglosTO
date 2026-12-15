@@ -352,7 +352,7 @@ function ReadyReportIncidentScreen({
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-canvas" edges={['left', 'right', 'bottom']}>
+    <SafeAreaView className="flex-1 bg-canvas" edges={['top', 'left', 'right', 'bottom']}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1"
@@ -372,7 +372,9 @@ function ReadyReportIncidentScreen({
           </View>
 
           <Card accessibilityRole="alert" className="gap-2 border-danger">
-            <Text className="font-bold">{t(($) => $.incidents.emergencyDisclaimer.title)}</Text>
+            <Text className="text-center" variant="heading">
+              {t(($) => $.incidents.emergencyDisclaimer.title)}
+            </Text>
             <Text>{t(($) => $.incidents.emergencyDisclaimer.message)}</Text>
           </Card>
 

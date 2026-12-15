@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
+import { BackButton } from '@/components/ui/back-button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { useRuntimeConfig } from '@/config/runtime-config';
@@ -16,8 +17,11 @@ export function LegalScreen() {
   if (runtime.status !== 'ready') return null;
 
   return (
-    <SafeAreaView className="flex-1 bg-canvas" edges={['left', 'right', 'bottom']}>
-      <ScrollView contentContainerClassName="mx-auto w-full max-w-xl gap-6 px-6 py-8">
+    <SafeAreaView className="flex-1 bg-canvas" edges={['top', 'left', 'right', 'bottom']}>
+      <ScrollView
+        contentContainerClassName="mx-auto w-full max-w-xl gap-6 px-6 py-8"
+        contentInsetAdjustmentBehavior="automatic"
+      >
         <View className="gap-2">
           <Text accessibilityRole="header" variant="title">
             {t(($) => $.mobile.legal.title)}
@@ -40,6 +44,8 @@ export function LegalScreen() {
         <Button onPress={() => router.push('/support/contact')} variant="secondary">
           {t(($) => $.mobile.legal.contact)}
         </Button>
+
+        <BackButton />
       </ScrollView>
     </SafeAreaView>
   );

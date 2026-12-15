@@ -5,7 +5,10 @@ export default function LegalLayout() {
   const { t } = useTranslation();
   return (
     <Stack>
-      <Stack.Screen name="index" options={{ title: t(($) => $.mobile.legal.routeTitle) }} />
+      <Stack.Screen
+        name="index"
+        options={{ headerShown: false, title: t(($) => $.mobile.legal.routeTitle) }}
+      />
     </Stack>
   );
 }

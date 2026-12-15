@@ -12,7 +12,7 @@ import { PrivateIncidentImage } from '@/components/incidents/private-incident-im
 import { ConnectivityNotice } from '@/components/feedback/connectivity-notice';
 import { StatePanel } from '@/components/feedback/state-panel';
 import { StatusTrack } from '@/components/incidents/status-track';
-import { Button } from '@/components/ui/button';
+import { BackButton } from '@/components/ui/back-button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
@@ -185,9 +185,10 @@ function ReadyResidentIncidentDetails({
           </Card>
         )}
 
-        <Button onPress={() => router.back()} variant="secondary">
-          {t(($) => $.mobile.residentDetails.back)}
-        </Button>
+        <BackButton
+          label={t(($) => $.mobile.residentDetails.back)}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/resident'))}
+        />
       </ScrollView>
     </>
   );

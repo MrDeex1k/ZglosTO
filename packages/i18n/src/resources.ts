@@ -12,6 +12,7 @@ export const plPLTranslation = {
     error: 'Błąd',
     showPassword: 'Pokaż hasło',
     close: 'Zamknij',
+    back: 'Wróć',
   },
   navigation: {
     home: 'Strona główna',
@@ -328,7 +329,6 @@ export const plPLTranslation = {
       title: 'ZgłosTO Mobile',
     },
     publicFeed: {
-      description: 'Zobacz ostatnio rozwiązane zgłoszenia w mieście.',
       openDetailsHint: 'Otwiera szczegóły zgłoszenia.',
       resolved: 'Rozwiązane',
       resolvedAt: 'Rozwiązano',
@@ -681,6 +681,7 @@ export const enTranslation = {
     error: 'Error',
     showPassword: 'Show password',
     close: 'Close',
+    back: 'Back',
   },
   navigation: {
     home: 'Home',
@@ -989,7 +990,6 @@ export const enTranslation = {
       title: 'ZgłosTO Mobile',
     },
     publicFeed: {
-      description: 'See the most recently resolved reports in the city.',
       openDetailsHint: 'Opens the report details.',
       resolved: 'Resolved',
       resolvedAt: 'Resolved',
