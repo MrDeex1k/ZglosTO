@@ -44,6 +44,7 @@ export function LanguageSettingsScreen() {
         <Card className="flex-row items-center justify-between gap-3 py-3">
           <Text className="font-semibold">{t(($) => $.common.language)}</Text>
           <LanguageMenu
+            disabled={state === 'saving'}
             label={t(($) => $.mobile.languageSettings.title)}
             onSelect={changeLocale}
             options={[

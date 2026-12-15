@@ -19,6 +19,7 @@ const { colors } = mobileTokens;
  * read-only text field on Android, which does not fit next to the screen title.
  */
 export function LanguageMenu<T extends string>({
+  disabled = false,
   label,
   onSelect,
   options,
@@ -38,10 +39,11 @@ export function LanguageMenu<T extends string>({
         <DropdownMenu.Trigger>
           <TextButton
             colors={{ contentColor: theme.primary }}
+            enabled={!disabled}
             modifiers={[semantics({ contentDescription: label })]}
             onClick={() => setExpanded(true)}
           >
-            <Text color={theme.primary} style={{ fontWeight: '600' }}>
+            <Text color={disabled ? colors.muted : theme.primary} style={{ fontWeight: '600' }}>
               {`${selectedLabel} ▾`}
             </Text>
           </TextButton>
