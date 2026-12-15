@@ -708,7 +708,7 @@ export const enTranslation = {
     title: 'What needs fixing?',
     description:
       'A pothole, an overflowing bin, a dark street light in the park. Describe the problem and the place. If you are not sure who is responsible, we will pass it on for review.',
-    emergencyLine: 'Is a life or health at risk? Call 112.',
+    emergencyLine: 'Is life or health at risk? Call 112.',
     resolvedCount: 'Resolved reports: {{count}}',
     reportIncident: 'Report a problem',
     dialogTitle: 'New report',
@@ -1236,7 +1236,7 @@ export const enTranslation = {
       markUnverified: 'Remove checked marker',
       markVerified: 'Mark as checked',
       conflictError:
-        'The report changed on the server. Data was refreshed, review it before retrying.',
+        'The report changed on the server. Data was refreshed. Review it before retrying.',
       incidentUnavailableError: 'The report is no longer available to this service.',
       mutationError: 'The change could not be saved. Server state was not changed.',
       retryableMutationError:
