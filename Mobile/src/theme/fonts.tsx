@@ -10,20 +10,21 @@ import { mobileTokens } from './tokens';
 
 const FontsReadyContext = createContext(false);
 
+const FONT_ASSETS = {
+  [mobileTokens.fonts.display]: Archivo_800ExtraBold,
+  [mobileTokens.fonts.displayBold]: Archivo_700Bold,
+  [mobileTokens.fonts.text]: AtkinsonHyperlegibleNext_400Regular,
+  [mobileTokens.fonts.textMedium]: AtkinsonHyperlegibleNext_500Medium,
+  [mobileTokens.fonts.textBold]: AtkinsonHyperlegibleNext_700Bold,
+};
+
 /**
- * Loads the display and text faces once at the root. Children render after loading finishes or
- * fails; a failed load keeps the system font instead of naming a family the OS does not know.
+ * Loads the display and text faces once at the root. Children render straight away in the system
+ * font and switch to the custom faces once they load; a failed load keeps the system font instead
+ * of naming a family the OS does not know.
  */
 export function AppFontsProvider({ children }: PropsWithChildren) {
-  const [loaded, error] = useFonts({
-    [mobileTokens.fonts.display]: Archivo_800ExtraBold,
-    [mobileTokens.fonts.displayBold]: Archivo_700Bold,
-    [mobileTokens.fonts.text]: AtkinsonHyperlegibleNext_400Regular,
-    [mobileTokens.fonts.textMedium]: AtkinsonHyperlegibleNext_500Medium,
-    [mobileTokens.fonts.textBold]: AtkinsonHyperlegibleNext_700Bold,
-  });
-
-  if (!loaded && error === null) return null;
+  const [loaded] = useFonts(FONT_ASSETS);
   return <FontsReadyContext value={loaded}>{children}</FontsReadyContext>;
 }
 

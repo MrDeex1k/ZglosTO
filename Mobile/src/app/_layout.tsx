@@ -74,10 +74,10 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <AppFontsProvider>
-      <MobileProviders>
+    <MobileProviders>
+      <AppFontsProvider>
         <RootNavigator />
-      </MobileProviders>
-    </AppFontsProvider>
+      </AppFontsProvider>
+    </MobileProviders>
   );
 }
