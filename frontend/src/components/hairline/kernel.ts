@@ -340,18 +340,31 @@ export function register(stage: Element, tick: Tick) {
 /** Pointer moves and leaves, in viewBox units. A touch lingers 1.4s before it lets go. */
 export function pointer(stage: HTMLElement, on: { move: (p: Point) => void; leave: () => void }) {
   let tm = 0;
-  const pt = (e: PointerEvent): Point => {
+  // A collapsed stage (display: none, zero-size layout) has no viewBox mapping.
+  const pt = (e: PointerEvent): Point | null => {
     const r = stage.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return null;
     return [((e.clientX - r.left) / r.width) * 400, ((e.clientY - r.top) / r.height) * 320];
   };
   const move = (e: PointerEvent) => {
     window.clearTimeout(tm);
-    on.move(pt(e));
+    const p = pt(e);
+    if (p !== null) on.move(p);
   };
   const down = (e: PointerEvent) => {
     window.clearTimeout(tm);
-    if (e.pointerType !== 'mouse') stage.releasePointerCapture(e.pointerId);
-    on.move(pt(e));
+    // Touch implicitly captures the pointer on the element that was hit (often the <svg>).
+    // Release it there so the stage keeps receiving pointerleave.
+    const target = e.target;
+    if (
+      e.pointerType !== 'mouse' &&
+      target instanceof Element &&
+      target.hasPointerCapture(e.pointerId)
+    ) {
+      target.releasePointerCapture(e.pointerId);
+    }
+    const p = pt(e);
+    if (p !== null) on.move(p);
   };
   const leave = (e: PointerEvent) => {
     window.clearTimeout(tm);

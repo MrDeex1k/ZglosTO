@@ -75,6 +75,9 @@ function box(
 }
 
 const coneR = (z: number) => CR0 + (CR1 - CR0) * clamp((z - 1.2) / (CH - 1.2), 0, 1);
+/** Unit-centred cone rings, built once: drawing only translates them each frame. */
+const CONE_BASE_RING = circ(CR0, 48);
+const CONE_TOP_RING = circ(CR1, 48);
 
 /** Draws the figure into svg and makes stage answer the pointer. Returns the tear-down. */
 export function mountStreetSign(stage: HTMLElement, svg: SVGSVGElement): () => void {
@@ -129,7 +132,12 @@ export function mountStreetSign(stage: HTMLElement, svg: SVGSVGElement): () => v
   const footSil = mk('path', { class: 'sil' }, cone);
   const footCr = mk('path', { class: 'nf lo' }, cone);
   const body = mk('path', { class: 'sil' }, cone);
-  const bands = [9, 15].map((height) => ({ height, el: mk('path', { class: 'nf' }, cone) }));
+  const bands = [9, 15].map((height) => ({
+    height,
+    lo: circ(coneR(height), 48),
+    hi: circ(coneR(height + 3.2), 48),
+    el: mk('path', { class: 'nf' }, cone),
+  }));
   const tip = mk('path', { class: 'nf lo' }, cone);
   const footRing = rrect(-CB, -CB, CB, CB, 1.6, 3);
 
@@ -137,12 +145,12 @@ export function mountStreetSign(stage: HTMLElement, svg: SVGSVGElement): () => v
     const f = box(P, front, at(footRing, x, CY), z, z + 1.2);
     footSil.setAttribute('d', f.sil);
     footCr.setAttribute('d', f.cr);
-    const b0 = at(circ(CR0, 48), x, CY);
-    const b1 = at(circ(CR1, 48), x, CY);
+    const b0 = at(CONE_BASE_RING, x, CY);
+    const b1 = at(CONE_TOP_RING, x, CY);
     body.setAttribute('d', poly(hull(ringAt(P, b0, z + 1.2).concat(ringAt(P, b1, z + CH)))));
-    for (const { height: h, el } of bands) {
-      const lo = run(at(circ(coneR(h), 48), x, CY), front);
-      const hi = run(at(circ(coneR(h + 3.2), 48), x, CY), front);
+    for (const { height: h, lo: loRing, hi: hiRing, el } of bands) {
+      const lo = run(at(loRing, x, CY), front);
+      const hi = run(at(hiRing, x, CY), front);
       el.setAttribute('d', poly(ringAt(P, lo, z + h).concat(ringAt(P, hi, z + h + 3.2).reverse())));
     }
     tip.setAttribute('d', open(ringAt(P, run(b1, front), z + CH)));
@@ -161,7 +169,9 @@ export function mountStreetSign(stage: HTMLElement, svg: SVGSVGElement): () => v
   });
 
   function hit([sx, sy]: Point) {
+    if (!Number.isFinite(sx) || !Number.isFinite(sy)) return -1;
     const [x, y] = unproj(C, sx, sy, 3);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return -1;
     if (x < 0 || x > N * SW || y < -4 || y > KY + KD) return -1;
     return clamp(Math.floor(x / SW), 0, N - 1);
   }
