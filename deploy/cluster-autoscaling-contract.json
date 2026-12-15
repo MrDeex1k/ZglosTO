@@ -12,7 +12,7 @@
       "namespace": "keda"
     },
     "httpAddOn": {
-      "version": "0.15.0",
+      "version": "0.16.0",
       "apiVersion": "http.keda.sh/v1beta1",
       "apiMaturity": "v1beta1",
       "releaseLine": "pre-1.0",

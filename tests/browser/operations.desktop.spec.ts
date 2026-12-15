@@ -34,7 +34,7 @@ const mime = new Map([
 async function login(page: Page, role: keyof typeof profiles) {
   await page.getByLabel(/Adres e-mail/).fill(profiles[role].email);
   await page.getByLabel(/^Hasło/).fill('Desktop!Test123');
-  await page.getByRole('button', { name: 'ZALOGUJ SIĘ', exact: true }).click();
+  await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
 }
 
 test('packaged Electron restricts operations access and retains the session after restart', async () => {
@@ -148,7 +148,7 @@ test('packaged Electron restricts operations access and retains the session afte
       expect(await first.evaluate(({ app }) => app.isPackaged)).toBe(true);
       expect(await page.evaluate(() => Reflect.has(globalThis, 'require'))).toBe(false);
       await login(page, 'sluzby');
-      await expect(page.getByRole('heading', { name: 'Panel Służby' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Panel służby' })).toBeVisible();
     } finally {
       await first.close();
     }
@@ -156,11 +156,11 @@ test('packaged Electron restricts operations access and retains the session afte
     const reopened = await launch();
     try {
       const page = await reopened.firstWindow();
-      await expect(page.getByRole('heading', { name: 'Panel Służby' })).toBeVisible();
-      await page.getByRole('button', { name: 'WYLOGUJ SIĘ' }).click();
+      await expect(page.getByRole('heading', { name: 'Panel służby' })).toBeVisible();
+      await page.getByRole('button', { name: 'Wyloguj się' }).click();
       await login(page, 'admin');
-      await expect(page.getByRole('heading', { name: 'Panel Administratorski' })).toBeVisible();
-      await page.getByRole('button', { name: 'WYLOGUJ SIĘ' }).click();
+      await expect(page.getByRole('heading', { name: 'Panel administratora' })).toBeVisible();
+      await page.getByRole('button', { name: 'Wyloguj się' }).click();
       await login(page, 'mieszkaniec');
       await expect(
         page.getByRole('heading', { name: 'Brak dostępu do panelu operacyjnego' }),

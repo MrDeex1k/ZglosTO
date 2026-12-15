@@ -18,7 +18,7 @@ export function LanguageSwitcher({ variant }: Readonly<LanguageSwitcherProps>) {
   };
 
   return (
-    <label className="flex items-center gap-2 text-sm text-gray-700">
+    <label className="flex items-center gap-2 text-sm text-muted-foreground">
       <span className="sr-only">{t(($) => $.common.language)}</span>
       <select
         aria-label={t(($) => $.common.language)}
@@ -26,8 +26,8 @@ export function LanguageSwitcher({ variant }: Readonly<LanguageSwitcherProps>) {
         onChange={(event) => handleLanguageChange(event.target.value)}
         className={
           isCompact
-            ? 'h-10 rounded-lg border border-gray-300 bg-white px-2 text-sm font-medium'
-            : 'rounded-lg border border-gray-300 bg-white px-2 py-2 text-sm'
+            ? 'h-10 rounded-lg border border-border bg-card px-2 text-sm font-medium'
+            : 'rounded-lg border border-border bg-card px-2 py-2 text-sm'
         }
       >
         <option value="pl-PL">{isCompact ? 'PL' : t(($) => $.common.polish)}</option>

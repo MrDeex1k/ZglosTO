@@ -14,15 +14,15 @@
  *     without an `index.mdx`, where the group is a pure visual section
  *     divider over its children.
  */
-import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
-import { cn } from "@/lib/cn";
-import type { HTMLAttributes } from "astro/types";
-import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
-import SidebarLink from "./SidebarLink.astro";
-import { Badge } from "@/components/ui/badge";
-import type { SidebarItem, SidebarBadge } from "@cloudflare/nimbus-docs/types";
+import Icon from '@cloudflare/nimbus-docs/components/Icon.astro';
+import { cn } from '@/lib/cn';
+import type { HTMLAttributes } from 'astro/types';
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
+import SidebarLink from './SidebarLink.astro';
+import { Badge } from '@/components/ui/badge';
+import type { SidebarItem, SidebarBadge } from '@cloudflare/nimbus-docs/types';
 
-interface Props extends HTMLAttributes<"div"> {
+interface Props extends HTMLAttributes<'div'> {
   label: string;
   items: SidebarItem[];
   collapsed?: boolean;
@@ -52,9 +52,9 @@ const {
 
 function hasActiveDescendant(items: SidebarItem[]): boolean {
   return items.some((item) =>
-    item.type === "link"
+    item.type === 'link'
       ? Boolean(item.isCurrent)
-      : item.type === "group"
+      : item.type === 'group'
         ? Boolean(item.indexIsCurrent) || hasActiveDescendant(item.children)
         : false,
   );
@@ -66,18 +66,18 @@ const isOpen = Boolean(hasActive || collapsed === false || collapsed === undefin
 // Shared classes for the row that holds the label + caret in both
 // rendering modes (landing-as-link vs. label-as-trigger).
 const rowClass = cn(
-  "group/expander flex min-h-[2rem] items-center rounded-lg px-3 py-1 text-[0.8125rem] no-underline transition-colors duration-150 focus-visible:outline-offset-[-2px]",
-  "hover:bg-accent hover:text-foreground",
-  hasActive ? "font-semibold text-foreground" : "font-medium text-muted-foreground",
+  'group/expander flex min-h-[2rem] items-center rounded-lg px-3 py-1 text-[0.8125rem] no-underline transition-colors duration-150 focus-visible:outline-offset-[-2px]',
+  'hover:bg-accent hover:text-foreground',
+  hasActive ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground',
 );
 // Chevron icon classes. Rotation is driven by an explicit CSS rule in
 // `<style is:global>` at the bottom of this file.
 const caretClass =
-  "ml-auto -mr-px shrink-0 w-5 h-5 text-muted-foreground opacity-50 transition-[rotate,color] duration-[250ms] ease-[cubic-bezier(0.87,0,0.13,1)] group-hover/expander:text-foreground";
+  'ml-auto -mr-px shrink-0 w-5 h-5 text-muted-foreground opacity-50 transition-[rotate,color] duration-[250ms] ease-[cubic-bezier(0.87,0,0.13,1)] group-hover/expander:text-foreground';
 ---
 
 <Collapsible
-  class={cn("group/accordion", className)}
+  class={cn('group/accordion', className)}
   open={isOpen}
   data-nb-sidebar-group
   {...attrs}
@@ -86,28 +86,28 @@ const caretClass =
     <div
       class={cn(
         rowClass,
-        "p-0",
+        'p-0',
         // Active state covers the WHOLE row (label-link + chevron),
         // not just the link half.
-        indexIsCurrent ? "bg-accent text-foreground font-semibold" : "",
+        indexIsCurrent ? 'bg-accent text-foreground font-semibold' : '',
       )}
-      data-nb-state={isOpen ? "open" : "closed"}
+      data-nb-state={isOpen ? 'open' : 'closed'}
       data-nb-sidebar-group-label
     >
       <a
         href={indexHref}
-        aria-current={indexIsCurrent ? "page" : undefined}
-        target={indexIsExternal ? "_blank" : undefined}
-        rel={indexIsExternal ? "noopener" : undefined}
+        aria-current={indexIsCurrent ? 'page' : undefined}
+        target={indexIsExternal ? '_blank' : undefined}
+        rel={indexIsExternal ? 'noopener' : undefined}
         class={cn(
-          "flex flex-1 min-w-0 items-center min-h-[2rem] px-3 py-1 rounded-l-lg focus-visible:outline-offset-[-2px]",
+          'flex flex-1 min-w-0 items-center min-h-[2rem] px-3 py-1 rounded-l-lg focus-visible:outline-offset-[-2px]',
         )}
       >
         <span class="flex items-center gap-2 flex-1 min-w-0">
           {icon && <Icon name={icon} class="shrink-0 h-4 w-4 text-muted-foreground" />}
           <span class="break-words">{label}</span>
           {badge &&
-            (typeof badge === "string" ? (
+            (typeof badge === 'string' ? (
               <Badge text={badge} />
             ) : (
               <Badge text={badge.text} variant={badge.variant} />
@@ -119,8 +119,8 @@ const caretClass =
           // `w-auto` overrides CollapsibleTrigger's default `w-full`,
           // which would otherwise compete with the label-link's
           // `flex-1` and starve the label's width.
-          "w-auto flex items-center shrink-0 min-h-[2rem] px-1.5 py-1 rounded-r-lg",
-          "hover:bg-accent hover:text-foreground focus-visible:outline-offset-[-2px]",
+          'w-auto flex items-center shrink-0 min-h-[2rem] px-1.5 py-1 rounded-r-lg',
+          'hover:bg-accent hover:text-foreground focus-visible:outline-offset-[-2px]',
           // The chevron icon uses `group-data-[nb-state=open]/expander:rotate-90`
           // to rotate on toggle. That variant resolves to the nearest
           // ancestor with `group/expander` *AND* `data-nb-state="open"`.
@@ -129,10 +129,10 @@ const caretClass =
           // so the trigger itself must carry `group/expander` —
           // otherwise the icon's class would match the outer row,
           // whose `data-nb-state` is stale after the first click.
-          "group/expander",
+          'group/expander',
         )}
-        data-nb-state={isOpen ? "open" : "closed"}
-        aria-expanded={isOpen ? "true" : "false"}
+        data-nb-state={isOpen ? 'open' : 'closed'}
+        aria-expanded={isOpen ? 'true' : 'false'}
         aria-label={`Rozwiń lub zwiń sekcję ${label}`}
       >
         <Icon name="ph:caret-right" class={caretClass} data-nb-caret />
@@ -140,16 +140,16 @@ const caretClass =
     </div>
   ) : (
     <CollapsibleTrigger
-      class={cn(rowClass, "justify-between w-full")}
+      class={cn(rowClass, 'justify-between w-full')}
       data-nb-sidebar-group-label
-      data-nb-state={isOpen ? "open" : "closed"}
-      aria-expanded={isOpen ? "true" : "false"}
+      data-nb-state={isOpen ? 'open' : 'closed'}
+      aria-expanded={isOpen ? 'true' : 'false'}
     >
       <span class="flex items-center gap-2 flex-1 min-w-0">
         {icon && <Icon name={icon} class="shrink-0 h-4 w-4 text-muted-foreground" />}
         <span class="break-words">{label}</span>
         {badge &&
-          (typeof badge === "string" ? (
+          (typeof badge === 'string' ? (
             <Badge text={badge} />
           ) : (
             <Badge text={badge.text} variant={badge.variant} />
@@ -159,11 +159,11 @@ const caretClass =
     </CollapsibleTrigger>
   )}
 
-  <CollapsibleContent data-nb-state={isOpen ? "open" : "closed"}>
+  <CollapsibleContent data-nb-state={isOpen ? 'open' : 'closed'}>
     <ul class="mt-0.5 ml-3 list-none border-l border-border p-0 pl-2 flex flex-col gap-px">
       {items.map((item) => (
         <li class="break-words">
-          {item.type === "group" ? (
+          {item.type === 'group' ? (
             <Astro.self
               label={item.label}
               items={item.children}
@@ -174,10 +174,21 @@ const caretClass =
               indexIsCurrent={item.indexIsCurrent}
               indexIsExternal={item.indexIsExternal}
             />
-          ) : item.type === "external" ? (
-            <SidebarLink label={item.label} href={item.href} badge={item.badge} target="_blank" rel="noopener" />
+          ) : item.type === 'external' ? (
+            <SidebarLink
+              label={item.label}
+              href={item.href}
+              badge={item.badge}
+              target="_blank"
+              rel="noopener"
+            />
           ) : (
-            <SidebarLink label={item.label} href={item.href} isCurrent={item.isCurrent} badge={item.badge} />
+            <SidebarLink
+              label={item.label}
+              href={item.href}
+              isCurrent={item.isCurrent}
+              badge={item.badge}
+            />
           )}
         </li>
       ))}
@@ -192,7 +203,7 @@ const caretClass =
    * keeps this attribute in sync on toggle; this rule turns the
    * attribute change into the visual rotation.
    */
-  [data-nb-collapsible-trigger][data-nb-state="open"] [data-nb-caret] {
+  [data-nb-collapsible-trigger][data-nb-state='open'] [data-nb-caret] {
     rotate: 90deg;
   }
 </style>

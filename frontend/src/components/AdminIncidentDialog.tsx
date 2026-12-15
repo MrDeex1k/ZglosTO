@@ -4,12 +4,7 @@ import { Calendar, CheckCircle2, Image as ImageIcon, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  assignableServices,
-  getServiceBadgeStyle,
-  getServiceShortLabel,
-  isFallbackService,
-} from '../config/services';
+import { assignableServices, isFallbackService } from '../config/services';
 import {
   createAdminServiceFormSchema,
   incidentStatusFormSchema,
@@ -22,13 +17,15 @@ import { getIncidentStatusLabel } from '../lib/incident-status';
 import type { Incident } from '../types/incident';
 import { formatPolishDate } from '../utils/dateUtils';
 import { FieldErrors } from './forms/field-errors';
+import { fieldErrorProps } from '../forms/field-a11y';
 import { IncidentAddressDirectionsLink } from './IncidentAddressDirectionsLink';
+import { ServiceTag } from './ServiceTag';
 import {
   INCIDENT_DIALOG_DIVIDED_SECTION_CLASS_NAME,
   INCIDENT_DIALOG_THREE_SECTION_CLASS_NAME,
   INCIDENT_MANAGEMENT_DIALOG_CONTENT_CLASS_NAME,
 } from './incident-dialog-styles';
-import { Badge } from './ui/badge';
+import { StatusTrack } from './StatusTrack';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -42,61 +39,54 @@ interface AdminIncidentDialogProps {
 }
 
 function AdminIncidentInformation({ incident }: Readonly<{ incident: Incident }>) {
+  const { t } = useTranslation();
   return (
     <section className="min-w-0 space-y-6 xl:pr-6" aria-labelledby="admin-incident-info">
-      <h3 id="admin-incident-info" className="font-semibold text-gray-900">
-        Informacje
+      <h3 id="admin-incident-info" className="font-semibold text-foreground">
+        {t(($) => $.incidents.serviceDialog.information)}
       </h3>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Badge style={getServiceBadgeStyle(incident.service)}>
-          {getServiceShortLabel(incident.service, getCurrentLocale())}
-        </Badge>
-        <Badge
-          variant="outline"
-          className={
-            incident.adminStatus === 'resolved'
-              ? 'border-success bg-success/10 text-success'
-              : incident.adminStatus === 'in_progress'
-                ? 'border-orange-500 bg-orange-100 text-orange-700'
-                : 'border-gray-500 bg-gray-100 text-gray-700'
-          }
-        >
-          {getIncidentStatusLabel(incident.adminStatus)}
-        </Badge>
+        <ServiceTag service={incident.service} withFullName />
       </div>
 
+      <StatusTrack status={incident.adminStatus} />
+
       <div className="flex items-start gap-2">
-        <Calendar className="mt-0.5 h-4 w-4 text-gray-500" />
+        <Calendar aria-hidden="true" className="mt-0.5 h-4 w-4 text-muted-foreground" />
         <div>
-          <div className="text-gray-500">Data zgłoszenia</div>
-          <div className="text-gray-900">{formatPolishDate(incident.createdAt)}</div>
+          <div className="text-muted-foreground">{t(($) => $.incidents.details.reportedAt)}</div>
+          <div className="text-foreground">{formatPolishDate(incident.createdAt)}</div>
         </div>
       </div>
 
       {incident.resolvedAt !== null && (
         <div className="flex items-start gap-2">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 text-success" />
+          <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 text-success" />
           <div>
-            <div className="text-gray-500">Data rozwiązania</div>
-            <div className="text-gray-900">{formatPolishDate(incident.resolvedAt)}</div>
+            <div className="text-muted-foreground">{t(($) => $.incidents.details.resolvedAt)}</div>
+            <div className="text-foreground">{formatPolishDate(incident.resolvedAt)}</div>
           </div>
         </div>
       )}
 
       <div>
-        <div className="mb-1 text-gray-500">Opis zgłoszenia</div>
-        <p className="text-gray-900">{incident.description}</p>
+        <div className="mb-1 text-muted-foreground">
+          {t(($) => $.incidents.details.descriptionLabel)}
+        </div>
+        <p className="text-foreground">{incident.description}</p>
       </div>
 
       <div>
-        <div className="mb-1 text-gray-500">Adres</div>
+        <div className="mb-1 text-muted-foreground">{t(($) => $.incidents.details.address)}</div>
         <IncidentAddressDirectionsLink address={incident.address} />
       </div>
 
       <div>
-        <div className="mb-1 text-gray-500">Email zgłaszającego</div>
-        <p className="break-all text-gray-900">{incident.email}</p>
+        <div className="mb-1 text-muted-foreground">
+          {t(($) => $.incidents.serviceDialog.reporterEmail)}
+        </div>
+        <p className="break-all text-foreground">{incident.email}</p>
       </div>
     </section>
   );
@@ -109,6 +99,7 @@ interface AdminIncidentAlertProps {
 }
 
 function AdminIncidentAlert({ type, message, onClose }: Readonly<AdminIncidentAlertProps>) {
+  const { t } = useTranslation();
   const isSuccess = type === 'success';
 
   return (
@@ -120,7 +111,7 @@ function AdminIncidentAlert({ type, message, onClose }: Readonly<AdminIncidentAl
       <p className={isSuccess ? 'text-success' : 'text-destructive'}>{message}</p>
       <button
         type="button"
-        aria-label="Zamknij komunikat"
+        aria-label={t(($) => $.admin.dismiss)}
         onClick={onClose}
         className={`ml-4 ${
           isSuccess
@@ -128,50 +119,51 @@ function AdminIncidentAlert({ type, message, onClose }: Readonly<AdminIncidentAl
             : 'text-destructive hover:text-destructive/80'
         }`}
       >
-        <X className="h-5 w-5" />
+        <X aria-hidden="true" className="h-5 w-5" />
       </button>
     </div>
   );
 }
 
 function AdminIncidentImages({ incident }: Readonly<{ incident: Incident }>) {
+  const { t } = useTranslation();
   return (
     <section
       className={`${INCIDENT_DIALOG_DIVIDED_SECTION_CLASS_NAME} xl:pr-6`}
       aria-labelledby="admin-incident-images"
     >
-      <h3 id="admin-incident-images" className="font-semibold text-gray-900">
-        Zdjęcia
+      <h3 id="admin-incident-images" className="font-semibold text-foreground">
+        {t(($) => $.incidents.details.photos)}
       </h3>
 
       {incident.imageUrl === null && incident.resolvedImageUrl === null ? (
-        <p className="text-muted-foreground">Brak zdjęć dla tego zgłoszenia.</p>
+        <p className="text-muted-foreground">{t(($) => $.incidents.details.noPhotos)}</p>
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {incident.imageUrl !== null && (
             <div className="space-y-2">
-              <div className="flex items-center gap-2 text-gray-500">
-                <ImageIcon className="h-4 w-4" />
-                Zdjęcie zgłoszenia
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <ImageIcon aria-hidden="true" className="h-4 w-4" />
+                {t(($) => $.incidents.details.reportPhoto)}
               </div>
               <img
                 src={incident.imageUrl}
-                alt="Zdjęcie incydentu"
-                className="h-72 w-full rounded-lg border bg-gray-50 object-contain"
+                alt={t(($) => $.incidents.details.reportPhoto)}
+                className="h-72 w-full rounded-lg border bg-background object-contain"
               />
             </div>
           )}
 
           {incident.resolvedImageUrl !== null && (
             <div className="space-y-2">
-              <div className="flex items-center gap-2 text-gray-500">
-                <CheckCircle2 className="h-4 w-4 text-success" />
-                Zdjęcie po naprawie
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-success" />
+                {t(($) => $.incidents.details.resolvedPhoto)}
               </div>
               <img
                 src={incident.resolvedImageUrl}
-                alt="Zdjęcie po rozwiązaniu"
-                className="h-72 w-full rounded-lg border bg-gray-50 object-contain"
+                alt={t(($) => $.incidents.details.resolvedPhotoAlt)}
+                className="h-72 w-full rounded-lg border bg-background object-contain"
               />
             </div>
           )}
@@ -250,7 +242,7 @@ function AdminIncidentDialogContent({
       } catch {
         setAlert({
           type: 'error',
-          message: 'Nie udało się przypisać zgłoszenia do służby.',
+          message: t(($) => $.admin.incidentDialog.assignFailed),
           visible: true,
         });
       }
@@ -306,11 +298,8 @@ function AdminIncidentDialogContent({
     >
       <DialogContent className={INCIDENT_MANAGEMENT_DIALOG_CONTENT_CLASS_NAME}>
         <DialogHeader className="pr-10">
-          <DialogTitle>Szczegóły zgłoszenia (Admin)</DialogTitle>
-          <DialogDescription>
-            Oto szczegółowe informacje dotyczące zgłoszenia. Możesz przypisać je do odpowiedniej
-            służby.
-          </DialogDescription>
+          <DialogTitle>{t(($) => $.incidents.details.title)}</DialogTitle>
+          <DialogDescription>{t(($) => $.admin.incidentDialog.description)}</DialogDescription>
         </DialogHeader>
 
         <div className={INCIDENT_DIALOG_THREE_SECTION_CLASS_NAME}>
@@ -330,8 +319,8 @@ function AdminIncidentDialogContent({
             className={INCIDENT_DIALOG_DIVIDED_SECTION_CLASS_NAME}
             aria-labelledby="admin-incident-management"
           >
-            <h3 id="admin-incident-management" className="font-semibold text-gray-900">
-              Zarządzanie
+            <h3 id="admin-incident-management" className="font-semibold text-foreground">
+              {t(($) => $.incidents.serviceDialog.management)}
             </h3>
 
             {isFallbackService(incident.service) && (
@@ -340,18 +329,21 @@ function AdminIncidentDialogContent({
                 noValidate
                 onSubmit={(event) => submitClientForm(event, serviceForm.handleSubmit)}
               >
-                <div className="rounded-lg border border-orange-200 bg-orange-50 p-4">
-                  <p className="text-orange-800">
-                    <strong>Uwaga!</strong> To zgłoszenie wymaga przypisania do odpowiedniej służby
-                    miejskiej.
+                <div className="rounded-lg border border-warning/40 bg-warning/10 p-4">
+                  <p className="text-warning-foreground">
+                    <strong>{t(($) => $.admin.incidentDialog.needsAssignmentLead)}</strong>{' '}
+                    {t(($) => $.admin.incidentDialog.needsAssignment)}
                   </p>
                 </div>
 
                 <serviceForm.Field name="service">
                   {(field) => (
                     <div>
-                      <label htmlFor="admin-incident-service" className="mb-2 block text-gray-700">
-                        Przypisz zgłoszenie do służby
+                      <label
+                        htmlFor="admin-incident-service"
+                        className="mb-2 block text-muted-foreground"
+                      >
+                        {t(($) => $.admin.incidentDialog.assignService)}
                       </label>
                       <Select
                         items={serviceItems}
@@ -363,10 +355,9 @@ function AdminIncidentDialogContent({
                         <SelectTrigger
                           id="admin-incident-service"
                           className="w-full"
-                          aria-invalid={field.state.meta.errors.length > 0}
-                          aria-describedby="admin-incident-service-errors"
+                          {...fieldErrorProps('admin-incident-service', field.state.meta.errors)}
                         >
-                          <SelectValue placeholder="-- Wybierz służbę --" />
+                          <SelectValue placeholder={t(($) => $.admin.servicePlaceholder)} />
                         </SelectTrigger>
                         <SelectContent>
                           {assignableServices.map((configuredService) => (
@@ -393,7 +384,7 @@ function AdminIncidentDialogContent({
                       className="w-full bg-brand-primary hover:bg-brand-primary/90"
                       disabled={!canSubmit || isSubmitting || isSaving}
                     >
-                      Zapisz przypisanie
+                      {t(($) => $.admin.incidentDialog.saveAssignment)}
                     </Button>
                   )}
                 </serviceForm.Subscribe>
@@ -407,39 +398,46 @@ function AdminIncidentDialogContent({
               noValidate
               onSubmit={(event) => submitClientForm(event, statusForm.handleSubmit)}
             >
-              <h4 className="text-gray-900">Status zgłoszenia</h4>
+              <h4 className="text-foreground">{t(($) => $.admin.incidentDialog.statusHeading)}</h4>
 
               <statusForm.Field name="checked">
                 {(field) => (
-                  <div>
-                    <div className="mb-2 text-gray-700">Czy zweryfikowane?</div>
+                  <fieldset className="m-0 min-w-0 border-0 p-0">
+                    <legend className="mb-2 text-muted-foreground">
+                      {t(($) => $.incidents.serviceDialog.checked)}
+                    </legend>
                     <div className="flex gap-2">
                       <Button
                         type="button"
+                        aria-pressed={field.state.value}
                         variant={field.state.value ? 'default' : 'outline'}
                         className={field.state.value ? 'bg-success hover:bg-success/90' : ''}
                         onClick={() => field.handleChange(true)}
                       >
-                        TAK
+                        {t(($) => $.incidents.serviceDialog.yes)}
                       </Button>
                       <Button
                         type="button"
+                        aria-pressed={!field.state.value}
                         variant={!field.state.value ? 'default' : 'outline'}
-                        className={!field.state.value ? 'bg-gray-600 hover:bg-gray-700' : ''}
+                        className={!field.state.value ? 'bg-foreground hover:bg-foreground/85' : ''}
                         onClick={() => field.handleChange(false)}
                       >
-                        NIE
+                        {t(($) => $.incidents.serviceDialog.no)}
                       </Button>
                     </div>
-                  </div>
+                  </fieldset>
                 )}
               </statusForm.Field>
 
               <statusForm.Field name="adminStatus">
                 {(field) => (
                   <div>
-                    <label htmlFor="admin-incident-status" className="mb-2 block text-gray-700">
-                      Status zgłoszenia
+                    <label
+                      htmlFor="admin-incident-status"
+                      className="mb-2 block text-muted-foreground"
+                    >
+                      {t(($) => $.incidents.serviceDialog.status)}
                     </label>
                     <Select
                       items={statusItems}
@@ -449,7 +447,9 @@ function AdminIncidentDialogContent({
                       }}
                     >
                       <SelectTrigger id="admin-incident-status" className="w-full">
-                        <SelectValue placeholder="Wybierz status" />
+                        <SelectValue
+                          placeholder={t(($) => $.incidents.serviceDialog.statusPlaceholder)}
+                        />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="reported">
@@ -481,7 +481,7 @@ function AdminIncidentDialogContent({
                     className="w-full bg-brand-primary hover:bg-brand-primary/90"
                     disabled={!canSubmit || isSubmitting || isSaving || statusSaveFailed}
                   >
-                    Zapisz status
+                    {t(($) => $.admin.incidentDialog.saveStatus)}
                   </Button>
                 )}
               </statusForm.Subscribe>

@@ -58,6 +58,18 @@ Druga operacja kończy się błędem bez zmian. Po przerwaniu procesu blokada mo
 usuń ten katalog dopiero po potwierdzeniu, że wrapper i procesy instalatora już nie działają.
 Kontrola ręcznych zmian manifestów przed zapisem nadal obowiązuje.
 
+## Aktualizacja 2026-12-14
+
+Do narzędzi Node przypinamy 26.15.0. Expo 58.1.3 zachowuje zgodne wersje React 19.3.0,
+React Native 0.88.2 i TypeScript 6.0.3. Babel pozostaje w linii 7. Lightning CSS 1.30.1
+pozostaje przypięty ze względu na błąd deserializacji w kompilatorze react-native-css przy wersji 1.33.0.
+Nimbus Docs 0.20.2 podczas prerenderowania korzysta z aliasu `typescript-astro`
+w konfiguracji Vite, ponieważ wymaga API kompilatora TS6. Kontrola plików TS nadal używa TS7.
+
+Wersje `cross-spawn`, `css-what`, `minimatch`, `protobufjs` i `ws` są przypięte
+w `overrides` po audycie zależności produkcyjnych. Przy kolejnej aktualizacji sprawdź,
+czy zależności nadrzędne pozwalają już usunąć te przypięcia.
+
 ## Aktualizacja 2026-11-25
 
 Bun 1.4.5 i obrazy zaktualizowano razem z przypiętymi digestami.

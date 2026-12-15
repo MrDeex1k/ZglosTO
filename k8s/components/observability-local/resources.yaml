@@ -32,7 +32,7 @@ data:
       prometheus:
         endpoint: 0.0.0.0:9464
         enable_open_metrics: true
-        resource_to_telemetry_conversion: {enabled: true}
+        resource_constant_labels: {included: ["*"]}
       otlp/tempo:
         endpoint: tempo:4317
         tls: {insecure: true}
@@ -133,7 +133,7 @@ data:
         backend: local
         local: {path: /var/tempo/traces}
         wal: {path: /var/tempo/wal}
-    compactor: {compaction: {block_retention: 168h}}
+    backend_worker: {compaction: {block_retention: 168h}}
   alertmanager.yaml: |
     route:
       receiver: local-null
@@ -210,7 +210,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: otel-collector
-          image: otel/opentelemetry-collector-contrib:0.166.0
+          image: otel/opentelemetry-collector-contrib:0.167.0
           args: [--config=/etc/otel/config.yaml]
           ports:
             - { name: otlp-http, containerPort: 4318 }
@@ -249,7 +249,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: prometheus
-          image: prom/prometheus:v3.16.0
+          image: prom/prometheus:v3.17.0
           args:
             [
               --config.file=/etc/prometheus/prometheus.yaml,
@@ -301,7 +301,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: loki
-          image: grafana/loki:3.7.10
+          image: grafana/loki:3.7.11
           args: [-config.file=/etc/loki/config.yaml]
           ports: [{ name: http, containerPort: 3100 }]
           volumeMounts:
@@ -337,7 +337,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: tempo
-          image: grafana/tempo:3.1.1
+          image: grafana/tempo:3.1.2
           args: [-config.file=/etc/tempo/config.yaml]
           ports:
             - { name: http, containerPort: 3200 }
@@ -421,7 +421,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: grafana
-          image: grafana/grafana:13.3.2
+          image: grafana/grafana:13.4.0
           env:
             - { name: GF_AUTH_ANONYMOUS_ENABLED, value: 'false' }
             - { name: GF_SECURITY_ADMIN_PASSWORD__FILE, value: /run/secrets/grafana/admin-password }

@@ -1,31 +1,29 @@
 import { Building2, UserRound } from 'lucide-react';
-
-import { Card, CardContent } from './ui/card';
+import { useTranslation } from 'react-i18next';
 
 interface UserSummaryCardProps {
   displayName: string;
   serviceLabel: string | null;
 }
 
+/** Signed-in identity line shown under a dashboard heading. */
 export function UserSummaryCard({ displayName, serviceLabel }: Readonly<UserSummaryCardProps>) {
+  const { t } = useTranslation();
+
   return (
-    <Card className="mb-8 py-0 shadow-sm">
-      <CardContent className="space-y-3 p-5 sm:p-6">
-        <div className="flex items-start gap-3">
-          <UserRound aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-gray-500" />
-          <p className="leading-6 text-gray-600">
-            Zalogowano jako: <span className="font-semibold text-gray-900">{displayName}</span>
-          </p>
+    <dl className="mb-8 flex flex-col gap-2 text-muted-foreground sm:flex-row sm:flex-wrap sm:gap-x-8">
+      <div className="flex items-center gap-2">
+        <UserRound aria-hidden="true" className="size-4 shrink-0" />
+        <dt>{t(($) => $.dashboard.signedInAs)}</dt>
+        <dd className="font-bold text-foreground">{displayName}</dd>
+      </div>
+      {serviceLabel === null ? null : (
+        <div className="flex items-center gap-2">
+          <Building2 aria-hidden="true" className="size-4 shrink-0" />
+          <dt>{t(($) => $.dashboard.service)}</dt>
+          <dd className="font-bold text-foreground">{serviceLabel}</dd>
         </div>
-        {serviceLabel === null ? null : (
-          <div className="flex items-start gap-3">
-            <Building2 aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-gray-500" />
-            <p className="leading-6 text-gray-600">
-              Służba: <span className="font-semibold text-gray-900">{serviceLabel}</span>
-            </p>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      )}
+    </dl>
   );
 }

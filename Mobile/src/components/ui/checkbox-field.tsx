@@ -36,8 +36,8 @@ export function CheckboxField({
       >
         <View
           className={cn(
-            'mt-0.5 size-6 items-center justify-center rounded-md border border-border bg-white',
-            checked && 'border-ink bg-ink',
+            'mt-0.5 size-6 items-center justify-center rounded-md border border-border bg-surface',
+            checked && 'border-primary bg-primary',
           )}
         >
           {checked ? <Text className="font-bold text-white">✓</Text> : null}

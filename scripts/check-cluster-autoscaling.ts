@@ -243,7 +243,7 @@ if (contract.phase !== '9.9-9.10') fail('contract must identify Phase 9 steps 9-
 const controllers = record(contract.controllers, 'controllers');
 const httpAddOn = record(controllers.httpAddOn, 'controllers.httpAddOn');
 if (
-  httpAddOn.version !== '0.15.0' ||
+  httpAddOn.version !== '0.16.0' ||
   httpAddOn.apiVersion !== 'http.keda.sh/v1beta1' ||
   httpAddOn.apiMaturity !== 'v1beta1' ||
   httpAddOn.releaseLine !== 'pre-1.0' ||

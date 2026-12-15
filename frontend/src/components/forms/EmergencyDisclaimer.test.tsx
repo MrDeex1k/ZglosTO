@@ -5,11 +5,11 @@ import { describe, expect, test } from 'vitest';
 
 import { EmergencyDisclaimer } from './EmergencyDisclaimer';
 
-async function renderDisclaimer(locale: SupportedLocale): Promise<string> {
+async function renderDisclaimer(locale: SupportedLocale, compact = false): Promise<string> {
   const i18n = await createI18n(locale);
   return renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
-      <EmergencyDisclaimer />
+      <EmergencyDisclaimer compact={compact} />
     </I18nextProvider>,
   );
 }
@@ -31,5 +31,17 @@ describe('EmergencyDisclaimer', () => {
     expect(markup).toContain(
       'ZgłosTO is not intended for emergency response. If there is an immediate threat to life, health, property, or safety, call 112.',
     );
+  });
+
+  test.each([
+    ['pl-PL', 'Zagrożenie życia? Dzwoń na 112', 'Ten formularz nie wzywa pomocy'],
+    ['en', 'Life at risk? Call 112', 'This form does not call for emergency help'],
+  ] as const)('keeps a short %s 112 notice in the report form', async (locale, title, short) => {
+    const markup = await renderDisclaimer(locale, true);
+
+    expect(markup).toContain('role="note"');
+    expect(markup).toContain(title);
+    expect(markup).toContain(short);
+    expect(markup).not.toMatch(/<(button|input|a)\b/);
   });
 });

@@ -235,7 +235,9 @@ describe('administration form schemas', () => {
       serviceIncidentFormSchema.safeParse({
         checked: true,
         adminStatus: 'resolved',
-        resolvedImageFile: new File(['jpeg'], 'image.jpg', { type: 'image/jpeg' }),
+        resolvedImageFile: new File(['jpeg'], 'image.jpg', {
+          type: 'image/jpeg',
+        }),
       }).success,
     ).toBe(true);
     expect(

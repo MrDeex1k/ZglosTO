@@ -106,7 +106,7 @@ runbook Compose, handoff do K3s i maszynowy kontrakt zamknięcia. Faza 11 jest z
 
 | Usługa              | Katalog           | Runtime / obraz                            | Port                | Rola                                                  |
 | ------------------- | ----------------- | ------------------------------------------ | ------------------- | ----------------------------------------------------- |
-| `frontend`          | `frontend/`       | Bun 1.4.5 build + Nginx 1.31.10            | `8080` w kontenerze | SPA React dla mieszkańca, służb i admina              |
+| `frontend`          | `frontend/`       | Bun 1.4.5 build + Nginx 1.31.11            | `8080` w kontenerze | SPA React dla mieszkańca, służb i admina              |
 | `desktop`           | `desktop/`        | Electron 45 + Electron Packager            | instancja HTTPS     | Panel operacyjny dla służb i admina                   |
 | `backend`           | `backend/`        | Bun 1.4.5 + NestJS 12 stable + Express 5   | `3000`              | API incydentów, statystyk i administracji             |
 | `authorization`     | `authorization/`  | Bun 1.4.5 + Hono 4 + Better Auth           | `9956` mTLS         | logowanie, rejestracja, sesja, role z `uzytkownicy`   |
@@ -116,7 +116,7 @@ runbook Compose, handoff do K3s i maszynowy kontrakt zamknięcia. Faza 11 jest z
 | `pgbouncer`         | obraz zewnętrzny  | PgBouncer 1.25.2                           | `6432`              | transaction pooling dla backendu i authorization      |
 | `rustfs`            | obraz zewnętrzny  | RustFS 1.0.0-rc.5                          | `9000` wewnętrznie  | domyślny lokalny provider Object Storage zgodny z S3  |
 | `redis`             | obraz zewnętrzny  | Redis 8.10.1                               | `6379` wewnętrznie  | opcjonalny cache i współdzielony rate limiting        |
-| `nginx`             | `nginx/`          | Nginx 1.31.10                              | `1235`              | reverse proxy dla frontendu, auth, backendu i LLM     |
+| `nginx`             | `nginx/`          | Nginx 1.31.11                              | `1235`              | reverse proxy dla frontendu, auth, backendu i LLM     |
 
 ### Sieci i uruchomienie lokalne
 

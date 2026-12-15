@@ -31,7 +31,7 @@ export function LegalScreen() {
         </Card>
 
         {runtime.environment.appEnvironment === 'development' ? (
-          <Card accessibilityRole="alert" className="gap-2 border-amber-300 bg-amber-50">
+          <Card accessibilityRole="alert" className="gap-2 border-warning bg-warning-surface">
             <Text className="font-semibold">{t(($) => $.mobile.legal.documentsTitle)}</Text>
             <Text className="text-muted">{t(($) => $.mobile.legal.documentsPending)}</Text>
           </Card>

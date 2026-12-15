@@ -16,7 +16,8 @@ export function HomeRouteView() {
       isReportDialogOpen={state.isReportDialogOpen}
       onReportDialogOpenChange={state.setIsReportDialogOpen}
       reporterEmail={state.isLoggedIn ? state.userEmail : null}
-      onSubmit={state.submitIncident}
+      onOpenHistory={state.navigation.onDashboardClick}
+      onSignIn={state.navigateToLogin}
       incidents={state.incidents}
       visibleCount={state.visibleIncidents}
       isLoading={state.isLoadingIncidents}
@@ -65,6 +66,9 @@ export function ResidentDashboardRouteView({
   return (
     <ResidentDashboard
       navigation={state.navigation}
+      isReportDialogOpen={state.isReportDialogOpen}
+      onReportDialogOpenChange={state.setIsReportDialogOpen}
+      reporterEmail={state.userEmail}
       userDisplayName={getUserDisplayName(viewer)}
       isEmailVerified={viewer.emailVerified}
       incidents={state.residentIncidents}
@@ -101,9 +105,9 @@ export function AdminDashboardRouteView() {
 
   return (
     <AppShell navigation={state.navigation}>
-      <main className="flex-1 container mx-auto px-4">
+      <div className="flex flex-1 flex-col">
         <AdminPanel owner={state.userEmail} />
-      </main>
+      </div>
     </AppShell>
   );
 }
@@ -116,8 +120,8 @@ export function AdminDeviceBlockedRouteView() {
       <main className="container mx-auto flex flex-1 items-center justify-center px-4 py-12">
         <div className="max-w-lg text-center">
           <Monitor aria-hidden="true" className="mx-auto mb-6 size-14 text-brand-primary" />
-          <h1 className="mb-4 text-gray-900">Skorzystaj z komputera</h1>
-          <p className="text-gray-600">
+          <h1 className="mb-4 text-foreground">Skorzystaj z komputera</h1>
+          <p className="text-muted-foreground">
             Panel administratora jest obecnie dostępny tylko na komputerach. Otwórz aplikację na
             komputerze, aby zarządzać zgłoszeniami.
           </p>

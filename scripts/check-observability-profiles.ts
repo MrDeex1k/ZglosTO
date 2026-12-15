@@ -173,11 +173,11 @@ if (
 
 const localCompose = compose(strings(composeProfiles.local, 'compose.local'), composeEnvironment);
 for (const image of [
-  'otel/opentelemetry-collector-contrib:0.166.0',
-  'prom/prometheus:v3.16.0',
-  'grafana/loki:3.7.10',
-  'grafana/tempo:3.1.1',
-  'grafana/grafana:13.3.2',
+  'otel/opentelemetry-collector-contrib:0.167.0',
+  'prom/prometheus:v3.17.0',
+  'grafana/loki:3.7.11',
+  'grafana/tempo:3.1.2',
+  'grafana/grafana:13.4.0',
   'prom/alertmanager:v0.35.1',
 ]) {
   if (!localCompose.includes(`image: ${image}`)) fail(`local mode lacks pinned ${image}`);

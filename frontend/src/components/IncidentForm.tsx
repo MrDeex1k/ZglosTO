@@ -1,63 +1,99 @@
 import { incidentSubmissionNotice } from '@zglosto/i18n';
-import { useForm } from '@tanstack/react-form';
+import { useForm, useStore } from '@tanstack/react-form';
 import { Loader2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { enabledServices, getServiceLabel, normalizeServiceKey } from '../config/services';
+import { enabledServices, getServiceLabel, isFallbackService } from '../config/services';
 import { getLocalizedText, whiteLabelConfig } from '../config/white-label';
 import { createIncidentFormSchema, type IncidentFormValues } from '../forms/schemas';
+import { fieldErrorProps, identifierInputProps } from '../forms/field-a11y';
 import { submitClientForm } from '../forms/submit';
 import { useCreateIncidentMutation } from '../hooks/use-incident-mutations';
 import { getCurrentLocale } from '../i18n';
 import { uploadReportImage } from '../services/api';
-import type { NewIncidentDraft } from '../types/incident';
 import { EmergencyDisclaimer } from './forms/EmergencyDisclaimer';
 import { FieldErrors } from './forms/field-errors';
 import { IncidentImageField } from './forms/IncidentImageField';
-import { SubmissionAlert, type SubmissionAlertType } from './forms/SubmissionAlert';
+import { ServicePicker } from './forms/ServicePicker';
+import {
+  SubmissionAlert,
+  type SubmissionAlertType,
+  type SubmissionFollowUp,
+  type SubmissionSummary,
+} from './forms/SubmissionAlert';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Textarea } from './ui/textarea';
 
 interface IncidentFormProps {
-  onSubmit: (incident: NewIncidentDraft) => void;
+  /** The signed-in resident's address; null lets guests enter their own email. */
   reporterEmail: string | null;
+  /** The resident acknowledged the confirmation, so the surrounding dialog can close. */
+  onSubmitted: () => void;
+  /** Reports whether closing now would lose anything the resident typed or attached. */
+  onDraftChange?: (hasDraft: boolean) => void;
+  /** Reports the photo upload and the report POST, while nothing may close or change the form. */
+  onSubmittingChange?: (isSubmitting: boolean) => void;
+  /** Shown to a signed-in resident who reported from outside their dashboard. */
+  onOpenHistory?: () => void;
+  /** Shown to a guest, so they can find the report in an account later. */
+  onSignIn?: () => void;
 }
 
-export function IncidentForm({ onSubmit, reporterEmail }: IncidentFormProps) {
+interface AlertState {
+  isOpen: boolean;
+  type: SubmissionAlertType;
+  title: string;
+  message: string;
+  summary: SubmissionSummary | null;
+  submittedEmail: string;
+}
+
+const closedAlert: AlertState = {
+  isOpen: false,
+  type: 'success',
+  title: '',
+  message: '',
+  summary: null,
+  submittedEmail: '',
+};
+
+function hasIncidentDraft(values: IncidentFormValues, defaultEmail: string): boolean {
+  return (
+    values.service !== '' ||
+    values.address.trim() !== '' ||
+    values.description.trim() !== '' ||
+    values.imageFile !== null ||
+    values.email.trim() !== defaultEmail
+  );
+}
+
+export function IncidentForm({
+  reporterEmail,
+  onSubmitted,
+  onDraftChange,
+  onSubmittingChange,
+  onOpenHistory,
+  onSignIn,
+}: Readonly<IncidentFormProps>) {
   const { t } = useTranslation();
   const createIncidentMutation = useCreateIncidentMutation();
-  const pendingSubmit = useRef<NewIncidentDraft | null>(null);
-  const [alertState, setAlertState] = useState<{
-    isOpen: boolean;
-    type: SubmissionAlertType;
-    title: string;
-    message: string;
-  }>({
-    isOpen: false,
-    type: 'success',
-    title: '',
-    message: '',
-  });
+  const [alertState, setAlertState] = useState<AlertState>(closedAlert);
   const enabledServiceKeys = enabledServices.map((service) => service.key);
   const incidentSchema = createIncidentFormSchema(
     enabledServiceKeys,
     t(($) => $.incidents.reportForm.validation, { returnObjects: true }),
   );
+  const defaultEmail = reporterEmail ?? '';
   const defaultValues: IncidentFormValues = {
     service: '',
     description: '',
     address: '',
-    email: reporterEmail ?? '',
+    email: defaultEmail,
     imageFile: null,
   };
-  const serviceItems = enabledServices.map((service) => ({
-    value: service.key,
-    label: service.label[getCurrentLocale()],
-  }));
   const form = useForm({
     defaultValues,
     validators: {
@@ -77,32 +113,29 @@ export function IncidentForm({ onSubmit, reporterEmail }: IncidentFormProps) {
           typ_sluzby: incident.service,
           zdjecie_incydentu_zglaszanego_upload_id: imageUploadId,
         });
+        const locale = getCurrentLocale();
+        const serviceKey = result.incydent.typ_sluzby;
 
         setAlertState({
           isOpen: true,
           ...incidentSubmissionNotice(
             result.classification.classification,
-            getServiceLabel(result.incydent.typ_sluzby, getCurrentLocale()),
-            getCurrentLocale(),
+            getServiceLabel(serviceKey, locale),
+            locale,
           ),
+          summary: {
+            address: incident.address,
+            serviceLabel: isFallbackService(serviceKey)
+              ? null
+              : getServiceLabel(serviceKey, locale),
+          },
+          submittedEmail: incident.email,
         });
-
-        pendingSubmit.current = {
-          service: normalizeServiceKey(result.incydent.typ_sluzby),
-          description: incident.description,
-          address: incident.address,
-          latitude: null,
-          longitude: null,
-          email: incident.email,
-          imageUrl: result.incydent.zdjecie_incydentu_zglaszanego?.url ?? null,
-          resolvedImageUrl: null,
-          checked: false,
-          adminStatus: 'reported',
-        };
         form.reset();
       } catch (error) {
         console.error('Error submitting incident:', error);
         setAlertState({
+          ...closedAlert,
           isOpen: true,
           type: 'error',
           title: t(($) => $.incidents.reportForm.errorTitle),
@@ -112,69 +145,91 @@ export function IncidentForm({ onSubmit, reporterEmail }: IncidentFormProps) {
     },
   });
 
-  const completeSubmission = () => {
-    const submittedIncident = pendingSubmit.current;
-    pendingSubmit.current = null;
-    setAlertState((current) => ({ ...current, isOpen: false }));
-    if (submittedIncident !== null) onSubmit(submittedIncident);
+  const hasDraft = useStore(form.store, (state) => hasIncidentDraft(state.values, defaultEmail));
+  useEffect(() => {
+    onDraftChange?.(hasDraft);
+  }, [hasDraft, onDraftChange]);
+  const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
+  useEffect(() => {
+    onSubmittingChange?.(isSubmitting);
+  }, [isSubmitting, onSubmittingChange]);
+
+  const isError = alertState.type === 'error';
+  const closeAlert = () => setAlertState((current) => ({ ...current, isOpen: false }));
+  const finish = (next?: () => void) => {
+    closeAlert();
+    if (isError) return;
+    onSubmitted();
+    next?.();
   };
+  const followUp: SubmissionFollowUp | null = isError
+    ? null
+    : reporterEmail === null
+      ? onSignIn === undefined
+        ? null
+        : {
+            label: t(($) => $.incidents.reportForm.confirmation.signIn),
+            note: t(($) => $.incidents.reportForm.confirmation.guestNote, {
+              email: alertState.submittedEmail,
+            }),
+            onSelect: () => finish(onSignIn),
+          }
+      : onOpenHistory === undefined
+        ? null
+        : {
+            label: t(($) => $.incidents.reportForm.confirmation.openHistory),
+            note: null,
+            onSelect: () => finish(onOpenHistory),
+          };
 
   return (
     <form
-      className="space-y-6"
+      className="flex flex-col gap-6"
       noValidate
       onSubmit={(event) => submitClientForm(event, form.handleSubmit)}
     >
-      <EmergencyDisclaimer />
+      <EmergencyDisclaimer compact />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-8">
-        <div className="min-w-0 space-y-6">
+      {/* What is being sent stays exactly what the resident sees until the server answers. */}
+      <fieldset
+        disabled={isSubmitting}
+        aria-busy={isSubmitting}
+        className="m-0 grid min-w-0 grid-cols-1 gap-6 border-0 p-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8"
+      >
+        <div className="min-w-0">
           <form.Field name="service">
             {(field) => (
               <div className="space-y-2">
-                <Label htmlFor={field.name}>
-                  {t(($) => $.incidents.reportForm.service)}{' '}
-                  <span className="text-destructive">*</span>
-                </Label>
-                <Select
-                  items={serviceItems}
+                <ServicePicker
+                  name={field.name}
+                  legend={t(($) => $.incidents.reportForm.service)}
+                  services={enabledServices}
                   value={field.state.value}
-                  onValueChange={(value) => {
-                    if (value !== null) field.handleChange(value);
-                  }}
-                >
-                  <SelectTrigger
-                    id={field.name}
-                    aria-invalid={field.state.meta.errors.length > 0}
-                    aria-describedby={`${field.name}-errors`}
-                  >
-                    <SelectValue
-                      placeholder={t(($) => $.incidents.reportForm.servicePlaceholder)}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {enabledServices.map((configuredService) => (
-                      <SelectItem key={configuredService.key} value={configuredService.key}>
-                        {configuredService.label[getCurrentLocale()]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  errors={field.state.meta.errors}
+                  onChange={field.handleChange}
+                  onBlur={field.handleBlur}
+                />
                 <FieldErrors id={`${field.name}-errors`} errors={field.state.meta.errors} />
               </div>
             )}
           </form.Field>
+        </div>
 
+        <div className="flex min-w-0 flex-col gap-5 lg:border-l lg:border-border lg:pl-8">
           <form.Field name="address">
             {(field) => (
               <div className="space-y-2">
                 <Label htmlFor={field.name}>
                   {t(($) => $.incidents.reportForm.address)}{' '}
-                  <span className="text-destructive">*</span>
+                  <span aria-hidden="true" className="text-destructive">
+                    *
+                  </span>
                 </Label>
                 <Input
                   id={field.name}
                   name={field.name}
+                  required
+                  autoComplete="off"
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(event) => field.handleChange(event.target.value)}
@@ -182,9 +237,11 @@ export function IncidentForm({ onSubmit, reporterEmail }: IncidentFormProps) {
                     whiteLabelConfig.localContent.reportAddressPlaceholder,
                     getCurrentLocale(),
                   )}
-                  aria-invalid={field.state.meta.errors.length > 0}
-                  aria-describedby={`${field.name}-errors`}
+                  {...describedBy(field.name, 'address-hint', field.state.meta.errors)}
                 />
+                <p id="address-hint" className="text-sm text-muted-foreground">
+                  {t(($) => $.incidents.reportForm.addressHint)}
+                </p>
                 <FieldErrors id={`${field.name}-errors`} errors={field.state.meta.errors} />
               </div>
             )}
@@ -195,19 +252,24 @@ export function IncidentForm({ onSubmit, reporterEmail }: IncidentFormProps) {
               <div className="space-y-2">
                 <Label htmlFor={field.name}>
                   {t(($) => $.incidents.reportForm.description)}{' '}
-                  <span className="text-destructive">*</span>
+                  <span aria-hidden="true" className="text-destructive">
+                    *
+                  </span>
                 </Label>
                 <Textarea
                   id={field.name}
                   name={field.name}
+                  required
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(event) => field.handleChange(event.target.value)}
                   placeholder={t(($) => $.incidents.reportForm.descriptionPlaceholder)}
-                  rows={8}
-                  aria-invalid={field.state.meta.errors.length > 0}
-                  aria-describedby={`${field.name}-errors`}
+                  rows={4}
+                  {...describedBy(field.name, 'description-privacy', field.state.meta.errors)}
                 />
+                <p id="description-privacy" className="text-sm text-muted-foreground">
+                  {t(($) => $.incidents.reportForm.descriptionPrivacy)}
+                </p>
                 <FieldErrors id={`${field.name}-errors`} errors={field.state.meta.errors} />
               </div>
             )}
@@ -217,27 +279,35 @@ export function IncidentForm({ onSubmit, reporterEmail }: IncidentFormProps) {
             {(field) => (
               <div className="space-y-2">
                 <Label htmlFor={field.name}>
-                  {t(($) => $.auth.email)} <span className="text-destructive">*</span>
+                  {t(($) => $.incidents.reportForm.email)}{' '}
+                  <span aria-hidden="true" className="text-destructive">
+                    *
+                  </span>
                 </Label>
                 <Input
                   id={field.name}
                   name={field.name}
+                  required
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(event) => field.handleChange(event.target.value)}
                   placeholder={t(($) => $.auth.emailPlaceholder)}
                   type="email"
+                  autoComplete="email"
+                  {...identifierInputProps}
                   readOnly={reporterEmail !== null}
-                  aria-invalid={field.state.meta.errors.length > 0}
-                  aria-describedby={`${field.name}-errors`}
+                  {...describedBy(field.name, 'email-hint', field.state.meta.errors)}
                 />
+                <p id="email-hint" className="text-sm text-muted-foreground">
+                  {reporterEmail === null
+                    ? t(($) => $.incidents.reportForm.emailGuestHint)
+                    : t(($) => $.incidents.reportForm.emailAccountHint)}
+                </p>
                 <FieldErrors id={`${field.name}-errors`} errors={field.state.meta.errors} />
               </div>
             )}
           </form.Field>
-        </div>
 
-        <div className="min-w-0 space-y-6 lg:border-l lg:border-border/70 lg:pl-8">
           <form.Field name="imageFile">
             {(field) => (
               <IncidentImageField
@@ -248,30 +318,39 @@ export function IncidentForm({ onSubmit, reporterEmail }: IncidentFormProps) {
             )}
           </form.Field>
         </div>
-      </div>
+      </fieldset>
 
-      <div className="flex justify-end border-t border-border/70 pt-5">
-        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
-          {([canSubmit, isSubmitting]) => (
-            <Button
-              type="submit"
-              className="w-full bg-brand-primary hover:bg-brand-primary/90 sm:w-auto"
-              disabled={!canSubmit || isSubmitting}
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  {t(($) => $.incidents.reportForm.submitting)}
-                </>
-              ) : (
-                t(($) => $.incidents.reportForm.submit)
-              )}
-            </Button>
+      <div className="sticky bottom-0 z-10 -mx-5 flex justify-end border-t border-border bg-popover/95 px-5 py-4 backdrop-blur-sm sm:-mx-6 sm:px-6">
+        <Button type="submit" size="xl" className="w-full sm:w-auto" disabled={isSubmitting}>
+          {isSubmitting ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" />
+              {t(($) => $.incidents.reportForm.submitting)}
+            </>
+          ) : (
+            t(($) => $.incidents.reportForm.submit)
           )}
-        </form.Subscribe>
+        </Button>
       </div>
 
-      <SubmissionAlert {...alertState} onContinue={completeSubmission} />
+      <SubmissionAlert
+        isOpen={alertState.isOpen}
+        type={alertState.type}
+        title={alertState.title}
+        message={alertState.message}
+        summary={alertState.summary}
+        followUp={followUp}
+        onContinue={() => finish()}
+      />
     </form>
   );
+}
+
+/** Keeps the always-visible hint linked, and adds the error message only while it is shown. */
+function describedBy(name: string, hintId: string, errors: readonly unknown[]) {
+  const errorProps = fieldErrorProps(name, errors);
+  return {
+    'aria-invalid': errorProps['aria-invalid'],
+    'aria-describedby': [hintId, errorProps['aria-describedby']].filter(Boolean).join(' '),
+  };
 }

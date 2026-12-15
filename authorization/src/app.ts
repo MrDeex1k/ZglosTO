@@ -60,6 +60,25 @@ function normalizeBetterAuthRequest(request: Request, clientAddress: string): Re
   return new Request(request, { headers, body: '{}' });
 }
 
+/**
+ * Hono 5 restores `req.routeIndex` once `next()` settles, so a wrapping middleware
+ * no longer sees which handler answered. Record the deepest index reached instead.
+ */
+function trackRespondingRouteIndex(request: { routeIndex: number }): () => number {
+  let current = request.routeIndex;
+  let deepest = current;
+  Object.defineProperty(request, 'routeIndex', {
+    configurable: true,
+    enumerable: true,
+    get: () => current,
+    set: (value: number) => {
+      current = value;
+      deepest = Math.max(deepest, value);
+    },
+  });
+  return () => deepest;
+}
+
 export function createAuthorizationApp(
   options: CreateAuthorizationAppOptions,
 ): Hono<AuthorizationHonoEnvironment> {
@@ -79,9 +98,10 @@ export function createAuthorizationApp(
     const startedAt = performance.now();
     context.set('correlationId', correlationId);
     context.header('x-correlation-id', correlationId);
+    const respondingRouteIndex = trackRespondingRouteIndex(context.req);
     await runWithAuthorizationLogContext(correlationId, next);
     const durationSeconds = (performance.now() - startedAt) / 1_000;
-    const matchedPath = routePath(context);
+    const matchedPath = routePath(context, respondingRouteIndex());
     const attributes = {
       'http.request.method': knownHttpMethods.has(context.req.method)
         ? context.req.method
