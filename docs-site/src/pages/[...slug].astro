@@ -1,5 +1,5 @@
 ---
-import DocsLayout from "../layouts/DocsLayout.astro";
+import DocsLayout from '../layouts/DocsLayout.astro';
 import { navigation } from '../lib/navigation';
 import { pages, repository } from '../../content-map.mjs';
 import {
@@ -11,9 +11,9 @@ import {
   getEditUrl,
   getLastUpdated,
   getTOC,
-} from "@cloudflare/nimbus-docs";
-import { components } from "../components";
-import type { PrevNext } from "@cloudflare/nimbus-docs/types";
+} from '@cloudflare/nimbus-docs';
+import { components } from '../components';
+import type { PrevNext } from '@cloudflare/nimbus-docs/types';
 
 export const prerender = true;
 export const getStaticPaths = getDocsStaticPaths;
@@ -23,7 +23,7 @@ const { entry, Content, headings } = await getDocsPageProps(Astro);
 const currentSlug = '/' + (Astro.params.slug ?? '').replace(/\/$/, '');
 const basePath = import.meta.env.BASE_URL;
 const withBase = (path: string) =>
-  path.startsWith("/") && !path.startsWith(basePath) ? `${basePath}${path.slice(1)}` : path;
+  path.startsWith('/') && !path.startsWith(basePath) ? `${basePath}${path.slice(1)}` : path;
 const withBaseForPrevNext = (value: PrevNext): PrevNext => ({
   prev: value.prev ? { ...value.prev, href: withBase(value.prev.href) } : value.prev,
   next: value.next ? { ...value.next, href: withBase(value.next.href) } : value.next,
@@ -46,7 +46,7 @@ const breadcrumbs = [{ label: 'Dokumentacja', href: '/docs/' }, { label: entry.d
 const source = pages.find((page) => page.slug === entry.id)?.source;
 const editUrl = source ? repository + source : await getEditUrl(entry);
 // Frontmatter wins; git is the fallback.
-const lastUpdated = entry.data.lastUpdated ?? await getLastUpdated(entry);
+const lastUpdated = entry.data.lastUpdated ?? (await getLastUpdated(entry));
 // `tocOn` already implies `tableOfContents !== false`, but TS can't carry
 // that boolean narrowing to the value here — re-check it so `getTOC` only
 // ever sees its options object (or undefined), never `false`.
