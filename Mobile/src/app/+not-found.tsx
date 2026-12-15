@@ -1,8 +1,8 @@
 import { ScrollView } from '@/components/ui/native';
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/components/ui/button';
+import { BackButton } from '@/components/ui/back-button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 
@@ -18,9 +18,10 @@ export default function NotFoundRoute() {
         <Text accessibilityRole="header" variant="heading">
           {t(($) => $.mobile.routes.notFoundTitle)}
         </Text>
-        <Link asChild href="/">
-          <Button>{t(($) => $.mobile.routes.backHome)}</Button>
-        </Link>
+        <BackButton
+          label={t(($) => $.mobile.routes.backHome)}
+          onPress={() => router.replace('/')}
+        />
       </Card>
     </ScrollView>
   );

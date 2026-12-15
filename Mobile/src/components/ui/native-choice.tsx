@@ -1,8 +1,21 @@
-import { Host, Picker } from '@expo/ui';
+import { Button, Host, HStack, Image, Menu, Spacer, Text } from '@expo/ui/swift-ui';
+import {
+  accessibilityLabel,
+  accessibilityValue,
+  disabled as disabledModifier,
+  font,
+  foregroundStyle,
+  frame,
+  lineLimit,
+  padding,
+} from '@expo/ui/swift-ui/modifiers';
 
-import { useMobileTheme } from '@/theme/theme-provider';
+import { View } from '@/components/ui/native';
+import { mobileTokens } from '@/theme/tokens';
 
-interface NativeChoiceProps<T extends string> {
+const { colors } = mobileTokens;
+
+export interface NativeChoiceProps<T extends string> {
   disabled?: boolean;
   label: string;
   onSelect: (value: T) => void;
@@ -10,7 +23,11 @@ interface NativeChoiceProps<T extends string> {
   selected: T;
 }
 
-/** System menus grow with Dynamic Type instead of compressing labels into segments. */
+/**
+ * Bordered form field that opens a system menu. Menu rows grow with Dynamic Type instead of
+ * compressing labels into segments. The field chrome is drawn in React Native so it matches
+ * the text inputs around it.
+ */
 export function NativeChoice<T extends string>({
   disabled = false,
   label,
@@ -18,26 +35,51 @@ export function NativeChoice<T extends string>({
   options,
   selected,
 }: NativeChoiceProps<T>) {
-  const theme = useMobileTheme();
+  const selectedLabel = options.find((option) => option.value === selected)?.label ?? '';
+
   return (
-    <Host
-      accessibilityLabel={label}
-      colorScheme="light"
-      matchContents={{ vertical: true }}
-      seedColor={theme.primary}
-      style={{ minHeight: 48, width: '100%' }}
+    <View
+      className={`w-full overflow-hidden rounded-xl border border-border bg-surface${disabled ? ' opacity-50' : ''}`}
+      testID="native-choice"
     >
-      <Picker<T>
-        appearance="menu"
-        enabled={!disabled}
-        onValueChange={onSelect}
-        selectedValue={selected}
-        testID="native-choice"
-      >
-        {options.map((option) => (
-          <Picker.Item key={option.value} label={option.label} value={option.value} />
-        ))}
-      </Picker>
-    </Host>
+      <Host colorScheme="light" matchContents={{ vertical: true }} style={{ width: '100%' }}>
+        <Menu
+          label={
+            <HStack
+              alignment="center"
+              modifiers={[
+                frame({ maxWidth: Infinity, minHeight: 46 }),
+                padding({ horizontal: 16 }),
+              ]}
+              spacing={8}
+            >
+              <Text
+                modifiers={[font({ size: 16 }), foregroundStyle(colors.foreground), lineLimit(1)]}
+              >
+                {selectedLabel}
+              </Text>
+              <Spacer />
+              <Image color={colors.muted} size={14} systemName="chevron.up.chevron.down" />
+            </HStack>
+          }
+          modifiers={[
+            disabledModifier(disabled),
+            accessibilityLabel(label),
+            accessibilityValue(selectedLabel),
+          ]}
+        >
+          {options.map((option) => (
+            <Button
+              key={option.value}
+              label={option.label}
+              onPress={() => {
+                if (option.value !== selected) onSelect(option.value);
+              }}
+              {...(option.value === selected ? { systemImage: 'checkmark' as const } : {})}
+            />
+          ))}
+        </Menu>
+      </Host>
+    </View>
   );
 }
