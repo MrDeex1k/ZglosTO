@@ -45,7 +45,7 @@ k8s/
 - dla overlayu Kubernetes: Traefik, klasa storage `standard` i Metrics Server
 - dla overlayu K3s: niewyłączone pakietowe Traefik, `local-path` i Metrics Server
 - dla obu profili: cert-manager, Stakater Reloader, CNI egzekwujące NetworkPolicy,
-  KEDA `>=2.20.0` oraz KEDA HTTP Add-on `0.15.0` w namespace `keda`
+  KEDA `>=2.20.0` oraz KEDA HTTP Add-on `0.16.0` w namespace `keda`
 - `ClusterIssuer/zglosto-public-issuer` i prawdziwa domena publiczna zamiast
   `zglosto.example.invalid`
 
@@ -172,7 +172,7 @@ automatycznie w klastrze testowym.
 **Przed uruchomieniem autoskalowania:**
 
 1. **Metrics Server** musi być zainstalowany w klastrze
-2. **KEDA 2.20+** i **KEDA HTTP Add-on 0.15.0** muszą działać w namespace `keda`
+2. **KEDA 2.20+** i **KEDA HTTP Add-on 0.16.0** muszą działać w namespace `keda`
 3. **Resource limits** muszą być zdefiniowane we wszystkich kontenerach
 4. **Health checks** (liveness/readiness probes) muszą być skonfigurowane
 

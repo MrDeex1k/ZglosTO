@@ -1,97 +1,86 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource/atkinson-hyperlegible-next/400.css';
+@import '@fontsource/atkinson-hyperlegible-next/500.css';
+@import '@fontsource/atkinson-hyperlegible-next/700.css';
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Palette: asphalt ink on a paving-stone grey background, paper sheets for content.
+ * The city white-label colour (--brand-primary) drives primary actions and the
+ * "reported" status; amber means work in progress, green means fixed and the alarm red
+ * is reserved for 112 and errors.
+ */
 :root {
   --font-size: 16px;
   --brand-primary: #0057b8;
   --brand-secondary: #ffffff;
-  --brand-accent: #f5a623;
-  --background: #ffffff;
-  --foreground: oklch(0.145 0 0);
-  --card: #ffffff;
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: #030213;
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.95 0.0058 264.53);
-  --secondary-foreground: #030213;
-  --muted: #ececf0;
-  --muted-foreground: #717182;
-  --accent: #e9ebef;
-  --accent-foreground: #030213;
-  --destructive: #d4183d;
+  --brand-accent: #e8a200;
+  --background: #e6eaee;
+  --foreground: #14202e;
+  --card: #fbfcfd;
+  --card-foreground: #14202e;
+  --popover: #fbfcfd;
+  --popover-foreground: #14202e;
+  --primary: var(--brand-primary);
+  --primary-foreground: #ffffff;
+  --secondary: #dde2e7;
+  --secondary-foreground: #14202e;
+  --muted: #edf0f3;
+  --muted-foreground: #55606e;
+  --accent: #edf0f3;
+  --accent-foreground: #14202e;
+  --destructive: #c8102e;
   --destructive-foreground: #ffffff;
-  --success: oklch(0.52 0.17 145);
+  --success: #1f7a4d;
   --success-foreground: #ffffff;
-  --warning: oklch(0.67 0.16 70);
-  --warning-foreground: oklch(0.25 0.05 70);
-  --border: #e2e8f0;
-  --input: #cbd5e1;
-  --input-background: #f8fafc;
-  --switch-background: #cbced4;
-  --font-weight-medium: 500;
-  --font-weight-normal: 400;
+  --warning: #e8a200;
+  --warning-foreground: #5c3f00;
+  --border: #c9d1d9;
+  --input: #c9d1d9;
+  --input-background: #ffffff;
+  --switch-background: #c9d1d9;
   --ring: var(--brand-primary);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
+  --rail: #14202e;
+  --rail-foreground: #e6eaee;
+  --marker-shadow: rgb(0 0 0 / 35%);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: #030213;
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sheet-radius: 1.25rem;
+  --display-font: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, sans-serif;
+  --text-font: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif;
+  --ease-quart: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --success: oklch(0.72 0.17 145);
-  --success-foreground: oklch(0.18 0.04 145);
-  --warning: oklch(0.8 0.15 80);
-  --warning-foreground: oklch(0.22 0.05 80);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --input-background: oklch(0.205 0 0);
-  --ring: oklch(0.62 0.19 255);
-  --font-weight-medium: 500;
-  --font-weight-normal: 400;
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+  --background: #0e1621;
+  --foreground: #e6eaee;
+  --card: #15202d;
+  --card-foreground: #e6eaee;
+  --popover: #15202d;
+  --popover-foreground: #e6eaee;
+  --primary: color-mix(in oklab, var(--brand-primary) 70%, white);
+  --primary-foreground: #0e1621;
+  --secondary: #223040;
+  --secondary-foreground: #e6eaee;
+  --muted: #1b2735;
+  --muted-foreground: #a3adb9;
+  --accent: #1b2735;
+  --accent-foreground: #e6eaee;
+  --destructive: #ff5a6e;
+  --destructive-foreground: #0e1621;
+  --success: #4cc28a;
+  --success-foreground: #0e1621;
+  --warning: #f2b632;
+  --warning-foreground: #f8d98f;
+  --border: #2c3a4a;
+  --input: #2c3a4a;
+  --input-background: #101a26;
+  --ring: color-mix(in oklab, var(--brand-primary) 70%, white);
+  --rail: #0a111a;
+  --rail-foreground: #e6eaee;
 }
 
 @theme inline {
@@ -123,23 +112,16 @@
   --color-brand-primary: var(--brand-primary);
   --color-brand-secondary: var(--brand-secondary);
   --color-brand-accent: var(--brand-accent);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sheet: var(--sheet-radius);
+  --color-rail: var(--rail);
+  --color-rail-foreground: var(--rail-foreground);
+  --font-sans: var(--text-font);
+  --font-display: var(--display-font);
+  --ease-out-quart: var(--ease-quart);
 }
 
 @utility container {
@@ -161,70 +143,64 @@
   }
 }
 
-/**
- * Base typography. This is not applied to elements which have an ancestor with a Tailwind text class.
- */
 @layer base {
-  :where(:not(:has([class*=' text-']), :not(:has([class^='text-'])))) {
-    h1 {
-      font-size: var(--text-2xl);
-      font-weight: var(--font-weight-medium);
-      line-height: 1.5;
-    }
+  body {
+    font-family: var(--text-font);
+    -webkit-font-smoothing: antialiased;
+  }
 
-    h2 {
-      font-size: var(--text-xl);
-      font-weight: var(--font-weight-medium);
-      line-height: 1.5;
-    }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--display-font);
+    font-stretch: 112%;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
 
-    h3 {
-      font-size: var(--text-lg);
-      font-weight: var(--font-weight-medium);
-      line-height: 1.5;
-    }
+  h1 {
+    font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.02;
+  }
 
-    h4 {
-      font-size: var(--text-base);
-      font-weight: var(--font-weight-medium);
-      line-height: 1.5;
-    }
+  h2 {
+    font-size: clamp(1.625rem, 1.35rem + 1.1vw, 2.125rem);
+    font-weight: 800;
+    line-height: 1.1;
+  }
 
-    p {
-      font-size: var(--text-base);
-      font-weight: var(--font-weight-normal);
-      line-height: 1.5;
-    }
+  h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
 
-    label {
-      font-size: var(--text-base);
-      font-weight: var(--font-weight-medium);
-      line-height: 1.5;
-    }
+  h4 {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.35;
+  }
 
-    button {
-      font-size: var(--text-base);
-      font-weight: var(--font-weight-medium);
-      line-height: 1.5;
-    }
+  p {
+    text-wrap: pretty;
+  }
 
-    input {
-      font-size: var(--text-base);
-      font-weight: var(--font-weight-normal);
-      line-height: 1.5;
-    }
+  ::selection {
+    background: color-mix(in oklab, var(--brand-primary) 22%, transparent);
   }
 }
 
 html {
   font-size: var(--font-size);
+  scrollbar-color: color-mix(in oklab, var(--foreground) 28%, transparent) transparent;
 }
 
 .incident-location-marker {
-  border: 3px solid white;
+  border: 3px solid var(--primary-foreground);
   border-radius: 9999px;
   background: var(--brand-primary);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 35%);
+  box-shadow: 0 2px 8px var(--marker-shadow);
 }
 
 .incident-location-marker > span {
@@ -233,5 +209,65 @@ html {
   height: 100%;
   border: 4px solid var(--brand-primary);
   border-radius: inherit;
-  background: white;
+  background: var(--primary-foreground);
+}
+
+/* Hairline figures (components/hairline): one stroke weight, colours from the palette only.
+   The single bright stroke is the brand blue, so the figure points the way the app does. */
+[data-hairline] {
+  --hl-plate: var(--background);
+  --hl-hi: var(--brand-primary);
+  --hl-edge: color-mix(in oklab, var(--foreground) 42%, var(--background));
+  --hl-mid: color-mix(in oklab, var(--foreground) 26%, var(--background));
+  --hl-lo: var(--border);
+  position: relative;
+  display: block;
+  aspect-ratio: 5 / 4;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+[data-hairline] > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+[data-hairline] > svg :is(path, ellipse) {
+  fill: var(--hl-plate);
+  stroke: var(--hl-mid);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 260ms cubic-bezier(0.5, 0, 0.1, 1);
+}
+
+[data-hairline] > svg .nf {
+  fill: none;
+}
+
+[data-hairline] > svg .sil {
+  stroke: var(--hl-edge);
+}
+
+[data-hairline] > svg .lo {
+  stroke: var(--hl-lo);
+}
+
+[data-hairline] > svg .hi {
+  stroke: var(--hl-hi);
+  stroke-width: 1.25;
+}
+
+[data-hairline] > svg .dash {
+  stroke-dasharray: 1 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-hairline] > svg :is(path, ellipse) {
+    transition: none;
+  }
 }

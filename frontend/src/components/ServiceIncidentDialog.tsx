@@ -4,11 +4,9 @@ import { Calendar, CheckCircle2, Image as ImageIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { getServiceBadgeStyle, getServiceLabel, getServiceShortLabel } from '../config/services';
 import { serviceIncidentFormSchema, type ServiceIncidentFormValues } from '../forms/schemas';
 import { submitClientForm } from '../forms/submit';
 import { useServiceIncidentMutation } from '../hooks/use-incident-mutations';
-import { getCurrentLocale } from '../i18n';
 import { getIncidentStatusLabel } from '../lib/incident-status';
 import { ApiResponseError, fetchServiceIncident } from '../services/api';
 import { mapServiceIncident } from '../queries/incidents';
@@ -16,12 +14,13 @@ import type { ServiceIncident } from '../types/incident';
 import { formatPolishDate } from '../utils/dateUtils';
 import { FieldErrors } from './forms/field-errors';
 import { IncidentAddressDirectionsLink } from './IncidentAddressDirectionsLink';
+import { ServiceTag } from './ServiceTag';
 import {
   INCIDENT_DIALOG_DIVIDED_SECTION_CLASS_NAME,
   INCIDENT_DIALOG_THREE_SECTION_CLASS_NAME,
   INCIDENT_MANAGEMENT_DIALOG_CONTENT_CLASS_NAME,
 } from './incident-dialog-styles';
-import { Badge } from './ui/badge';
+import { StatusTrack } from './StatusTrack';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -32,11 +31,12 @@ interface ServiceIncidentDialogProps {
 }
 
 function SelectedResolutionImagePreview({ file }: Readonly<{ file: File }>) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2 text-sm text-gray-500">
-        <ImageIcon className="h-4 w-4" />
-        Podgląd zdjęcia po naprawie
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <ImageIcon aria-hidden="true" className="h-4 w-4" />
+        {t(($) => $.incidents.serviceDialog.preview)}
       </div>
       <img
         ref={(element) => {
@@ -45,74 +45,62 @@ function SelectedResolutionImagePreview({ file }: Readonly<{ file: File }>) {
           element.src = previewUrl;
           return () => URL.revokeObjectURL(previewUrl);
         }}
-        alt={`Podgląd zdjęcia po naprawie: ${file.name}`}
-        className="h-72 w-full rounded-lg border bg-gray-50 object-contain"
+        alt={t(($) => $.incidents.serviceDialog.previewAlt, { name: file.name })}
+        className="h-72 w-full rounded-lg border bg-background object-contain"
       />
     </div>
   );
 }
 
 function ServiceIncidentInformation({ incident }: Readonly<{ incident: ServiceIncident }>) {
+  const { t } = useTranslation();
   return (
     <section className="min-w-0 space-y-6 xl:pr-6" aria-labelledby="service-incident-info">
-      <h3 id="service-incident-info" className="font-semibold text-gray-900">
-        Informacje
+      <h3 id="service-incident-info" className="font-semibold text-foreground">
+        {t(($) => $.incidents.serviceDialog.information)}
       </h3>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Badge style={getServiceBadgeStyle(incident.service)}>
-          {getServiceShortLabel(incident.service, getCurrentLocale())}
-        </Badge>
-        <Badge
-          variant="outline"
-          className={
-            incident.adminStatus === 'resolved'
-              ? 'border-success bg-success/10 text-success'
-              : incident.adminStatus === 'in_progress'
-                ? 'border-orange-500 bg-orange-100 text-orange-700'
-                : 'border-gray-500 bg-gray-100 text-gray-700'
-          }
-        >
-          {getIncidentStatusLabel(incident.adminStatus)}
-        </Badge>
+        <ServiceTag service={incident.service} withFullName />
       </div>
 
-      <div>
-        <div className="mb-1 text-gray-500">Służba odpowiedzialna</div>
-        <div className="text-gray-900">{getServiceLabel(incident.service, getCurrentLocale())}</div>
-      </div>
+      <StatusTrack status={incident.adminStatus} />
 
       <div className="flex items-start gap-2">
-        <Calendar className="mt-0.5 h-4 w-4 text-gray-500" />
+        <Calendar aria-hidden="true" className="mt-0.5 h-4 w-4 text-muted-foreground" />
         <div>
-          <div className="text-gray-500">Data zgłoszenia</div>
-          <div className="text-gray-900">{formatPolishDate(incident.createdAt)}</div>
+          <div className="text-muted-foreground">{t(($) => $.incidents.details.reportedAt)}</div>
+          <div className="text-foreground">{formatPolishDate(incident.createdAt)}</div>
         </div>
       </div>
 
       {incident.resolvedAt !== null && (
         <div className="flex items-start gap-2">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 text-success" />
+          <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 text-success" />
           <div>
-            <div className="text-gray-500">Data rozwiązania</div>
-            <div className="text-gray-900">{formatPolishDate(incident.resolvedAt)}</div>
+            <div className="text-muted-foreground">{t(($) => $.incidents.details.resolvedAt)}</div>
+            <div className="text-foreground">{formatPolishDate(incident.resolvedAt)}</div>
           </div>
         </div>
       )}
 
       <div>
-        <div className="mb-1 text-gray-500">Opis zgłoszenia</div>
-        <p className="text-gray-900">{incident.description}</p>
+        <div className="mb-1 text-muted-foreground">
+          {t(($) => $.incidents.details.descriptionLabel)}
+        </div>
+        <p className="text-foreground">{incident.description}</p>
       </div>
 
       <div>
-        <div className="mb-1 text-gray-500">Adres</div>
+        <div className="mb-1 text-muted-foreground">{t(($) => $.incidents.details.address)}</div>
         <IncidentAddressDirectionsLink address={incident.address} />
       </div>
 
       <div>
-        <div className="mb-1 text-gray-500">Email zgłaszającego</div>
-        <div className="break-all text-gray-900">{incident.email}</div>
+        <div className="mb-1 text-muted-foreground">
+          {t(($) => $.incidents.serviceDialog.reporterEmail)}
+        </div>
+        <div className="break-all text-foreground">{incident.email}</div>
       </div>
     </section>
   );
@@ -122,44 +110,45 @@ function ServiceIncidentImages({
   incident,
   file,
 }: Readonly<{ incident: ServiceIncident; file: File | null }>) {
+  const { t } = useTranslation();
   return (
     <section
       className={INCIDENT_DIALOG_DIVIDED_SECTION_CLASS_NAME + ' xl:pr-6'}
       aria-labelledby="service-incident-images"
     >
-      <h3 id="service-incident-images" className="font-semibold text-gray-900">
-        Zdjęcia
+      <h3 id="service-incident-images" className="font-semibold text-foreground">
+        {t(($) => $.incidents.details.photos)}
       </h3>
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {incident.imageUrl !== null && (
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-gray-500">
-              <ImageIcon className="h-4 w-4" />
-              Zdjęcie zgłoszenia
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <ImageIcon aria-hidden="true" className="h-4 w-4" />
+              {t(($) => $.incidents.details.reportPhoto)}
             </div>
             <img
               src={incident.imageUrl}
-              alt="Zdjęcie incydentu"
-              className="h-72 w-full rounded-lg border bg-gray-50 object-contain"
+              alt={t(($) => $.incidents.details.reportPhoto)}
+              className="h-72 w-full rounded-lg border bg-background object-contain"
             />
           </div>
         )}
         {incident.resolvedImageUrl !== null && (
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-gray-500">
-              <CheckCircle2 className="h-4 w-4 text-success" />
-              Zdjęcie po naprawie
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-success" />
+              {t(($) => $.incidents.details.resolvedPhoto)}
             </div>
             <img
               src={incident.resolvedImageUrl}
-              alt="Zdjęcie po rozwiązaniu"
-              className="h-72 w-full rounded-lg border bg-gray-50 object-contain"
+              alt={t(($) => $.incidents.details.resolvedPhotoAlt)}
+              className="h-72 w-full rounded-lg border bg-background object-contain"
             />
           </div>
         )}
         {file !== null && <SelectedResolutionImagePreview file={file} />}
         {file === null && incident.imageUrl === null && incident.resolvedImageUrl === null && (
-          <p className="text-muted-foreground">Brak zdjęć dla tego zgłoszenia.</p>
+          <p className="text-muted-foreground">{t(($) => $.incidents.details.noPhotos)}</p>
         )}
       </div>
     </section>
@@ -298,10 +287,8 @@ export function ServiceIncidentDialog({
     >
       <DialogContent className={INCIDENT_MANAGEMENT_DIALOG_CONTENT_CLASS_NAME}>
         <DialogHeader className="pr-10">
-          <DialogTitle>Szczegóły zgłoszenia - Panel Służby</DialogTitle>
-          <DialogDescription>
-            Przeglądaj szczegóły i zarządzaj statusem zgłoszenia
-          </DialogDescription>
+          <DialogTitle>{t(($) => $.incidents.details.title)}</DialogTitle>
+          <DialogDescription>{t(($) => $.incidents.serviceDialog.description)}</DialogDescription>
         </DialogHeader>
 
         <div className={INCIDENT_DIALOG_THREE_SECTION_CLASS_NAME}>
@@ -317,49 +304,56 @@ export function ServiceIncidentDialog({
             onSubmit={(event) => submitClientForm(event, form.handleSubmit)}
             aria-labelledby="service-incident-management"
           >
-            <h3 id="service-incident-management" className="font-semibold text-gray-900">
-              Zarządzanie
+            <h3 id="service-incident-management" className="font-semibold text-foreground">
+              {t(($) => $.incidents.serviceDialog.management)}
             </h3>
 
             <form.Field name="checked">
               {(field) => (
-                <div>
-                  <div className="mb-2 text-gray-700">Czy sprawdzone?</div>
+                <fieldset className="m-0 min-w-0 border-0 p-0">
+                  <legend className="mb-2 text-muted-foreground">
+                    {t(($) => $.incidents.serviceDialog.checked)}
+                  </legend>
                   <div className="flex gap-2">
                     <Button
                       type="button"
+                      aria-pressed={field.state.value}
                       variant={field.state.value ? 'default' : 'outline'}
                       className={field.state.value ? 'bg-success hover:bg-success/90' : ''}
                       onClick={() => field.handleChange(true)}
                       disabled={isFixed}
                     >
-                      TAK
+                      {t(($) => $.incidents.serviceDialog.yes)}
                     </Button>
                     <Button
                       type="button"
+                      aria-pressed={!field.state.value}
                       variant={!field.state.value ? 'default' : 'outline'}
-                      className={!field.state.value ? 'bg-gray-600 hover:bg-gray-700' : ''}
+                      className={!field.state.value ? 'bg-foreground hover:bg-foreground/85' : ''}
                       onClick={() => field.handleChange(false)}
                       disabled={isFixed}
                     >
-                      NIE
+                      {t(($) => $.incidents.serviceDialog.no)}
                     </Button>
                   </div>
-                </div>
+                </fieldset>
               )}
             </form.Field>
 
             <form.Field name="adminStatus">
               {(field) => (
                 <div>
-                  <label htmlFor="service-incident-status" className="mb-2 block text-gray-700">
-                    Status
+                  <label
+                    htmlFor="service-incident-status"
+                    className="mb-2 block text-muted-foreground"
+                  >
+                    {t(($) => $.incidents.serviceDialog.status)}
                   </label>
                   {isFixed && (
                     <div className="mb-2 flex items-center gap-2 rounded-lg border border-success/30 bg-success/10 p-3">
-                      <CheckCircle2 className="h-5 w-5 text-success" />
+                      <CheckCircle2 aria-hidden="true" className="h-5 w-5 text-success" />
                       <span className="text-success">
-                        Zgłoszenie zostało naprawione i nie można zmienić jego statusu
+                        {t(($) => $.incidents.serviceDialog.resolvedLocked)}
                       </span>
                     </div>
                   )}
@@ -375,7 +369,9 @@ export function ServiceIncidentDialog({
                       id="service-incident-status"
                       className={`w-full ${isFixed ? 'cursor-not-allowed opacity-50' : ''}`}
                     >
-                      <SelectValue placeholder="Wybierz status" />
+                      <SelectValue
+                        placeholder={t(($) => $.incidents.serviceDialog.statusPlaceholder)}
+                      />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="reported">{getIncidentStatusLabel('reported')}</SelectItem>
@@ -392,7 +388,9 @@ export function ServiceIncidentDialog({
             <form.Field name="resolvedImageFile">
               {(field) => (
                 <div>
-                  <div className="mb-2 text-gray-700">Zdjęcie po naprawie</div>
+                  <div className="mb-2 text-muted-foreground">
+                    {t(($) => $.incidents.details.resolvedPhoto)}
+                  </div>
                   <div className="flex items-center gap-2">
                     <input
                       type="file"
@@ -414,15 +412,17 @@ export function ServiceIncidentDialog({
                     />
                     <label
                       htmlFor="resolved-image-upload"
-                      className="cursor-pointer rounded-lg bg-gray-100 px-3 py-2 text-gray-800 hover:bg-gray-200 peer-focus-visible:ring-2 peer-focus-visible:ring-ring"
+                      className="cursor-pointer rounded-lg bg-muted px-3 py-2 text-foreground hover:bg-secondary peer-focus-visible:ring-2 peer-focus-visible:ring-ring"
                     >
-                      Wybierz zdjęcie
+                      {t(($) => $.incidents.serviceDialog.choosePhoto)}
                     </label>
                   </div>
                   {field.state.value !== null && (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <span id="resolved-image-selection" className="text-sm text-muted-foreground">
-                        Wybrano: {field.state.value.name}
+                        {t(($) => $.incidents.serviceDialog.selectedPhoto, {
+                          name: field.state.value.name,
+                        })}
                       </span>
                       <Button
                         type="button"
@@ -456,7 +456,7 @@ export function ServiceIncidentDialog({
                   className="w-full bg-brand-primary hover:bg-brand-primary/90"
                   disabled={!canSubmit || isSubmitting || submitError !== null}
                 >
-                  Zapisz zmiany
+                  {t(($) => $.incidents.serviceDialog.save)}
                 </Button>
               )}
             </form.Subscribe>

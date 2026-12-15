@@ -60,14 +60,14 @@ for (const [workspace, react, typescript] of [
   const local = createRequire(resolve(workspace, 'package.json'));
   assert.equal(local('react/package.json').version, react);
   assert.equal(local('typescript/package.json').version, typescript);
-  assert.equal(local('@babel/core/package.json').version, '7.29.13');
+  assert.equal(local('@babel/core/package.json').version, '7.29.19');
 }
 const docsRequire = createRequire(resolve('docs-site/package.json'));
 assert.equal(docsRequire('typescript-astro/package.json').version, '6.0.3');
 assert.equal(typeof docsRequire('typescript-astro').createProgram, 'function');
 const rules = new Map([
-  ['query-string', ['decode-uri-component', '0.5.0']],
-  ['xmlbuilder2', ['js-yaml', '4.3.2']],
+  ['query-string', ['decode-uri-component', '0.5.1']],
+  ['xmlbuilder2', ['js-yaml', '4.3.3']],
 ]);
 const seen = new Set<string>();
 const checked = new Set<string>();

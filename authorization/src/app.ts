@@ -9,7 +9,7 @@ import {
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import { bodyLimit } from 'hono/body-limit';
-import { matchedRoutes } from 'hono/route';
+import { routePath } from 'hono/route';
 import type { LocalRateLimiter } from '@zglosto/rate-limiting';
 import type { WhiteLabelConfigReadiness } from '@zglosto/white-label-config';
 
@@ -60,6 +60,25 @@ function normalizeBetterAuthRequest(request: Request, clientAddress: string): Re
   return new Request(request, { headers, body: '{}' });
 }
 
+/**
+ * Hono 5 restores `req.routeIndex` once `next()` settles, so a wrapping middleware
+ * no longer sees which handler answered. Record the deepest index reached instead.
+ */
+function trackRespondingRouteIndex(request: { routeIndex: number }): () => number {
+  let current = request.routeIndex;
+  let deepest = current;
+  Object.defineProperty(request, 'routeIndex', {
+    configurable: true,
+    enumerable: true,
+    get: () => current,
+    set: (value: number) => {
+      current = value;
+      deepest = Math.max(deepest, value);
+    },
+  });
+  return () => deepest;
+}
+
 export function createAuthorizationApp(
   options: CreateAuthorizationAppOptions,
 ): Hono<AuthorizationHonoEnvironment> {
@@ -79,16 +98,17 @@ export function createAuthorizationApp(
     const startedAt = performance.now();
     context.set('correlationId', correlationId);
     context.header('x-correlation-id', correlationId);
+    const respondingRouteIndex = trackRespondingRouteIndex(context.req);
     await runWithAuthorizationLogContext(correlationId, next);
     const durationSeconds = (performance.now() - startedAt) / 1_000;
-    const matchedPath = matchedRoutes(context).find((route) => route.method !== 'ALL')?.path;
+    const matchedPath = routePath(context, respondingRouteIndex());
     const attributes = {
       'http.request.method': knownHttpMethods.has(context.req.method)
         ? context.req.method
         : '_OTHER',
       'http.response.status_code': context.res.status,
       'http.route':
-        context.res.status === 404 || !matchedPath || matchedPath === '*' || matchedPath === '/*'
+        context.res.status === 404 || !matchedPath || matchedPath === '*'
           ? 'unmatched'
           : matchedPath,
     };

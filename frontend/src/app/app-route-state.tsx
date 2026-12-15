@@ -53,7 +53,6 @@ interface AppRouteState {
   isDetailsDialogOpen: boolean;
   setIsDetailsDialogOpen: Dispatch<SetStateAction<boolean>>;
   openIncident: (incident: Incident) => void;
-  submitIncident: () => Promise<void>;
   navigateToLogin: () => void;
   navigateToRegister: () => void;
   navigateToDashboard: (role: UserRole) => void;
@@ -187,9 +186,6 @@ function ScopedAppRouteStateProvider({
     setSelectedIncident(incident);
     setIsDetailsDialogOpen(true);
   };
-  const submitIncident = async () => {
-    setIsReportDialogOpen(false);
-  };
   const showAllVisibleIncidents = () => setVisibleIncidents(15);
   const value: AppRouteState = {
     navigation,
@@ -217,7 +213,6 @@ function ScopedAppRouteStateProvider({
     isDetailsDialogOpen,
     setIsDetailsDialogOpen,
     openIncident,
-    submitIncident,
     navigateToLogin,
     navigateToRegister,
     navigateToDashboard,
@@ -226,10 +221,10 @@ function ScopedAppRouteStateProvider({
 
   if (isSessionLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin text-brand-primary mx-auto mb-4" />
-          <p className="text-gray-600">Ładowanie...</p>
+          <Loader2 className="h-8 w-8 animate-spin text-brand-primary mx-auto mb-4 motion-reduce:animate-none" />
+          <p className="text-muted-foreground">Ładowanie…</p>
         </div>
       </div>
     );

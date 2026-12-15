@@ -10,12 +10,16 @@ const nimbusConfig = defineNimbusConfig({
   locale: 'pl',
   github: null,
   socialImageAlt: 'Podgląd dokumentacji ZgłosTO',
+  // Docs live under /docs on the app's domain; the frontend owns /.well-known.
+  agents: { discovery: false },
 });
 
 export default defineConfig({
   output: 'static',
   base: '/docs/',
   vite: {
+    // Nimbus reads the compiler AST during prerendering. TS7 lacks the legacy API.
+    resolve: { alias: [{ find: /^typescript$/, replacement: 'typescript-astro' }] },
     plugins: [tailwindcss()],
   },
   prefetch: {

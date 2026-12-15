@@ -19,18 +19,18 @@
   },
   "dependencies": {
     "@better-auth/expo": "1.7.30",
-    "@hono/node-server": "2.1.11",
+    "@hono/node-server": "2.1.12",
     "@zglosto/contracts": "workspace:*",
     "@zglosto/observability": "workspace:*",
     "@zglosto/rate-limiting": "workspace:*",
     "@zglosto/transient-store": "workspace:*",
     "@zglosto/white-label-config": "workspace:*",
     "better-auth": "1.7.30",
-    "hono": "5.0.0",
+    "hono": "5.0.3",
     "pg": "8.23.1"
   },
   "devDependencies": {
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "typescript": "7.0.2",
     "vitest": "5.1.2"

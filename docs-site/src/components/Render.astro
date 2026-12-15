@@ -9,8 +9,8 @@
  * partial frontmatter (`params: [runtime, version?]`); required params
  * fail at build time, optional use a `?` suffix.
  */
-import { getCollection, getEntry, render } from "astro:content";
-import { components } from "../components";
+import { getCollection, getEntry, render } from 'astro:content';
+import { components } from '../components';
 
 interface Props {
   /** Partial ID — path relative to src/content/partials/ without extension. */
@@ -21,30 +21,30 @@ interface Props {
 
 const { file, params } = Astro.props;
 const page = Astro.url.pathname;
-const partial = await getEntry("partials", file);
+const partial = await getEntry('partials', file);
 
 if (!partial) {
-  const allPartials = await getCollection("partials");
+  const allPartials = await getCollection('partials');
   const partialIds = allPartials.map((p) => p.id);
   const hint = closest(file, partialIds);
-  const shortList = partialIds.sort().slice(0, 10).join(", ");
+  const shortList = partialIds.sort().slice(0, 10).join(', ');
   const tail =
     partialIds.length > 10
       ? ` (and ${partialIds.length - 10} more)`
       : partialIds.length === 0
-        ? "none"
-        : "";
+        ? 'none'
+        : '';
   throw new Error(
     `[Render] Partial "${file}" not found, included on "${page}".` +
-      (hint ? ` Did you mean "${hint}"?` : "") +
+      (hint ? ` Did you mean "${hint}"?` : '') +
       ` Available: ${shortList}${tail}`,
   );
 }
 
 const declaredParams = partial.data.params;
 if (declaredParams) {
-  const required = declaredParams.filter((param: string) => !param.endsWith("?"));
-  const optional = declaredParams.filter((param: string) => param.endsWith("?"));
+  const required = declaredParams.filter((param: string) => !param.endsWith('?'));
+  const optional = declaredParams.filter((param: string) => param.endsWith('?'));
   const allNames = [...required, ...optional.map((param: string) => param.slice(0, -1))];
   const received = Object.keys(params ?? {});
 
@@ -63,7 +63,7 @@ if (declaredParams) {
         const h = closest(u, allNames);
         return h ? `"${u}" (did you mean "${h}"?)` : `"${u}"`;
       })
-      .join(", ");
+      .join(', ');
     throw new Error(
       `[Render] Unexpected params ${unexpectedHints} for "${file}" on "${page}". ` +
         `Declared: ${JSON.stringify(declaredParams)}`,

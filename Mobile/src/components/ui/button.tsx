@@ -11,12 +11,13 @@ export interface ButtonProps extends Omit<PressableProps, 'children'> {
   children: ReactNode;
   className?: string;
   variant?: 'primary' | 'secondary' | 'subtle';
+  size?: 'default' | 'large';
 }
 
 const containerClasses: Record<NonNullable<ButtonProps['variant']>, string> = {
-  primary: 'bg-ink active:opacity-80',
-  secondary: 'border border-border bg-white active:bg-gray-100',
-  subtle: 'bg-transparent active:bg-gray-100',
+  primary: 'bg-primary active:opacity-85',
+  secondary: 'border border-border bg-surface active:bg-canvas',
+  subtle: 'bg-transparent active:bg-surface',
 };
 
 const labelClasses: Record<NonNullable<ButtonProps['variant']>, string> = {
@@ -32,6 +33,7 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
     children,
     className,
     disabled,
+    size = 'default',
     variant = 'primary',
     ...props
   },
@@ -43,7 +45,8 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
       accessibilityRole={accessibilityRole}
       accessibilityState={{ ...accessibilityState, disabled: disabled === true }}
       className={cn(
-        'min-h-14 items-center justify-center rounded-xl px-5 py-3',
+        'items-center justify-center rounded-xl px-5',
+        size === 'large' ? 'min-h-16 py-4' : 'min-h-14 py-3',
         containerClasses[variant],
         disabled && 'opacity-50',
         className,
@@ -51,7 +54,15 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
       disabled={disabled}
       {...props}
     >
-      <Text className={cn('text-center font-semibold', labelClasses[variant])}>{children}</Text>
+      <Text
+        className={cn(
+          'text-center font-bold',
+          size === 'large' && 'text-lg',
+          labelClasses[variant],
+        )}
+      >
+        {children}
+      </Text>
     </Pressable>
   );
 });

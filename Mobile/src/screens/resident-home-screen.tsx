@@ -164,7 +164,7 @@ function ReadyResidentHomeScreen({
         <Text className="font-semibold">{session.email}</Text>
       </Card>
       {session.emailVerified === false ? (
-        <Card accessibilityRole="alert" className="gap-3 border-amber-300 bg-amber-50">
+        <Card accessibilityRole="alert" className="gap-3 border-warning bg-warning-surface">
           <Text className="font-semibold">{t(($) => $.mobile.emailVerificationNotice.title)}</Text>
           <Text className="text-muted">
             {t(($) => $.mobile.emailVerificationNotice.description)}

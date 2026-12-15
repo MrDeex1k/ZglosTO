@@ -63,7 +63,7 @@ zostać wstrzymane.
 
 ## Środowisko developerskie
 
-Repozytorium wymaga Bun `1.4.2`; toolchain Expo dodatkowo wymaga Node.js `>=26.8.1`. Zależności JavaScript są
+Repozytorium wymaga Bun `1.4.5`; toolchain Expo dodatkowo wymaga Node.js `>=26.8.1`. Zależności JavaScript są
 instalowane przez Socket Firewall i podlegają 24-godzinnej kwarantannie publikacji.
 
 ```bash

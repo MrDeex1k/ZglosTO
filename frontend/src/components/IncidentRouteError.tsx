@@ -15,7 +15,7 @@ export function IncidentRouteError(_props: ErrorComponentProps) {
         <div role="alert" className="max-w-md space-y-4 text-center">
           <AlertTriangle aria-hidden="true" className="mx-auto size-10 text-warning" />
           <h1 className="text-xl font-semibold">Nie udało się załadować zgłoszeń</h1>
-          <p className="text-sm text-gray-600">Sprawdź połączenie i spróbuj ponownie.</p>
+          <p className="text-sm text-muted-foreground">Sprawdź połączenie i spróbuj ponownie.</p>
           <Button
             type="button"
             onClick={() => {

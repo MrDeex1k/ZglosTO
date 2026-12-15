@@ -22,7 +22,7 @@ import { useNetworkAvailability } from '@/queries/network-state';
 import { publicIncidentsQueryOptions } from '@/queries/public-incidents';
 
 function IncidentSeparator() {
-  return <View className="h-4" />;
+  return <View className="h-3" />;
 }
 
 interface PublicIncidentListItem {
@@ -79,6 +79,17 @@ function ReadyPublicIncidentsScreen({
         </Text>
       </View>
 
+      <View className="gap-3">
+        <Button onPress={() => router.push('/report/new')} size="large">
+          {t(($) => $.mobile.reportIncident.openForm)}
+        </Button>
+        <Button onPress={() => router.push(privateRoute ?? '/login')} variant="secondary">
+          {privateRoute === null
+            ? t(($) => $.mobile.auth.signIn)
+            : t(($) => $.mobile.auth.openDashboard)}
+        </Button>
+      </View>
+
       <NavigationSurface>
         <NativeChoice
           label={t(($) => $.mobile.languageSettings.title)}
@@ -89,17 +100,9 @@ function ReadyPublicIncidentsScreen({
           ]}
           selected={locale}
         />
-        <Button onPress={() => router.push(privateRoute ?? '/login')} variant="secondary">
-          {privateRoute === null
-            ? t(($) => $.mobile.auth.signIn)
-            : t(($) => $.mobile.auth.openDashboard)}
-        </Button>
-        <Button onPress={() => router.push('/report/new')}>
-          {t(($) => $.mobile.reportIncident.openForm)}
-        </Button>
       </NavigationSurface>
 
-      <Text accessibilityRole="header" variant="heading">
+      <Text accessibilityRole="header" className="pt-2" variant="heading">
         {t(($) => $.mobile.publicFeed.title)}
       </Text>
       {isOffline ? (

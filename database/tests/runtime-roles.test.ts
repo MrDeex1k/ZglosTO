@@ -215,7 +215,7 @@ beforeAll(async () => {
     ]),
     '--entrypoint',
     '/bin/sh',
-    'edoburu/pgbouncer:v1.26.1-p0',
+    'edoburu/pgbouncer:v1.26.1-p1',
     '/load-secrets',
     '/bin/sh',
     '/start-pool',

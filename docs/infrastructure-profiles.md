@@ -92,7 +92,7 @@ Zainstaluj Traefik w osobnym namespace i przygotuj jego publiczny adres:
 
 ```bash
 helm upgrade --install traefik oci://ghcr.io/traefik/helm/traefik \
-  --namespace traefik --create-namespace --version 41.4.0 \
+  --namespace traefik --create-namespace --version 43.3.0 \
   --values k8s/traefik-values.yaml --wait --timeout 5m
 ```
 

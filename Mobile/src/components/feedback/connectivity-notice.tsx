@@ -22,7 +22,7 @@ export function ConnectivityNotice({
     <Card
       accessibilityRole={isOffline ? 'alert' : undefined}
       accessibilityLiveRegion="polite"
-      className="gap-2 border-amber-300 bg-amber-50"
+      className="gap-2 border-warning bg-warning-surface"
     >
       <Text className="font-bold">
         {isOffline
