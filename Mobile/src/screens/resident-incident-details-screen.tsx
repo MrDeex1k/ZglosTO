@@ -185,7 +185,10 @@ function ReadyResidentIncidentDetails({
           </Card>
         )}
 
-        <BackButton label={t(($) => $.mobile.residentDetails.back)} />
+        <BackButton
+          label={t(($) => $.mobile.residentDetails.back)}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/resident'))}
+        />
       </ScrollView>
     </>
   );
