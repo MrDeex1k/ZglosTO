@@ -76,7 +76,7 @@ Sprawdza to przekierowania, trasy stron, Markdown, plik wyszukiwarki oraz prawdz
 Nie używaj tego wariantu jako testu serwera Astro preview, którego routing różni się od Nginx.
 
 Build, kontrolę typów i testy dokumentacji uruchamia Bun 1.4.5. Domyślnym kompilatorem
-dokumentacji jest TypeScript 7.0.2 (`typecheck:ts`). Wyjątkiem jest `typecheck:astro`:
+dokumentacji jest TypeScript 7.0.2 (`typecheck:ts`). Podczas prerenderowania Nimbus korzysta z API TS6 przez alias Vite. Również `typecheck:astro` wymaga TS6:
 osobny proces używa API `AstroCheck` z `@astrojs/language-server` i aliasu
 `typescript-astro` przypiętego do TS6.0.3. Volar także importuje kompilator bezpośrednio,
 więc lokalny loader Bun podaje mu tę samą kopię TS6 wyłącznie w procesie checkera.

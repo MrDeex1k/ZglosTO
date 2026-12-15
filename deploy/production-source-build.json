@@ -115,42 +115,42 @@
   "externalComponents": [
     {
       "id": "rustfs",
-      "image": "rustfs/rustfs:1.0.6",
+      "image": "rustfs/rustfs:1.0.7",
       "module": "objectStorage",
       "mode": "local",
       "includedByDefault": true
     },
     {
       "id": "redis",
-      "image": "redis:8.12.0-alpine3.23",
+      "image": "redis:8.12.2-alpine3.23",
       "module": "redis",
       "mode": "local",
       "includedByDefault": false
     },
     {
       "id": "otel_collector",
-      "image": "otel/opentelemetry-collector-contrib:0.166.0",
+      "image": "otel/opentelemetry-collector-contrib:0.167.0",
       "module": "observability",
       "mode": "local-or-external",
       "includedByDefault": false
     },
     {
       "id": "prometheus",
-      "image": "prom/prometheus:v3.16.0",
+      "image": "prom/prometheus:v3.17.0",
       "module": "observability",
       "mode": "local",
       "includedByDefault": false
     },
     {
       "id": "loki",
-      "image": "grafana/loki:3.7.10",
+      "image": "grafana/loki:3.7.11",
       "module": "observability",
       "mode": "local",
       "includedByDefault": false
     },
     {
       "id": "tempo",
-      "image": "grafana/tempo:3.1.1",
+      "image": "grafana/tempo:3.1.2",
       "module": "observability",
       "mode": "local",
       "includedByDefault": false
@@ -164,7 +164,7 @@
     },
     {
       "id": "grafana",
-      "image": "grafana/grafana:13.3.2",
+      "image": "grafana/grafana:13.4.0",
       "module": "observability",
       "mode": "local",
       "includedByDefault": false

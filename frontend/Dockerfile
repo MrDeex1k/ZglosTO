@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.29.0
 
-ARG NGINX_IMAGE=nginx:1.31.10-alpine3.24-slim
+ARG NGINX_IMAGE=nginx:1.31.11-alpine3.24-slim
 
 FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS bun
 

@@ -164,7 +164,7 @@ for autoscaling_crd in \
         interceptorroutes.http.keda.sh; do
         if ! kubectl get crd "$autoscaling_crd" >/dev/null 2>&1; then
                 echo "Brak wymaganego CRD autoskalowania: $autoscaling_crd." >&2
-                echo "Zainstaluj KEDA >=2.20.0 i KEDA HTTP Add-on 0.15.0 w namespace keda." >&2
+                echo "Zainstaluj KEDA >=2.20.0 i KEDA HTTP Add-on 0.16.0 w namespace keda." >&2
                 exit 1
         fi
 done

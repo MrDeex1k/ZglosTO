@@ -18,6 +18,8 @@ export default defineConfig({
   output: 'static',
   base: '/docs/',
   vite: {
+    // Nimbus reads the compiler AST during prerendering. TS7 lacks the legacy API.
+    resolve: { alias: [{ find: /^typescript$/, replacement: 'typescript-astro' }] },
     plugins: [tailwindcss()],
   },
   prefetch: {
