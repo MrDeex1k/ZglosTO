@@ -527,30 +527,32 @@ function ReportIncidentSuccess({
     locale,
   );
   return (
-    <SafeAreaView className="flex-1 justify-center bg-canvas p-6">
-      <Animated.View
-        entering={FadeInDown.duration(420).reduceMotion(ReduceMotion.System)}
-        style={{ alignSelf: 'center', gap: 24, maxWidth: 576, width: '100%' }}
-      >
-        <Badge>{t(($) => $.mobile.reportIncident.successBadge)}</Badge>
-        <Text accessibilityLiveRegion="polite" accessibilityRole="header" variant="title">
-          {notice.title}
-        </Text>
-        <Text className="text-lg leading-[1.56] text-muted">{notice.message}</Text>
-        <StatusTrack status="reported" />
-        <Card className="gap-2">
-          <Text variant="caption">{t(($) => $.mobile.reportIncident.reportNumber)}</Text>
-          <Text className="font-semibold">{response.incydent.id_zgloszenia}</Text>
-        </Card>
-        <Button onPress={() => router.replace(authenticated ? '/resident' : '/')}>
-          {authenticated
-            ? t(($) => $.mobile.auth.openDashboard)
-            : t(($) => $.mobile.routes.backHome)}
-        </Button>
-        <Button onPress={onReset} variant="secondary">
-          {t(($) => $.mobile.reportIncident.reportAnother)}
-        </Button>
-      </Animated.View>
+    <SafeAreaView className="flex-1 bg-canvas">
+      <ScrollView contentContainerClassName="flex-grow justify-center p-6">
+        <Animated.View
+          entering={FadeInDown.duration(420).reduceMotion(ReduceMotion.System)}
+          style={{ alignSelf: 'center', gap: 24, maxWidth: 576, width: '100%' }}
+        >
+          <Badge>{t(($) => $.mobile.reportIncident.successBadge)}</Badge>
+          <Text accessibilityLiveRegion="polite" accessibilityRole="header" variant="title">
+            {notice.title}
+          </Text>
+          <Text className="text-lg leading-[1.56] text-muted">{notice.message}</Text>
+          <StatusTrack status="reported" />
+          <Card className="gap-2">
+            <Text variant="caption">{t(($) => $.mobile.reportIncident.reportNumber)}</Text>
+            <Text className="font-semibold">{response.incydent.id_zgloszenia}</Text>
+          </Card>
+          <Button onPress={() => router.replace(authenticated ? '/resident' : '/')}>
+            {authenticated
+              ? t(($) => $.mobile.auth.openDashboard)
+              : t(($) => $.mobile.routes.backHome)}
+          </Button>
+          <Button onPress={onReset} variant="secondary">
+            {t(($) => $.mobile.reportIncident.reportAnother)}
+          </Button>
+        </Animated.View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

@@ -18,6 +18,7 @@ import { canAccessServiceScope } from '@/auth/route-access';
 import { useSession } from '@/auth/session-provider';
 import { PrivateIncidentImage } from '@/components/incidents/private-incident-image';
 import { ServiceResolutionImageField } from '@/components/incidents/service-resolution-image-field';
+import { StatusTrack } from '@/components/incidents/status-track';
 import { ConnectivityNotice } from '@/components/feedback/connectivity-notice';
 import { StatePanel } from '@/components/feedback/state-panel';
 import { Button } from '@/components/ui/button';
@@ -219,6 +220,7 @@ function ReadyServiceIncidentDetails({
           <Text className="text-lg leading-[1.56] text-muted">{incident.adres_zgloszenia}</Text>
           <MutationFeedbackMessage announce={false} feedback={mutationFeedback} />
         </View>
+        <StatusTrack status={incident.status_incydentu} />
 
         <Card className="gap-4">
           <Text variant="heading">{t(($) => $.mobile.serviceDetails.reporterData)}</Text>
