@@ -48,8 +48,8 @@ localContent:
     'pl-PL': 'Zgłoszenie nie zastępuje kontaktu z numerem alarmowym 112.'
     en: 'A report does not replace contacting the 112 emergency number.'
   reportAddressPlaceholder:
-    'pl-PL': 'np. ul. Główna 123, Warszawa'
-    en: 'e.g. 123 Main Street, Warsaw'
+    'pl-PL': 'np. Park Skaryszewski, wejście od al. Zielenieckiej'
+    en: 'e.g. Skaryszewski Park, entrance from Zieleniecka Avenue'
 
 services:
   - key: district_heating

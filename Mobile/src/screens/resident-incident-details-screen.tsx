@@ -11,6 +11,7 @@ import { useSession } from '@/auth/session-provider';
 import { PrivateIncidentImage } from '@/components/incidents/private-incident-image';
 import { ConnectivityNotice } from '@/components/feedback/connectivity-notice';
 import { StatePanel } from '@/components/feedback/state-panel';
+import { StatusTrack } from '@/components/incidents/status-track';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -117,12 +118,6 @@ function ReadyResidentIncidentDetails({
   }
 
   const service = runtime.config.services.find((item) => item.key === incident.typ_sluzby);
-  const status =
-    incident.status_incydentu === 'reported'
-      ? t(($) => $.incidents.status.reported)
-      : incident.status_incydentu === 'in_progress'
-        ? t(($) => $.incidents.status.inProgress)
-        : t(($) => $.incidents.status.resolved);
 
   return (
     <>
@@ -133,12 +128,12 @@ function ReadyResidentIncidentDetails({
         contentInsetAdjustmentBehavior="automatic"
       >
         <View className="gap-3">
-          <Text className="font-bold text-danger">{status}</Text>
           <Text accessibilityRole="header" variant="title">
             {incident.opis_zgloszenia}
           </Text>
           <Text className="text-lg leading-[1.56] text-muted">{incident.adres_zgloszenia}</Text>
         </View>
+        <StatusTrack status={incident.status_incydentu} />
 
         {isOffline ? (
           <ConnectivityNotice hasCachedData variant="offline" />

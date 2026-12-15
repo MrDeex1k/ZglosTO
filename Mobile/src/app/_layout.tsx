@@ -15,6 +15,7 @@ import {
   ConfigurationErrorScreen,
   ConfigurationLoadingScreen,
 } from '@/screens/configuration-gate-screen';
+import { AppFontsProvider } from '@/theme/fonts';
 import { ThemeProvider } from '@/theme/theme-provider';
 
 function RootNavigator() {
@@ -73,8 +74,10 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <MobileProviders>
-      <RootNavigator />
-    </MobileProviders>
+    <AppFontsProvider>
+      <MobileProviders>
+        <RootNavigator />
+      </MobileProviders>
+    </AppFontsProvider>
   );
 }

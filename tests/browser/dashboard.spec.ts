@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type {
   CurrentDatabaseIncidentDto,
+  CurrentIncidentListItemDto,
   ServiceIncidentListItemDto,
 } from '../../packages/contracts/src/incidents.ts';
 
@@ -40,6 +41,71 @@ test('redirects a resident from the service dashboard to their own dashboard', a
   await page.goto('/dashboard/sluzby');
   await expect(page).toHaveURL('/dashboard/mieszkaniec');
   await expect(page.getByRole('heading', { name: 'Panel Mieszkańca' })).toBeVisible();
+});
+
+const residentSession = {
+  session: { id: 'test-session', userId: 'test-resident' },
+  user: {
+    id: 'test-resident',
+    email: 'resident@example.test',
+    name: 'Testowy Mieszkaniec',
+    emailVerified: true,
+    uprawnienia: 'mieszkaniec',
+    serviceKey: null,
+  },
+};
+
+const residentIncident: CurrentIncidentListItemDto = {
+  id_zgloszenia: 'f0c4b1f2-3a51-4a8e-9a83-6f2f0e7d1c11',
+  opis_zgloszenia: 'Zapadnięty chodnik',
+  mail_zglaszajacego: 'resident@example.test',
+  adres_zgloszenia: 'Rynek 1',
+  latitude: null,
+  longitude: null,
+  zdjecie_incydentu_zglaszanego: null,
+  zdjecie_incydentu_rozwiazanego: null,
+  sprawdzenie_incydentu: false,
+  status_incydentu: 'reported',
+  typ_sluzby: 'roads',
+  llm_odpowiedz: null,
+  llm_classification: 'municipal',
+  llm_model_available: true,
+  llm_source: 'model',
+  llm_reason: null,
+  data_godzina_zgloszenia: '20.11.2026 10:00',
+  data_godzina_rozwiazania: null,
+};
+
+for (const [label, items, button] of [
+  ['without reports', [], 'Zgłoś pierwszy problem'],
+  ['with reports', [residentIncident], 'Zgłoś problem'],
+] as const) {
+  test(`opens the report form straight from the resident dashboard ${label}`, async ({ page }) => {
+    await page.route(session, (route) => route.fulfill({ json: residentSession }));
+    await page.route(/\/api\/mieszkaniec\/incydenty\?/, (route) =>
+      route.fulfill({ json: { items, nextCursor: null } }),
+    );
+    await page.goto('/dashboard/mieszkaniec');
+    await page.getByRole('button', { name: button, exact: true }).click();
+    const form = page.getByRole('dialog', { name: 'Nowe zgłoszenie' });
+    await expect(form).toBeVisible();
+    await expect(page).toHaveURL('/dashboard/mieszkaniec');
+    await expect(form.getByLabel(/^Twój adres e-mail/)).toHaveValue('resident@example.test');
+    await expect(form.getByLabel(/^Twój adres e-mail/)).toHaveAccessibleDescription(
+      'Zgłoszenie pojawi się w Twoim panelu.',
+    );
+  });
+}
+
+test('labels resident report rows with the category and an open arrow', async ({ page }) => {
+  await page.route(session, (route) => route.fulfill({ json: residentSession }));
+  await page.route(/\/api\/mieszkaniec\/incydenty\?/, (route) =>
+    route.fulfill({ json: { items: [residentIncident], nextCursor: null } }),
+  );
+  await page.goto('/dashboard/mieszkaniec');
+  const row = page.getByRole('listitem').filter({ hasText: residentIncident.opis_zgloszenia });
+  await expect(row).toContainText('Drogi');
+  await expect(row.locator('svg.lucide-chevron-right')).toBeVisible();
 });
 
 test('keeps service edits open and retries against the refreshed incident revision', async ({
@@ -194,8 +260,8 @@ test('keeps service edits open and retries against the refreshed incident revisi
   canRefresh = true;
   await reload.click();
   await expect(dialog.getByRole('status')).toContainText('Stan w systemie');
-  await expect(dialog.getByRole('combobox', { name: 'Status' })).toContainText('W TRAKCIE NAPRAWY');
-  const savedPhoto = dialog.getByRole('img', { name: 'Zdjęcie po rozwiązaniu' });
+  await expect(dialog.getByRole('combobox', { name: 'Status' })).toContainText('W naprawie');
+  const savedPhoto = dialog.getByRole('img', { name: 'Zdjęcie miejsca po naprawie' });
   const draftPhoto = dialog.getByRole('img', { name: 'Podgląd zdjęcia po naprawie: draft.png' });
   await expect(savedPhoto).toBeVisible();
   await expect(draftPhoto).toBeVisible();

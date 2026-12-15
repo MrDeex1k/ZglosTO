@@ -23,7 +23,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
       ref={ref}
       accessibilityState={{ ...accessibilityState, disabled: editable === false }}
       className={cn(
-        'min-h-12 rounded-xl border border-border bg-white px-4 py-3 text-base leading-[1.5] text-ink',
+        'min-h-12 rounded-xl border border-border bg-surface px-4 py-3 text-base leading-[1.5] text-ink',
         className,
       )}
       editable={editable}

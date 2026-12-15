@@ -5,9 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { createRegisterFormSchema, type RegisterFormValues } from '../forms/schemas';
+import { fieldErrorProps, identifierInputProps } from '../forms/field-a11y';
 import { submitClientForm } from '../forms/submit';
 import { signUp } from '../lib/auth-client';
 import { FieldErrors } from './forms/field-errors';
+import { PasswordInput } from './forms/PasswordInput';
 import { Button } from './ui/button';
 import { Checkbox } from './ui/checkbox';
 import { Input } from './ui/input';
@@ -100,12 +102,10 @@ export function RegisterForm({ onLoginClick, onRegisterSuccess }: RegisterFormPr
   });
 
   return (
-    <main className="flex flex-1 items-start justify-center bg-gray-50 px-4 py-8 sm:py-10 lg:items-center lg:py-12">
+    <main className="flex flex-1 items-start justify-center bg-background px-4 py-8 sm:py-10 lg:items-center lg:py-12">
       <div className="w-full max-w-md">
-        <div className="rounded-lg border bg-white p-6 shadow-lg sm:p-8">
-          <h2 className="mb-6 text-center text-gray-900 sm:mb-8">
-            {t(($) => $.auth.registerTitle)}
-          </h2>
+        <div className="rounded-sheet border border-border bg-card p-6 sm:p-8">
+          <h2 className="mb-6 text-foreground sm:mb-8">{t(($) => $.auth.registerTitle)}</h2>
 
           <form
             className="space-y-5 sm:space-y-6"
@@ -116,19 +116,22 @@ export function RegisterForm({ onLoginClick, onRegisterSuccess }: RegisterFormPr
               {(field) => (
                 <div className="space-y-2">
                   <Label htmlFor={field.name}>
-                    {t(($) => $.auth.name)} <span className="text-destructive">*</span>
+                    {t(($) => $.auth.name)}{' '}
+                    <span aria-hidden="true" className="text-destructive">
+                      *
+                    </span>
                   </Label>
                   <Input
                     id={field.name}
                     name={field.name}
+                    required
                     autoComplete="name"
                     type="text"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(event) => field.handleChange(event.target.value)}
                     placeholder={t(($) => $.auth.namePlaceholder)}
-                    aria-invalid={field.state.meta.errors.length > 0}
-                    aria-describedby={`${field.name}-errors`}
+                    {...fieldErrorProps(field.name, field.state.meta.errors)}
                   />
                   <FieldErrors id={`${field.name}-errors`} errors={field.state.meta.errors} />
                 </div>
@@ -139,19 +142,23 @@ export function RegisterForm({ onLoginClick, onRegisterSuccess }: RegisterFormPr
               {(field) => (
                 <div className="space-y-2">
                   <Label htmlFor={field.name}>
-                    {t(($) => $.auth.email)} <span className="text-destructive">*</span>
+                    {t(($) => $.auth.email)}{' '}
+                    <span aria-hidden="true" className="text-destructive">
+                      *
+                    </span>
                   </Label>
                   <Input
                     id={field.name}
                     name={field.name}
+                    required
                     autoComplete="email"
                     type="email"
+                    {...identifierInputProps}
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(event) => field.handleChange(event.target.value)}
                     placeholder={t(($) => $.auth.emailPlaceholder)}
-                    aria-invalid={field.state.meta.errors.length > 0}
-                    aria-describedby={`${field.name}-errors`}
+                    {...fieldErrorProps(field.name, field.state.meta.errors)}
                   />
                   <FieldErrors id={`${field.name}-errors`} errors={field.state.meta.errors} />
                 </div>
@@ -162,19 +169,21 @@ export function RegisterForm({ onLoginClick, onRegisterSuccess }: RegisterFormPr
               {(field) => (
                 <div className="space-y-2">
                   <Label htmlFor={field.name}>
-                    {t(($) => $.auth.password)} <span className="text-destructive">*</span>
+                    {t(($) => $.auth.password)}{' '}
+                    <span aria-hidden="true" className="text-destructive">
+                      *
+                    </span>
                   </Label>
-                  <Input
+                  <PasswordInput
                     id={field.name}
                     name={field.name}
+                    required
                     autoComplete="new-password"
-                    type="password"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(event) => field.handleChange(event.target.value)}
                     placeholder={t(($) => $.auth.passwordMinimum)}
-                    aria-invalid={field.state.meta.errors.length > 0}
-                    aria-describedby={`${field.name}-errors`}
+                    {...fieldErrorProps(field.name, field.state.meta.errors)}
                   />
                   <FieldErrors id={`${field.name}-errors`} errors={field.state.meta.errors} />
                 </div>
@@ -187,14 +196,17 @@ export function RegisterForm({ onLoginClick, onRegisterSuccess }: RegisterFormPr
                   <div className="flex items-start gap-3">
                     <Checkbox
                       id={field.name}
+                      required
                       checked={field.state.value}
                       onCheckedChange={(checked) => field.handleChange(checked === true)}
                       onBlur={field.handleBlur}
-                      aria-invalid={field.state.meta.errors.length > 0}
-                      aria-describedby={`${field.name}-errors`}
+                      {...fieldErrorProps(field.name, field.state.meta.errors)}
                     />
                     <Label htmlFor={field.name} className="cursor-pointer leading-tight">
-                      {t(($) => $.auth.acceptPrivacy)} <span className="text-destructive">*</span>
+                      {t(($) => $.auth.acceptPrivacy)}{' '}
+                      <span aria-hidden="true" className="text-destructive">
+                        *
+                      </span>
                     </Label>
                   </div>
                   <FieldErrors id={`${field.name}-errors`} errors={field.state.meta.errors} />
@@ -208,14 +220,17 @@ export function RegisterForm({ onLoginClick, onRegisterSuccess }: RegisterFormPr
                   <div className="flex items-start gap-3">
                     <Checkbox
                       id={field.name}
+                      required
                       checked={field.state.value}
                       onCheckedChange={(checked) => field.handleChange(checked === true)}
                       onBlur={field.handleBlur}
-                      aria-invalid={field.state.meta.errors.length > 0}
-                      aria-describedby={`${field.name}-errors`}
+                      {...fieldErrorProps(field.name, field.state.meta.errors)}
                     />
                     <Label htmlFor={field.name} className="cursor-pointer leading-tight">
-                      {t(($) => $.auth.acceptTerms)} <span className="text-destructive">*</span>
+                      {t(($) => $.auth.acceptTerms)}{' '}
+                      <span aria-hidden="true" className="text-destructive">
+                        *
+                      </span>
                     </Label>
                   </div>
                   <FieldErrors id={`${field.name}-errors`} errors={field.state.meta.errors} />
@@ -223,16 +238,12 @@ export function RegisterForm({ onLoginClick, onRegisterSuccess }: RegisterFormPr
               )}
             </form.Field>
 
-            <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
-              {([canSubmit, isSubmitting]) => (
-                <Button
-                  type="submit"
-                  className="w-full bg-brand-primary hover:bg-brand-primary/90"
-                  disabled={!canSubmit || isSubmitting}
-                >
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Button type="submit" size="xl" className="w-full" disabled={isSubmitting}>
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" />
                       {t(($) => $.auth.registering)}
                     </>
                   ) : (
@@ -242,18 +253,16 @@ export function RegisterForm({ onLoginClick, onRegisterSuccess }: RegisterFormPr
               )}
             </form.Subscribe>
 
-            <div className="text-center">
-              <p className="text-gray-600 text-sm">
-                {t(($) => $.auth.alreadyRegistered)}{' '}
-                <button
-                  type="button"
-                  onClick={onLoginClick}
-                  className="text-brand-primary hover:text-brand-primary/80 hover:underline"
-                >
-                  {t(($) => $.auth.loginTitle)}
-                </button>
-              </p>
-            </div>
+            <p className="border-t border-border pt-5 text-sm text-muted-foreground">
+              {t(($) => $.auth.alreadyRegistered)}{' '}
+              <button
+                type="button"
+                onClick={onLoginClick}
+                className="rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {t(($) => $.auth.loginAction)}
+              </button>
+            </p>
           </form>
         </div>
       </div>

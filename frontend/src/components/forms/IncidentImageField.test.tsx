@@ -16,6 +16,9 @@ test('renders a tabbable native photo picker with an English label and visible f
   expect(markup).toMatch(/<input id="image" type="file"[^>]*class="peer sr-only"/);
   expect(markup).not.toMatch(/<input[^>]+(?:tabindex="-1"|\s(?:disabled|hidden)(?:=|\s|>))/i);
   expect(markup).toMatch(/<label[^>]*for="image"[^>]*>Photo \(optional\)<\/label>/);
-  expect(markup).toContain('peer-focus-visible:ring-2');
-  expect(markup).toContain('Choose photo');
+  expect(markup).toContain('peer-focus-visible:ring-3');
+  expect(markup).toContain('Add a photo');
+  expect(markup).toContain('PNG, JPG or JPEG (max. 5 MB)');
+  // The empty field is a single compact row; the preview only expands once a file is chosen.
+  expect(markup).not.toContain('<img');
 });

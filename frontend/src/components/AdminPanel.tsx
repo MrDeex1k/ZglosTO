@@ -5,7 +5,8 @@ import type {
 } from '@zglosto/contracts';
 import { useForm } from '@tanstack/react-form';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, FileText, UserCog, X } from 'lucide-react';
+import { Inbox, ListChecks, UserCog, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { assignableServices, getFallbackServiceLabel, isFallbackService } from '../config/services';
 import { whiteLabelConfig } from '../config/white-label';
@@ -14,7 +15,7 @@ import {
   useAdminIncidentServiceMutation,
   useAdminIncidentStatusMutation,
 } from '../hooks/use-incident-mutations';
-import { getIncidentStatusLabel } from '../lib/incident-status';
+import { cn } from '@/lib/utils';
 import {
   createRolePermissionFormSchema,
   type IncidentStatusFormValues,
@@ -32,95 +33,98 @@ import type { Incident } from '../types/incident';
 import { AdminIncidentDialog } from './AdminIncidentDialog';
 import { FieldErrors } from './forms/field-errors';
 import { IncidentPageControls, type IncidentPagination } from './IncidentPageControls';
-import { IncidentCard } from './IncidentCard';
-import { getIncidentStatusFilterClassName } from './incident-status-styles';
-import { Badge } from './ui/badge';
+import { IncidentCard, IncidentListMessage, IncidentSheet } from './IncidentCard';
+import { IncidentStatusFilterBar } from './IncidentStatusFilterBar';
 import { Button } from './ui/button';
-import { Card } from './ui/card';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 
-type AdminView = 'menu' | 'all' | 'unassigned' | 'permissions';
-
-const INCIDENT_STATUS_FILTERS: ReadonlyArray<'ALL' | IncidentStatusCode> = [
-  'ALL',
-  'reported',
-  'in_progress',
-  'resolved',
-];
+type AdminView = 'all' | 'unassigned' | 'permissions';
 const ROLE_DEFAULT_VALUES: RolePermissionFormValues = {
   email: '',
   role: 'mieszkaniec',
   serviceKey: '',
 };
 
-interface AdminMenuProps {
+interface AdminNavigationProps {
+  view: AdminView;
   totalCount: number | undefined;
   unassignedCount: number | undefined;
   onViewChange: (view: AdminView) => void;
 }
 
-function AdminMenu({ totalCount, unassignedCount, onViewChange }: AdminMenuProps) {
+function AdminNavigation({
+  view,
+  totalCount,
+  unassignedCount,
+  onViewChange,
+}: AdminNavigationProps) {
+  const { t } = useTranslation();
   const entries = [
-    {
-      view: 'all' as const,
-      title: 'Zobacz wszystkie zgłoszenia',
-      description: 'Przeglądaj i zarządzaj wszystkimi zgłoszeniami w systemie',
-      count: totalCount === undefined ? null : `${totalCount} zgłoszeń`,
-      icon: FileText,
-    },
+    { view: 'all' as const, label: t(($) => $.admin.all), count: totalCount, icon: ListChecks },
     {
       view: 'unassigned' as const,
-      title: 'Sprawdź nieprzypisane zgłoszenia',
-      description: `Zgłoszenia „${getFallbackServiceLabel(getCurrentLocale())}” wymagają przypisania`,
-      count: unassignedCount === undefined ? null : `${unassignedCount} nieprzypisanych`,
-      icon: AlertCircle,
+      label: t(($) => $.admin.unassigned),
+      count: unassignedCount,
+      icon: Inbox,
     },
     {
       view: 'permissions' as const,
-      title: 'Nadaj uprawnienia służb',
-      description: 'Zarządzaj uprawnieniami i dostępem dla służb miejskich',
-      count: null,
+      label: t(($) => $.admin.permissions),
+      count: undefined,
       icon: UserCog,
     },
   ];
 
   return (
-    <div className="max-w-4xl mx-auto py-12 px-4">
-      <h2 className="text-gray-900 mb-8 text-center">Panel Administratorski</h2>
-      <div className="grid md:grid-cols-3 gap-6">
-        {entries.map(({ view, title, description, count, icon: Icon }) => (
-          <button
-            key={view}
-            type="button"
-            aria-label={title}
-            className="text-left"
-            onClick={() => onViewChange(view)}
-          >
-            <Card className="h-full p-6 hover:shadow-lg transition-shadow border-2">
-              <div className="flex flex-col items-center text-center gap-4">
-                <Icon className="w-10 h-10 text-brand-primary" />
-                <h3 className="text-gray-900">{title}</h3>
-                <p className="text-gray-600">{description}</p>
-                {count !== null && <Badge variant="secondary">{count}</Badge>}
-              </div>
-            </Card>
-          </button>
-        ))}
+    <nav
+      aria-label={t(($) => $.admin.sections)}
+      className="bg-rail text-rail-foreground lg:min-h-full lg:w-64 lg:shrink-0"
+    >
+      <div className="px-4 pt-5 pb-3 lg:px-5 lg:pt-8">
+        <h1 className="text-2xl text-rail-foreground lg:text-[1.75rem]">
+          {t(($) => $.admin.title)}
+        </h1>
       </div>
-    </div>
+      <ul className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-3 lg:pb-8">
+        {entries.map(({ view: entryView, label, count, icon: Icon }) => {
+          const isActive = entryView === view;
+          return (
+            <li key={entryView} className="shrink-0">
+              <button
+                type="button"
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => onViewChange(entryView)}
+                className={cn(
+                  'flex h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-rail-foreground/40',
+                  isActive
+                    ? 'bg-rail-foreground/12 text-rail-foreground'
+                    : 'text-rail-foreground/70 hover:bg-rail-foreground/6 hover:text-rail-foreground',
+                )}
+              >
+                <Icon aria-hidden="true" className="size-4 shrink-0" />
+                <span className="flex-1">{label}</span>
+                {count === undefined ? null : (
+                  <span className="text-rail-foreground/70 tabular-nums">{count}</span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 
 interface IncidentListViewProps {
   title: string;
+  description: string;
   incidents: Incident[];
   selectedIncident: Incident | null;
   showStatusFilters: boolean;
   statusFilter: 'ALL' | IncidentStatusCode;
   statistics: readonly ServiceIncidentStatisticsItem[] | undefined;
   pagination: IncidentPagination;
-  onBack: () => void;
   onSelect: (incident: Incident | null) => void;
   onFilterChange: (filter: 'ALL' | IncidentStatusCode) => void;
   onUpdateService: (incidentId: string, service: string) => Promise<void>;
@@ -129,60 +133,49 @@ interface IncidentListViewProps {
 
 function IncidentListView({
   title,
+  description,
   incidents,
   selectedIncident,
   showStatusFilters,
   statusFilter,
   statistics,
   pagination,
-  onBack,
   onSelect,
   onFilterChange,
   onUpdateService,
   onUpdate,
 }: IncidentListViewProps) {
+  const { t } = useTranslation();
   const total = incidentCount(statistics, statusFilter === 'ALL' ? undefined : statusFilter);
+  const isEmpty = incidents.length === 0 && !pagination.isPending && !pagination.isLoadingError;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8 pb-4 lg:py-12">
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <h2 className="text-gray-900">
-          {title}
-          {total === undefined ? '' : ` (${total})`}
-        </h2>
-        <Button variant="outline" onClick={onBack}>
-          Powrót do menu
-        </Button>
-      </div>
-      {showStatusFilters && (
-        <div className="mb-6 flex items-center gap-3 flex-wrap">
-          <span className="text-gray-700">Filtruj po statusie:</span>
-          {INCIDENT_STATUS_FILTERS.map((filter) => {
-            const count = incidentCount(statistics, filter === 'ALL' ? undefined : filter);
-            return (
-              <Button
-                key={filter}
-                variant="outline"
-                size="sm"
-                aria-pressed={statusFilter === filter}
-                className={getIncidentStatusFilterClassName(filter, statusFilter === filter)}
-                onClick={() => onFilterChange(filter)}
-              >
-                {filter === 'ALL' ? 'Wszystkie' : getIncidentStatusLabel(filter)}
-                {count === undefined ? '' : ` (${count})`}
-              </Button>
-            );
-          })}
+    <div className="mx-auto w-full max-w-5xl px-4 pt-8 pb-6 lg:px-10 lg:py-12">
+      <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div>
+          <h2 className="text-foreground">
+            {title}
+            {total === undefined ? null : (
+              <span className="ml-3 text-muted-foreground tabular-nums">{total}</span>
+            )}
+          </h2>
+          <p className="mt-2 text-muted-foreground">{description}</p>
         </div>
-      )}
-      {incidents.length === 0 && !pagination.isPending && !pagination.isLoadingError ? (
-        <Card className="p-12 text-center">
-          <AlertCircle className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-gray-900 mb-2">Brak zgłoszeń</h3>
-          <p className="text-gray-600">Nie znaleziono zgłoszeń spełniających wybrane kryteria.</p>
-        </Card>
-      ) : (
-        <div className="space-y-4">
+        {showStatusFilters && (
+          <IncidentStatusFilterBar
+            value={statusFilter}
+            statistics={statistics}
+            onChange={onFilterChange}
+          />
+        )}
+      </div>
+      {isEmpty ? (
+        <IncidentListMessage>
+          <h3 className="mb-1 text-foreground">{t(($) => $.admin.emptyTitle)}</h3>
+          <p className="text-muted-foreground">{t(($) => $.admin.emptyDescription)}</p>
+        </IncidentListMessage>
+      ) : incidents.length > 0 ? (
+        <IncidentSheet>
           {incidents.map((incident) => (
             <IncidentCard
               key={incident.id}
@@ -190,8 +183,8 @@ function IncidentListView({
               onClick={() => onSelect(incident)}
             />
           ))}
-        </div>
-      )}
+        </IncidentSheet>
+      ) : null}
       <IncidentPageControls pagination={pagination} />
       <AdminIncidentDialog
         incident={selectedIncident}
@@ -211,7 +204,8 @@ interface PermissionsAlert {
   message: string;
 }
 
-function PermissionsView({ onBack }: { onBack: () => void }) {
+function PermissionsView() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [alert, setAlert] = useState<PermissionsAlert | null>(null);
   const assignableServiceKeys = assignableServices.map((service) => service.key);
@@ -241,10 +235,10 @@ function PermissionsView({ onBack }: { onBack: () => void }) {
           userRole: permission.role,
           serviceKey: permission.role === 'sluzby' ? permission.serviceKey : null,
         });
-        setAlert({ type: 'success', message: 'Rola użytkownika została zaktualizowana.' });
+        setAlert({ type: 'success', message: t(($) => $.admin.roleSaved) });
         roleForm.reset();
       } catch {
-        setAlert({ type: 'error', message: 'Nie udało się zaktualizować roli użytkownika.' });
+        setAlert({ type: 'error', message: t(($) => $.admin.roleSaveFailed) });
       }
     },
   });
@@ -255,34 +249,38 @@ function PermissionsView({ onBack }: { onBack: () => void }) {
   }, [alert]);
 
   return (
-    <div className="max-w-4xl mx-auto py-12 px-4">
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <h2 className="text-gray-900">Zarządzanie uprawnieniami służb</h2>
-        <Button variant="outline" onClick={onBack}>
-          Powrót do menu
-        </Button>
+    <div className="mx-auto w-full max-w-2xl px-4 pt-8 pb-6 lg:px-10 lg:py-12">
+      <div className="mb-6">
+        <h2 className="text-foreground">{t(($) => $.admin.permissionsTitle)}</h2>
+        <p className="mt-2 text-muted-foreground">{t(($) => $.admin.permissionsDescription)}</p>
       </div>
       {alert && (
         <output
-          className={`mb-6 p-4 rounded-lg border-2 flex items-start justify-between ${
+          className={cn(
+            'mb-6 flex items-start justify-between gap-4 rounded-lg px-4 py-3',
             alert.type === 'success'
-              ? 'bg-success/10 border-success'
-              : 'bg-destructive/10 border-destructive'
-          }`}
+              ? 'bg-success/10 text-success'
+              : 'bg-destructive/10 text-destructive',
+          )}
         >
           <p>{alert.message}</p>
-          <button type="button" aria-label="Zamknij komunikat" onClick={() => setAlert(null)}>
+          <button
+            type="button"
+            aria-label={t(($) => $.admin.dismiss)}
+            className="cursor-pointer rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            onClick={() => setAlert(null)}
+          >
             <X className="w-5 h-5" />
           </button>
         </output>
       )}
       <div className="space-y-6">
         <form noValidate onSubmit={(event) => submitClientForm(event, roleForm.handleSubmit)}>
-          <Card className="p-6 space-y-4">
+          <div className="space-y-5 rounded-sheet border border-border bg-card p-6">
             <roleForm.Field name="email">
               {(field) => (
                 <div className="space-y-2">
-                  <Label htmlFor="role-permissions-email">Adres e-mail użytkownika</Label>
+                  <Label htmlFor="role-permissions-email">{t(($) => $.admin.userEmail)}</Label>
                   <Input
                     id="role-permissions-email"
                     name={field.name}
@@ -304,7 +302,9 @@ function PermissionsView({ onBack }: { onBack: () => void }) {
             <roleForm.Field name="role">
               {(field) => (
                 <fieldset>
-                  <legend className="text-gray-700 mb-2">Wybierz rolę</legend>
+                  <legend className="mb-2 text-sm font-medium text-foreground">
+                    {t(($) => $.admin.role)}
+                  </legend>
                   <div className="flex gap-3">
                     {(['mieszkaniec', 'sluzby'] as const).map((candidate) => (
                       <Button
@@ -315,7 +315,9 @@ function PermissionsView({ onBack }: { onBack: () => void }) {
                         onClick={() => field.handleChange(candidate)}
                         disabled={permissionsMutation.isPending}
                       >
-                        {candidate === 'mieszkaniec' ? 'Mieszkaniec' : 'Służby'}
+                        {candidate === 'mieszkaniec'
+                          ? t(($) => $.admin.roleResident)
+                          : t(($) => $.admin.roleService)}
                       </Button>
                     ))}
                   </div>
@@ -328,7 +330,7 @@ function PermissionsView({ onBack }: { onBack: () => void }) {
                   <roleForm.Field name="serviceKey">
                     {(field) => (
                       <div className="space-y-2">
-                        <Label htmlFor="permissions-service">Wybierz rodzaj służby</Label>
+                        <Label htmlFor="permissions-service">{t(($) => $.admin.serviceType)}</Label>
                         <select
                           id="permissions-service"
                           required
@@ -339,9 +341,9 @@ function PermissionsView({ onBack }: { onBack: () => void }) {
                           aria-invalid={field.state.meta.errors.length > 0}
                           aria-describedby="permissions-service-errors"
                           disabled={permissionsMutation.isPending}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white"
+                          className="h-10 w-full rounded-lg border border-input bg-input-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                         >
-                          <option value="">-- Wybierz służbę --</option>
+                          <option value="">{t(($) => $.admin.servicePlaceholder)}</option>
                           {assignableServices.map((configuredService) => (
                             <option key={configuredService.key} value={configuredService.key}>
                               {configuredService.label[getCurrentLocale()]}
@@ -365,12 +367,13 @@ function PermissionsView({ onBack }: { onBack: () => void }) {
                 <Button
                   type="submit"
                   disabled={!canSubmit || isSubmitting || permissionsMutation.isPending}
+                  size="lg"
                 >
-                  Zapisz rolę
+                  {t(($) => $.admin.saveRole)}
                 </Button>
               )}
             </roleForm.Subscribe>
-          </Card>
+          </div>
         </form>
       </div>
     </div>
@@ -378,7 +381,8 @@ function PermissionsView({ onBack }: { onBack: () => void }) {
 }
 
 export function AdminPanel({ owner }: { owner: string }) {
-  const [view, setView] = useState<AdminView>('menu');
+  const { t } = useTranslation();
+  const [view, setView] = useState<AdminView>('all');
   const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
   const [statusFilter, setStatusFilter] = useState<'ALL' | IncidentStatusCode>('ALL');
   const statusMutation = useAdminIncidentStatusMutation();
@@ -395,9 +399,10 @@ export function AdminPanel({ owner }: { owner: string }) {
     ...adminIncidentsQueryOptions(owner, filters),
     enabled: view === 'all' || view === 'unassigned',
   });
-  const backToMenu = () => {
-    setView('menu');
+  const changeView = (nextView: AdminView) => {
+    setView(nextView);
     setStatusFilter('ALL');
+    setSelectedIncident(null);
   };
   const updateIncident = async (incident: Incident, values: IncidentStatusFormValues) => {
     await statusMutation.mutateAsync({ incident, values });
@@ -406,32 +411,41 @@ export function AdminPanel({ owner }: { owner: string }) {
     await serviceMutation.mutateAsync({ incidentId, service });
   };
 
-  if (view === 'menu') {
-    return (
-      <AdminMenu
+  return (
+    <div className="flex flex-1 flex-col lg:flex-row">
+      <AdminNavigation
+        view={view}
         totalCount={incidentCount(statistics)}
         unassignedCount={incidentCount(unassignedStatistics)}
-        onViewChange={setView}
+        onViewChange={changeView}
       />
-    );
-  }
-  if (view === 'permissions') {
-    return <PermissionsView onBack={backToMenu} />;
-  }
-  return (
-    <IncidentListView
-      title={view === 'all' ? 'Wszystkie zgłoszenia' : 'Nieprzypisane zgłoszenia'}
-      incidents={incidentsQuery.data?.pages.flatMap((page) => page.items) ?? []}
-      selectedIncident={selectedIncident}
-      showStatusFilters={view === 'all'}
-      statusFilter={statusFilter}
-      pagination={incidentsQuery}
-      statistics={view === 'all' ? statistics : unassignedStatistics}
-      onBack={backToMenu}
-      onSelect={setSelectedIncident}
-      onFilterChange={setStatusFilter}
-      onUpdateService={updateService}
-      onUpdate={updateIncident}
-    />
+      <main className="min-w-0 flex-1">
+        {view === 'permissions' ? (
+          <PermissionsView />
+        ) : (
+          <IncidentListView
+            key={view}
+            title={view === 'all' ? t(($) => $.admin.all) : t(($) => $.admin.unassignedTitle)}
+            description={
+              view === 'all'
+                ? t(($) => $.admin.allDescription)
+                : t(($) => $.admin.unassignedDescription, {
+                    service: getFallbackServiceLabel(getCurrentLocale()),
+                  })
+            }
+            incidents={incidentsQuery.data?.pages.flatMap((page) => page.items) ?? []}
+            selectedIncident={selectedIncident}
+            showStatusFilters={view === 'all'}
+            statusFilter={statusFilter}
+            pagination={incidentsQuery}
+            statistics={view === 'all' ? statistics : unassignedStatistics}
+            onSelect={setSelectedIncident}
+            onFilterChange={setStatusFilter}
+            onUpdateService={updateService}
+            onUpdate={updateIncident}
+          />
+        )}
+      </main>
+    </div>
   );
 }

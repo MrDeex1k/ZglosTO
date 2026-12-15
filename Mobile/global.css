@@ -6,11 +6,18 @@
 @source './src';
 
 @theme {
-  --radius-card: 18px;
-  --color-canvas: #f7f8fa;
-  --color-ink: #172033;
-  --color-muted: #526078;
-  --color-border: #d9dfe8;
-  --color-success: #15803d;
-  --color-danger: #b91c1c;
+  --radius-card: 20px;
+  --color-canvas: #e6eaee;
+  --color-surface: #fbfcfd;
+  --color-ink: #14202e;
+  --color-muted: #55606e;
+  --color-border: #c9d1d9;
+  --color-primary: #0057b8;
+  --color-primary-surface: #e1ecf8;
+  --color-success: #1f7a4d;
+  --color-success-surface: #e2f1e9;
+  --color-warning: #e8a200;
+  --color-warning-foreground: #5c3f00;
+  --color-warning-surface: #fdf2d6;
+  --color-danger: #c8102e;
 }

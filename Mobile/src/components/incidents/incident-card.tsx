@@ -4,6 +4,7 @@ import { Link } from 'expo-router';
 
 import { useTranslation } from 'react-i18next';
 
+import { StatusTrackMini } from '@/components/incidents/status-track';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { useLocale } from '@/i18n/i18n-provider';
@@ -36,32 +37,22 @@ export function IncidentCard({ config, incident }: IncidentCardProps) {
         accessibilityRole="button"
         className="active:opacity-75"
       >
-        <Card className="gap-3">
-          <View className="flex-row items-center justify-between gap-3">
-            <View className="rounded-full bg-green-100 px-3 py-1.5">
-              <Text className="text-xs font-bold text-success">
-                {t(($) => $.mobile.publicFeed.resolved)}
-              </Text>
-            </View>
+        <Card className="gap-2.5">
+          <View className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <StatusTrackMini status="resolved" />
             <Text className="shrink text-right" variant="caption">
               {label}
             </Text>
           </View>
-          <Text numberOfLines={3} variant="heading">
+          <Text className="text-lg font-bold leading-[1.4]" numberOfLines={3}>
             {incident.opis_zgloszenia}
           </Text>
           <Text className="text-muted" numberOfLines={2}>
             {incident.adres_zgloszenia}
           </Text>
-          <View className="flex-row items-end justify-between gap-3 border-t border-border pt-3">
-            <View className="shrink gap-0.5">
-              <Text variant="caption">{t(($) => $.mobile.publicFeed.resolvedAt)}</Text>
-              <Text className="font-semibold">{incident.data_godzina_rozwiazania}</Text>
-            </View>
-            <Text className="font-semibold text-danger">
-              {t(($) => $.mobile.publicFeed.viewDetails)}
-            </Text>
-          </View>
+          <Text variant="caption">
+            {t(($) => $.mobile.publicFeed.resolvedAt)} {incident.data_godzina_rozwiazania}
+          </Text>
         </Card>
       </Pressable>
     </Link>

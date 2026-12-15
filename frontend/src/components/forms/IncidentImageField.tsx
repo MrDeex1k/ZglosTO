@@ -1,5 +1,5 @@
 import { INCIDENT_IMAGE_MAX_BYTES } from '@zglosto/contracts';
-import { Upload, X } from 'lucide-react';
+import { ImagePlus, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -22,7 +22,7 @@ function SelectedImagePreview({ file, alt }: Readonly<{ file: File; alt: string 
         return () => URL.revokeObjectURL(previewUrl);
       }}
       alt={alt}
-      className="w-full h-48 object-cover rounded-lg"
+      className="h-40 w-full rounded-lg object-cover duration-200 animate-in fade-in-0 motion-reduce:animate-none sm:h-44"
     />
   );
 }
@@ -32,20 +32,26 @@ export function IncidentImageField({ value, errors, onChange }: Readonly<Inciden
   const [fileError, setFileError] = useState<string | null>(null);
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-2">
       {value === null ? (
         <Label htmlFor="image">{t(($) => $.incidents.reportForm.image.label)}</Label>
       ) : (
         <p>{t(($) => $.incidents.reportForm.image.label)}</p>
       )}
       {value === null ? (
-        <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
+        <div className="flex rounded-xl border border-dashed border-input bg-muted/50 transition-colors hover:border-primary/60 hover:bg-muted">
           <input
             id="image"
             type="file"
             accept="image/png,image/jpeg"
             className="peer sr-only"
-            aria-describedby="image-size-hint image-file-error imageFile-errors"
+            aria-describedby={[
+              'image-size-hint',
+              fileError === null ? null : 'image-file-error',
+              errors.length > 0 ? 'imageFile-errors' : null,
+            ]
+              .filter((id) => id !== null)
+              .join(' ')}
             aria-invalid={fileError !== null || errors.length > 0}
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -61,11 +67,13 @@ export function IncidentImageField({ value, errors, onChange }: Readonly<Inciden
           />
           <label
             htmlFor="image"
-            className="cursor-pointer flex flex-col items-center gap-2 rounded-md peer-focus-visible:ring-2 peer-focus-visible:ring-ring"
+            className="flex min-h-12 flex-1 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-4 py-3 peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50"
           >
-            <Upload className="w-8 h-8 text-gray-400" />
-            <span className="text-gray-600">{t(($) => $.incidents.reportForm.image.choose)}</span>
-            <span id="image-size-hint" className="text-gray-400">
+            <ImagePlus aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+            <span className="font-medium text-foreground">
+              {t(($) => $.incidents.reportForm.image.choose)}
+            </span>
+            <span id="image-size-hint" className="text-sm text-muted-foreground">
               {t(($) => $.incidents.reportForm.image.hint)}
             </span>
           </label>
@@ -77,6 +85,7 @@ export function IncidentImageField({ value, errors, onChange }: Readonly<Inciden
             file={value}
             alt={t(($) => $.incidents.reportForm.image.preview)}
           />
+          <p className="mt-1.5 truncate text-sm text-muted-foreground">{value.name}</p>
           <button
             type="button"
             aria-label={t(($) => $.incidents.reportForm.image.remove)}
@@ -84,7 +93,7 @@ export function IncidentImageField({ value, errors, onChange }: Readonly<Inciden
               setFileError(null);
               onChange(null);
             }}
-            className="absolute top-2 right-2 bg-destructive text-white p-1 rounded-full hover:bg-destructive/90 transition-colors"
+            className="absolute top-2 right-2 rounded-full bg-card p-1.5 text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             <X className="w-4 h-4" />
           </button>

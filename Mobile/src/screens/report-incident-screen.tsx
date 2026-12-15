@@ -20,6 +20,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
+import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
 
 import { createAuthenticatedFetch } from '@/api/authenticated-fetch';
 import { createApiClient } from '@/api/client';
@@ -28,6 +29,7 @@ import { useSession } from '@/auth/session-provider';
 import { ConnectivityNotice } from '@/components/feedback/connectivity-notice';
 import { FormFieldError } from '@/components/feedback/form-field-error';
 import { StatePanel } from '@/components/feedback/state-panel';
+import { StatusTrack } from '@/components/incidents/status-track';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -526,12 +528,16 @@ function ReportIncidentSuccess({
   );
   return (
     <SafeAreaView className="flex-1 justify-center bg-canvas p-6">
-      <View className="mx-auto w-full max-w-xl gap-6">
+      <Animated.View
+        entering={FadeInDown.duration(420).reduceMotion(ReduceMotion.System)}
+        style={{ alignSelf: 'center', gap: 24, maxWidth: 576, width: '100%' }}
+      >
         <Badge>{t(($) => $.mobile.reportIncident.successBadge)}</Badge>
         <Text accessibilityLiveRegion="polite" accessibilityRole="header" variant="title">
           {notice.title}
         </Text>
         <Text className="text-lg leading-[1.56] text-muted">{notice.message}</Text>
+        <StatusTrack status="reported" />
         <Card className="gap-2">
           <Text variant="caption">{t(($) => $.mobile.reportIncident.reportNumber)}</Text>
           <Text className="font-semibold">{response.incydent.id_zgloszenia}</Text>
@@ -544,7 +550,7 @@ function ReportIncidentSuccess({
         <Button onPress={onReset} variant="secondary">
           {t(($) => $.mobile.reportIncident.reportAnother)}
         </Button>
-      </View>
+      </Animated.View>
     </SafeAreaView>
   );
 }
@@ -637,9 +643,9 @@ function IncidentSubmissionProgress({ progress }: { progress: SubmissionProgress
         <View
           accessibilityRole="progressbar"
           accessibilityValue={{ max: 100, min: 0, now: percentage }}
-          className="h-2 overflow-hidden rounded-full bg-gray-200"
+          className="h-2 overflow-hidden rounded-full bg-border"
         >
-          <View className="h-full rounded-full bg-ink" style={{ width: `${percentage}%` }} />
+          <View className="h-full rounded-full bg-primary" style={{ width: `${percentage}%` }} />
         </View>
       )}
     </View>

@@ -54,7 +54,7 @@ describe('locale contract', () => {
 
   test('creates an isolated translated i18next instance', async () => {
     const instance = await createI18n('en');
-    expect(instance.t(($) => $.incidents.status.reported)).toBe('REPORTED');
+    expect(instance.t(($) => $.incidents.status.reported)).toBe('Reported');
   });
 
   test('keeps the permanent 112 notice available in both supported languages', () => {

@@ -10,6 +10,7 @@ import { useReducedMotionPreference } from '@/accessibility/use-reduced-motion';
 import { resolvePublicAssetUrl } from '@/api/white-label';
 import { ConnectivityNotice } from '@/components/feedback/connectivity-notice';
 import { StatePanel } from '@/components/feedback/state-panel';
+import { StatusTrack } from '@/components/incidents/status-track';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -130,16 +131,12 @@ function ReadyIncidentDetailsScreen({
         contentInsetAdjustmentBehavior="automatic"
       >
         <View className="gap-3">
-          <View className="self-start rounded-full bg-green-100 px-3 py-1.5">
-            <Text className="text-xs font-bold text-success">
-              {t(($) => $.mobile.publicFeed.resolved)}
-            </Text>
-          </View>
           <Text accessibilityRole="header" variant="title">
             {incident.opis_zgloszenia}
           </Text>
           <Text className="text-lg leading-[1.56] text-muted">{incident.adres_zgloszenia}</Text>
         </View>
+        <StatusTrack status="resolved" />
 
         {isOffline ? (
           <ConnectivityNotice hasCachedData variant="offline" />
