@@ -2,9 +2,9 @@ import { ScrollView, View, SafeAreaView } from '@/components/ui/native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { NativeChoice } from '@/components/ui/native-choice';
 import { BackButton } from '@/components/ui/back-button';
 import { Card } from '@/components/ui/card';
+import { LanguageMenu } from '@/components/ui/language-menu';
 import { Text } from '@/components/ui/text';
 import { useLocale } from '@/i18n/i18n-provider';
 
@@ -41,9 +41,9 @@ export function LanguageSettingsScreen() {
           </Text>
         </View>
 
-        <Card>
-          <NativeChoice
-            disabled={state === 'saving'}
+        <Card className="flex-row items-center justify-between gap-3 py-3">
+          <Text className="font-semibold">{t(($) => $.common.language)}</Text>
+          <LanguageMenu
             label={t(($) => $.mobile.languageSettings.title)}
             onSelect={changeLocale}
             options={[
