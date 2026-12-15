@@ -10,7 +10,9 @@ fi
 backup_directory=$1
 shift
 source "$(dirname "${BASH_SOURCE[0]}")/lib/compose-maintenance.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/compose-backup-archive.sh"
 umask 077
+load_backup_age_recipient
 
 # A private, newly created directory prevents other local users from reading
 # reports or replacing output files with symlinks during pg_dump/archive writes.
@@ -22,7 +24,7 @@ while :; do
         printf 'Backup ancestors must be existing directories without symlinks: %s\n' "$checked" >&2
         exit 65
     fi
-    metadata=$(stat -c '%u %a' "$checked" 2>/dev/null) || metadata=$(stat -f '%u %Lp' "$checked")
+    metadata=$(stat -c '%u %a' "$checked" 2>/dev/null) || metadata=$(stat -f '%u %Mp%Lp' "$checked")
     read -r owner mode <<< "$metadata"
     if [ "$owner" -ne 0 ] && [ "$owner" -ne "$EUID" ]; then
         printf 'Untrusted backup directory owner: %s\n' "$checked" >&2
@@ -57,8 +59,8 @@ stop_for_maintenance nginx authorization backend media_worker
 
 printf '[backup] Auditing Object Storage references\n'
 set +e
-"${operations_compose[@]}" run --rm --no-deps -T backend bun dist/operations/object-storage-audit-cli.js \
-  > "$backup_directory/object-storage-audit.json"
+write_backup_file object-storage-audit.json \
+  "${operations_compose[@]}" run --rm --no-deps -T backend bun dist/operations/object-storage-audit-cli.js
 audit_status=$?
 set -e
 if [ "$audit_status" -ne 0 ] && [ "$audit_status" -ne 2 ]; then
@@ -67,27 +69,26 @@ if [ "$audit_status" -ne 0 ] && [ "$audit_status" -ne 2 ]; then
 fi
 
 printf '[backup] Creating PostgreSQL logical backup through the direct connection\n'
-"${compose[@]}" exec -T database /usr/local/bin/load-container-secrets sh -c \
-  'pg_dump --dbname="$DATABASE_DIRECT_URL" --format=custom --no-owner --no-privileges' \
-  > "$backup_directory/database.dump"
+write_backup_file database.dump \
+  "${compose[@]}" exec -T database /usr/local/bin/load-container-secrets sh -c \
+  'pg_dump --dbname="$DATABASE_DIRECT_URL" --format=custom --no-owner --no-privileges'
 
 printf '[backup] Creating provider-neutral Object Storage archive\n'
-"${operations_compose[@]}" run --rm --no-deps -T backend bun dist/operations/object-storage-archive-cli.js backup \
-  > "$backup_directory/object-storage.ndjson.gz"
+write_backup_file object-storage.ndjson.gz \
+  "${operations_compose[@]}" run --rm --no-deps -T backend bun dist/operations/object-storage-archive-cli.js backup
 
 created_at=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
-printf 'format=zglosto-compose-backup\nversion=1\ncreated_at=%s\n' "$created_at" \
-  > "$backup_directory/metadata.txt"
+write_backup_file metadata.txt printf 'format=zglosto-compose-backup\nversion=1\ncreated_at=%s\n' "$created_at"
 
-if command -v sha256sum >/dev/null 2>&1; then
-  (cd "$backup_directory" && sha256sum database.dump object-storage.ndjson.gz metadata.txt object-storage-audit.json) \
-    > "$backup_directory/SHA256SUMS"
-else
-  (cd "$backup_directory" && shasum -a 256 database.dump object-storage.ndjson.gz metadata.txt object-storage-audit.json) \
-    > "$backup_directory/SHA256SUMS"
+checksum_files=("${backup_payload[@]}")
+if [ -n "$backup_age_recipient" ]; then
+  checksum_files=("${backup_payload[@]/%/.age}")
 fi
+(cd "$backup_directory" && write_backup_file SHA256SUMS backup_checksums "${checksum_files[@]}")
 
 printf '[backup] Completed: %s\n' "$backup_directory"
 if [ "$audit_status" -eq 2 ]; then
-  printf '[backup] WARNING: the pre-backup audit found missing or orphaned objects; inspect object-storage-audit.json\n' >&2
+  audit_report=object-storage-audit.json
+  if [ -n "$backup_age_recipient" ]; then audit_report="$audit_report.age"; fi
+  printf '[backup] WARNING: the pre-backup audit found missing or orphaned objects; inspect %s\n' "$audit_report" >&2
 fi

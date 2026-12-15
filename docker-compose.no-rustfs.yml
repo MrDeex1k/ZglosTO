@@ -37,6 +37,8 @@ services:
         '-c',
         'ssl_min_protocol_version=TLSv1.3',
         '-c',
+        'ssl_groups=X25519MLKEM768:X25519:prime256v1',
+        '-c',
         'hba_file=/etc/postgresql/pg_hba.conf',
       ]
     volumes:
@@ -56,7 +58,10 @@ services:
     healthcheck:
       test:
         [
-          'CMD-SHELL',
+          'CMD',
+          '/usr/local/bin/load-container-secrets',
+          'sh',
+          '-ec',
           'psql -v ON_ERROR_STOP=1 "$${DATABASE_DIRECT_URL}" -c "SELECT 1" >/dev/null 2>&1',
         ]
       interval: 4s

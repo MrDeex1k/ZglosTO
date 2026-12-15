@@ -115,6 +115,24 @@ issue_certificate \
   'DNS:rabbitmq,DNS:localhost,IP:127.0.0.1'
 issue_certificate \
   "$SERVICE_DIR" \
+  'backend-server' \
+  'backend-server' \
+  'serverAuth' \
+  'DNS:backend,DNS:localhost,IP:127.0.0.1'
+issue_certificate \
+  "$SERVICE_DIR" \
+  'frontend-server' \
+  'frontend-server' \
+  'serverAuth' \
+  'DNS:frontend,DNS:localhost,IP:127.0.0.1'
+issue_certificate \
+  "$SERVICE_DIR" \
+  'rustfs-server' \
+  'rustfs-server' \
+  'serverAuth' \
+  'DNS:rustfs,DNS:localhost,IP:127.0.0.1'
+issue_certificate \
+  "$SERVICE_DIR" \
   'backend-client' \
   'backend-client' \
   'clientAuth' \
@@ -184,7 +202,10 @@ openssl verify \
   -CAfile "$SERVICE_DIR/ca.crt" \
   "$SERVICE_DIR/authorization-server.crt" \
   "$SERVICE_DIR/llm-gateway-server.crt" \
-  "$SERVICE_DIR/rabbitmq-server.crt" >/dev/null
+  "$SERVICE_DIR/rabbitmq-server.crt" \
+  "$SERVICE_DIR/backend-server.crt" \
+  "$SERVICE_DIR/frontend-server.crt" \
+  "$SERVICE_DIR/rustfs-server.crt" >/dev/null
 openssl verify \
   -purpose sslclient \
   -CAfile "$SERVICE_DIR/ca.crt" \

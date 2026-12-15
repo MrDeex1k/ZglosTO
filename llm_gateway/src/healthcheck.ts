@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { request } from 'node:https';
+import { HYBRID_INTERNAL_TLS_GROUPS } from '@zglosto/contracts';
 
 // Liveness must not restart a healthy process while replay protection warms up.
 const ready = process.argv.includes('--ready') && process.env.LLM_RUNTIME !== 'disabled';
@@ -11,6 +12,7 @@ const outgoing = request(
       process.env.LLM_GATEWAY_HEALTHCHECK_CERT_PATH ??
         '/run/secrets/service/llm-gateway-healthcheck-client.crt',
     ),
+    ecdhCurve: HYBRID_INTERNAL_TLS_GROUPS,
     key: readFileSync(
       process.env.LLM_GATEWAY_HEALTHCHECK_KEY_PATH ??
         '/run/secrets/service/llm-gateway-healthcheck-client.key',

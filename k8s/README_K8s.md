@@ -236,7 +236,9 @@ kind load docker-image zglosto/backend:zglosto-2026-07-18-step9
 ## 2) Konfiguracja (Secrets i ConfigMaps)
 
 - `config/white-label/zglosto.yaml` pozostaje źródłem prawdy miasta. Po zmianie wykonaj
-  `bun run config:k8s:sync`; `bun run check` wykrywa nieaktualną kopię.
+  `bun run config:k8s:sync`; `bun run check` wykrywa nieaktualną kopię. Ta sama komenda
+  kopiuje `frontend/production.conf` (ConfigMap `frontend-nginx-config`) i
+  `scripts/provision-storage-iam.sh` (komponent `rustfs`), które współdzieli Compose.
 - `k8s/base/config/runtime.env` zawiera wyłącznie publiczną konfigurację runtime.
 - Kustomize generuje obie ConfigMapy jako immutable z hashem treści w nazwie.
 - Przed wdrożeniem utwórz wszystkie zasoby opisane bez wartości w

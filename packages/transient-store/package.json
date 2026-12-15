@@ -19,6 +19,7 @@
     "typecheck": "bun run --bun tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@zglosto/contracts": "workspace:*",
     "redis": "6.4.0"
   },
   "devDependencies": {

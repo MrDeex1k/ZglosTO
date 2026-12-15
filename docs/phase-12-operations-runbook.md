@@ -10,10 +10,24 @@ PHASE12_HOST_KIND=local-development bun run phase12:host
 bun run phase12:dmr
 ```
 
-Prawdziwy DNS, zaufany certyfikat publiczny, HSTS i publiczne sondy sprawdza:
+Prawdziwy DNS, zaufany certyfikat publiczny, HSTS, hybrydową wymianę kluczy `X25519MLKEM768`
+(dla CDN/public, opcjonalnego hosta uploadu i bezpośredniego originu) oraz publiczne sondy
+sprawdza:
 
 ```bash
-PHASE12_PUBLIC_BASE_URL=https://zglosto.example.org bun run phase12:edge
+PHASE12_PUBLIC_BASE_URL=https://zglosto.example.org \
+PHASE12_UPLOAD_ORIGIN=https://uploads.zglosto.example.org \
+PHASE12_ORIGIN_CONNECT_HOST=203.0.113.20 \
+PHASE12_REQUIRE_PQC=1 bun run phase12:edge
+```
+
+Dla wewnętrznych odcinków TLS 1.3 (PgBouncer przez STARTTLS, PostgreSQL, RabbitMQ, RustFS,
+Backend, Frontend, Authorization mTLS i LLM Gateway) wykonaj odczytową weryfikację bez zmiany
+wdrożenia:
+
+```bash
+PHASE12_TRANSPORT_TARGETS_FILE=/etc/zglosto/pqc-transport-targets.json \
+  bun run phase12:pqc:transport
 ```
 
 Testy integracyjne usuwają wyłącznie izolowane projekty i wolumeny o nazwach Fazy 12,

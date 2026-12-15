@@ -6,6 +6,8 @@ ingressClass:
   isDefaultClass: false
   name: traefik
 providers:
+  kubernetesCRD:
+    enabled: true
   kubernetesIngress:
     enabled: true
     ingressClass: traefik

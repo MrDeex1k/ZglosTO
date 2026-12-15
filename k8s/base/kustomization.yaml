@@ -57,6 +57,15 @@ configMapGenerator:
       immutable: true
       labels:
         app.kubernetes.io/component: white-label-config
+  # Generated from frontend/production.conf by bun run config:k8s:sync.
+  - name: frontend-nginx-config
+    namespace: zglosto
+    files:
+      - default.conf=config/generated/frontend-nginx.conf
+    options:
+      immutable: true
+      labels:
+        app.kubernetes.io/component: frontend-nginx-config
 
 labels:
   - pairs:

@@ -158,6 +158,72 @@ try {
   });
 }
 
+function inspectPqcHostTools(): {
+  age: { installed: boolean; pqSupported: boolean; version: string };
+  openssl: { installed: boolean; version: string; x25519MlKem768Supported: boolean };
+  openssh: {
+    installed: boolean;
+    mlkem768x25519Supported: boolean;
+    sntrup761x25519Supported: boolean;
+    version: string;
+  };
+} {
+  let opensslVersion = 'unavailable';
+  let opensslInstalled = false;
+  let x25519MlKem768Supported = false;
+  try {
+    opensslVersion = commandOutput('openssl', ['version']);
+    opensslInstalled = opensslVersion.length > 0;
+    const groups = commandOutput('openssl', ['list', '-tls-groups']);
+    x25519MlKem768Supported = groups.includes('X25519MLKEM768');
+  } catch {
+    // OpenSSL CLI or TLS group listing unavailable on this host.
+  }
+
+  let sshVersion = 'unavailable';
+  let sshInstalled = false;
+  let mlkem768x25519Supported = false;
+  let sntrup761x25519Supported = false;
+  try {
+    const kexAlgorithms = commandOutput('ssh', ['-Q', 'kex']);
+    sshInstalled = kexAlgorithms.length > 0;
+    mlkem768x25519Supported = kexAlgorithms.includes('mlkem768x25519-sha256');
+    sntrup761x25519Supported = kexAlgorithms.includes('sntrup761x25519-sha512');
+    sshVersion = commandOutput('sh', ['-c', 'ssh -V 2>&1']);
+  } catch {
+    // OpenSSH client unavailable on this host.
+  }
+
+  let ageVersion = 'unavailable';
+  let ageInstalled = false;
+  let agePqSupported = false;
+  try {
+    ageVersion = commandOutput('age', ['--version']);
+    ageInstalled = ageVersion.length > 0;
+    const keygenHelp = commandOutput('sh', ['-c', 'age-keygen -h 2>&1']);
+    agePqSupported = keygenHelp.includes('-pq');
+  } catch {
+    // age CLI unavailable on this host.
+  }
+
+  return {
+    age: { installed: ageInstalled, pqSupported: agePqSupported, version: ageVersion },
+    openssl: {
+      installed: opensslInstalled,
+      version: opensslVersion,
+      x25519MlKem768Supported,
+    },
+    openssh: {
+      installed: sshInstalled,
+      mlkem768x25519Supported,
+      sntrup761x25519Supported,
+      version: sshVersion,
+    },
+  };
+}
+
+const pqcReadiness = inspectPqcHostTools();
+
 const report = {
   schemaVersion: 1,
   phase: '12',
@@ -174,6 +240,7 @@ const report = {
     diskTotalGiB,
   },
   runtime: { dockerServerVersion, composeVersion, modelRunner: modelRunner.split('\n')[0] },
+  pqcReadiness,
   checks,
   passed: checks.every(({ passed }: Check) => passed),
 };

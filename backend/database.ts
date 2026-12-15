@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { HYBRID_INTERNAL_TLS_GROUPS } from '@zglosto/contracts';
 import { Pool, type QueryResultRow } from 'pg';
 import { validateDatabaseConnectionEnvironment } from './config/env.ts';
 import type {
@@ -18,6 +19,7 @@ const pool = new Pool({
   ssl: {
     ca: readFileSync(databaseEnvironment.tlsCaPath, 'utf8'),
     minVersion: 'TLSv1.3',
+    ecdhCurve: HYBRID_INTERNAL_TLS_GROUPS,
     rejectUnauthorized: true,
   },
 });

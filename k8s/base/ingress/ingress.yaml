@@ -3,6 +3,8 @@ kind: Ingress
 metadata:
   name: zglosto-ingress
   namespace: zglosto
+  annotations:
+    traefik.ingress.kubernetes.io/router.tls.options: zglosto-public-tls13@kubernetescrd
 spec:
   rules:
     - host: zglosto.example.invalid
@@ -19,3 +21,25 @@ spec:
     - hosts:
         - zglosto.example.invalid
       secretName: zglosto-public-tls
+---
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata:
+  name: public-tls13
+  namespace: zglosto
+spec:
+  # Inherit Go's hybrid key exchange groups and classical fallbacks.
+  minVersion: VersionTLS13
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: nginx-internal-tls13
+  namespace: zglosto
+spec:
+  # Verify internal Nginx TLS 1.3 behind Traefik while inheriting Go hybrid KEX.
+  serverName: nginx.zglosto.svc.cluster.local
+  insecureSkipVerify: false
+  minVersion: VersionTLS13
+  rootCAs:
+    - secret: zglosto-nginx-server-tls

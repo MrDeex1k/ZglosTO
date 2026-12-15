@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import {
   BackendEnvironmentSchema,
   validateAuthorizationEnvironment,
@@ -39,6 +39,7 @@ beforeEach(() => {
   delete process.env.INCIDENT_GLOBAL_RATE_LIMIT_WINDOW_MS;
   delete process.env.INCIDENT_GLOBAL_RATE_LIMIT_MAX_REQUESTS;
   delete process.env.SERVICE_NAME;
+  delete process.env.S3_TLS_CA_PATH;
   process.env.DATABASE_URL = 'postgresql://app:secret@database:54325/zglosto_db';
   process.env.DATABASE_TLS_CA_PATH = '/run/secrets/database/ca.crt';
   process.env.AUTH_SERVICE_URL = 'https://authorization:9956';
@@ -191,6 +192,29 @@ test('requires a browser-visible Object Storage endpoint for the backend', () =>
   expect(() => validateObjectStorageEnvironment()).toThrow(
     'Missing required environment variable: S3_PUBLIC_ENDPOINT',
   );
+});
+
+test('requires HTTPS for production upload and all Object Storage endpoints', () => {
+  vi.stubEnv('NODE_ENV', 'production');
+  try {
+    expect(() => validateObjectStorageEnvironment()).toThrow('S3_ENDPOINT must use https://');
+    process.env.S3_ENDPOINT = 'http://rustfs:9000';
+    expect(() => validateObjectStorageEnvironment()).toThrow('S3_ENDPOINT must use https://');
+    process.env.S3_ENDPOINT = 'https://rustfs:9000';
+    process.env.S3_TLS_CA_PATH = '/run/secrets/service_ca';
+    process.env.S3_PUBLIC_ENDPOINT = 'http://uploads.example.test';
+    expect(() => validateObjectStorageEnvironment()).toThrow(
+      'S3_PUBLIC_ENDPOINT must use https://',
+    );
+    process.env.S3_PUBLIC_ENDPOINT = 'https://uploads.example.test';
+    expect(validateObjectStorageEnvironment()).toMatchObject({
+      endpoint: 'https://rustfs:9000',
+      publicEndpoint: 'https://uploads.example.test',
+      tlsCaPath: '/run/secrets/service_ca',
+    });
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
 
 test('validates explicit PostgreSQL pool limits', () => {

@@ -8,6 +8,7 @@ import {
 } from 'node:http2';
 import { TLSSocket } from 'node:tls';
 import { getRequestListener } from '@hono/node-server';
+import { HYBRID_INTERNAL_TLS_GROUPS } from '@zglosto/contracts';
 import type { LlmGatewayEnvironment } from './environment.ts';
 
 type GatewayFetch = Parameters<typeof getRequestListener>[0];
@@ -65,6 +66,7 @@ export function startMtlsGatewayServer(
       allowHTTP1: true,
       ALPNProtocols: ['http/1.1'],
       minVersion: 'TLSv1.3',
+      ecdhCurve: HYBRID_INTERNAL_TLS_GROUPS,
       rejectUnauthorized: true,
       requestCert: true,
     },

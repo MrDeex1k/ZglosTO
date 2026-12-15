@@ -35,6 +35,7 @@ services:
       DATABASE_DIRECT_URL: !reset null
       DATABASE_DIRECT_URL_FILE: /run/secrets/database_direct_url
       PGSSLROOTCERT: /run/secrets/database_ca
+      ZGLOSTO_PGBACKREST_CIPHER_PASS_FILE: /run/secrets/pgbackrest_cipher_pass
       POSTGRES_TLS_CERT_PATH: /run/secrets/postgres_server_cert
       POSTGRES_TLS_KEY_PATH: /run/secrets/postgres_server_key
     volumes: !override
@@ -46,6 +47,7 @@ services:
       - database_media_worker_password
       - database_ca
       - database_direct_url
+      - pgbackrest_cipher_pass
       - postgres_password
       - postgres_server_cert
       - postgres_server_key
@@ -96,6 +98,7 @@ services:
       RABBITMQ_USER_FILE: !reset null
       RABBITMQ_PASSWORD_FILE: !reset null
       RABBITMQ_DEFAULT_USER_FILE: /run/secrets/rabbitmq_user
+      RABBITMQ_HEALTHCHECK_CA_FILE: /run/secrets/service_ca
       RABBITMQ_DEFAULT_PASS_FILE: /run/secrets/rabbitmq_password
     volumes: !override
       - rabbitmq-data:/var/lib/rabbitmq
@@ -161,6 +164,10 @@ services:
       AUTH_SERVICE_CA_PATH: /run/secrets/service_ca
       AUTH_SERVICE_CERT_PATH: /run/secrets/backend_client_cert
       AUTH_SERVICE_KEY_PATH: /run/secrets/backend_client_key
+      BACKEND_TLS_CA_PATH: /run/secrets/service_ca
+      BACKEND_TLS_CERT_PATH: /run/secrets/backend_server_cert
+      BACKEND_TLS_KEY_PATH: /run/secrets/backend_server_key
+      BACKEND_TLS_SERVER_NAME: backend
       LLM_GATEWAY_CA_PATH: /run/secrets/service_ca
       LLM_GATEWAY_CERT_PATH: /run/secrets/backend_client_cert
       LLM_GATEWAY_KEY_PATH: /run/secrets/backend_client_key
@@ -169,6 +176,8 @@ services:
     secrets:
       - backend_client_cert
       - backend_client_key
+      - backend_server_cert
+      - backend_server_key
       - database_ca
       - backend_database_url
       - llm_hmac_key
@@ -176,6 +185,12 @@ services:
       - s3_access_key_id
       - s3_secret_access_key
       - service_ca
+    healthcheck:
+      test: ['CMD', 'bun', 'dist/nest/health/healthcheck.js']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
     pids_limit: 192
     cpus: 2
     mem_limit: 1g
@@ -236,6 +251,34 @@ services:
     <<: *production-defaults
     image: ${FRONTEND_IMAGE:?FRONTEND_IMAGE must come from the verified production build}
     build: !reset null
+    configs:
+      - source: frontend_production_config
+        target: /etc/nginx/conf.d/default.conf
+        mode: 0444
+    secrets:
+      # Same paths as the zglosto-frontend-tls Secret in Kubernetes, so both
+      # runtimes share frontend/production.conf unchanged.
+      - source: frontend_server_cert
+        target: /run/secrets/frontend/tls.crt
+      - source: frontend_server_key
+        target: /run/secrets/frontend/tls.key
+    # BusyBox wget in the slim NGINX image never verifies certificates; the flag only
+    # silences its warning. Peer verification is enforced by NGINX upstreams and phase 12.
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'wget',
+          '--no-check-certificate',
+          '-q',
+          '-O',
+          '/dev/null',
+          'https://127.0.0.1:8080/health/ready',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
     read_only: true
     cap_drop:
       - ALL
@@ -262,6 +305,8 @@ services:
       - public_tls_cert
       - public_tls_key
       - service_ca
+    # BusyBox wget in the slim NGINX image never verifies certificates; the flag only
+    # silences its warning. Peer verification is enforced by NGINX upstreams and phase 12.
     healthcheck:
       test:
         [
@@ -294,6 +339,8 @@ networks:
     internal: true
 
 configs:
+  frontend_production_config:
+    file: ./frontend/production.conf
   nginx_production_config:
     file: ./nginx/production.conf
   rabbitmq_production_config:
@@ -312,6 +359,14 @@ secrets:
     file: ${ZTO_SECRETS_DIR:?ZTO_SECRETS_DIR is required}/backend-client.crt
   backend_client_key:
     file: ${ZTO_SECRETS_DIR:?ZTO_SECRETS_DIR is required}/backend-client.key
+  backend_server_cert:
+    file: ${ZTO_SECRETS_DIR:?ZTO_SECRETS_DIR is required}/backend-server.crt
+  backend_server_key:
+    file: ${ZTO_SECRETS_DIR:?ZTO_SECRETS_DIR is required}/backend-server.key
+  frontend_server_cert:
+    file: ${ZTO_SECRETS_DIR:?ZTO_SECRETS_DIR is required}/frontend-server.crt
+  frontend_server_key:
+    file: ${ZTO_SECRETS_DIR:?ZTO_SECRETS_DIR is required}/frontend-server.key
   better_auth_secret:
     file: ${ZTO_SECRETS_DIR:?ZTO_SECRETS_DIR is required}/better-auth-secret
   database_ca:
@@ -332,6 +387,8 @@ secrets:
     file: ${ZTO_SECRETS_DIR:?ZTO_SECRETS_DIR is required}/llm-gateway-server.key
   llm_hmac_key:
     file: ${ZTO_SECRETS_DIR:?ZTO_SECRETS_DIR is required}/llm-hmac-key
+  pgbackrest_cipher_pass:
+    file: ${ZTO_SECRETS_DIR:?ZTO_SECRETS_DIR is required}/pgbackrest-cipher-pass
   pgbouncer_server_cert:
     file: ${ZTO_SECRETS_DIR:?ZTO_SECRETS_DIR is required}/pgbouncer-server.crt
   pgbouncer_server_key:

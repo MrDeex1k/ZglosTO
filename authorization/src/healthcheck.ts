@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { request } from 'node:https';
+import { HYBRID_INTERNAL_TLS_GROUPS } from '@zglosto/contracts';
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -17,6 +18,7 @@ await new Promise<void>((resolve, reject) => {
     {
       ca: readFileSync(required('AUTHORIZATION_HEALTHCHECK_CA_PATH')),
       cert: readFileSync(required('AUTHORIZATION_HEALTHCHECK_CERT_PATH')),
+      ecdhCurve: HYBRID_INTERNAL_TLS_GROUPS,
       hostname: '127.0.0.1',
       key: readFileSync(required('AUTHORIZATION_HEALTHCHECK_KEY_PATH')),
       method: 'GET',
