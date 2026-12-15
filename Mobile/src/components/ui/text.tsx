@@ -1,5 +1,6 @@
 import { Text as NativeText } from '@/components/ui/native';
 import { forwardRef, type ComponentProps } from 'react';
+import type { TextStyle } from 'react-native';
 
 import { cn } from '@/lib/cn';
 import { faceForClassName, type TextFace, useFontsReady } from '@/theme/fonts';
@@ -26,21 +27,31 @@ const variantFaces: Record<NonNullable<TextProps['variant']>, TextFace> = {
   title: 'display',
 };
 
+/** Allocated once so list rows do not build a style object and array on every render. */
+const FACE_STYLES: Record<TextFace, TextStyle> = {
+  display: { fontFamily: mobileTokens.fonts.display, fontWeight: 'normal' },
+  displayBold: { fontFamily: mobileTokens.fonts.displayBold, fontWeight: 'normal' },
+  text: { fontFamily: mobileTokens.fonts.text, fontWeight: 'normal' },
+  textMedium: { fontFamily: mobileTokens.fonts.textMedium, fontWeight: 'normal' },
+  textBold: { fontFamily: mobileTokens.fonts.textBold, fontWeight: 'normal' },
+};
+
 export const Text = forwardRef<NativeText, TextProps>(function Text(
   { className, selectable = true, style, variant = 'body', ...props },
   ref,
 ) {
   const fontsReady = useFontsReady();
-  const face = faceForClassName(className, variantFaces[variant]);
+  const mergedClassName = cn(variantClasses[variant], className);
+  // Read the merged classes so an overriding weight ("font-bold font-normal") picks the right face.
+  const face = faceForClassName(mergedClassName, variantFaces[variant]);
+  const faceStyle = FACE_STYLES[face];
 
   return (
     <NativeText
       ref={ref}
-      className={cn(variantClasses[variant], className)}
+      className={mergedClassName}
       selectable={selectable}
-      style={
-        fontsReady ? [{ fontFamily: mobileTokens.fonts[face], fontWeight: 'normal' }, style] : style
-      }
+      style={fontsReady ? (style ? [faceStyle, style] : faceStyle) : style}
       {...props}
     />
   );
