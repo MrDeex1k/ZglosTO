@@ -38,7 +38,7 @@ function RootNavigator() {
         />
         <Stack.Screen
           name="+not-found"
-          options={{ title: t(($) => $.mobile.routes.notFoundTitle) }}
+          options={{ headerShown: false, title: t(($) => $.mobile.routes.notFoundTitle) }}
         />
         <Stack.Protected guard={session.status !== 'authenticated'}>
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
