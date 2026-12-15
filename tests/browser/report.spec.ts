@@ -198,25 +198,28 @@ test('locks the form while the report is sending and keeps an editable draft aft
     await answered;
     await route.fulfill({ status: 503, json: { error: 'Unavailable' } });
   });
-  const request = page.waitForRequest(
-    (item) => item.method() === 'POST' && item.url().endsWith(reportPath),
-  );
-  await form.getByRole('button', { name: 'Wyślij zgłoszenie' }).click();
-  await request;
+  // Release the held route even when an assertion fails, so the handler never dangles.
+  try {
+    const request = page.waitForRequest(
+      (item) => item.method() === 'POST' && item.url().endsWith(reportPath),
+    );
+    await form.getByRole('button', { name: 'Wyślij zgłoszenie' }).click();
+    await request;
 
-  await expect(form.getByRole('button', { name: /Wysyłanie/ })).toBeDisabled();
-  await expect(form.getByLabel(/^Adres lub miejsce/)).toBeDisabled();
-  await expect(form.getByLabel(/^Co się stało/)).toBeDisabled();
-  await expect(form.getByRole('radio', { name: /Drogi i chodniki/ })).toBeDisabled();
-  await expect(form.getByRole('button', { name: 'Zamknij' })).toBeDisabled();
+    await expect(form.getByRole('button', { name: /Wysyłanie/ })).toBeDisabled();
+    await expect(form.getByLabel(/^Adres lub miejsce/)).toBeDisabled();
+    await expect(form.getByLabel(/^Co się stało/)).toBeDisabled();
+    await expect(form.getByRole('radio', { name: /Drogi i chodniki/ })).toBeDisabled();
+    await expect(form.getByRole('button', { name: 'Zamknij' })).toBeDisabled();
 
-  await page.keyboard.press('Escape');
-  await page.goBack();
-  await expect(page).toHaveURL(/\/$/);
-  await expect(form).toBeVisible();
-  await expect(page.getByRole('alertdialog', { name: 'Odrzucić zgłoszenie?' })).toHaveCount(0);
-
-  respond();
+    await page.keyboard.press('Escape');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(form).toBeVisible();
+    await expect(page.getByRole('alertdialog', { name: 'Odrzucić zgłoszenie?' })).toHaveCount(0);
+  } finally {
+    respond();
+  }
   const failure = page.getByRole('alertdialog');
   await expect(failure).toContainText('Błąd wysyłania');
   await failure.getByRole('button', { name: 'Wróć do formularza' }).click();
