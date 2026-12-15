@@ -4,13 +4,13 @@ import { Link } from 'expo-router';
 
 import { useTranslation } from 'react-i18next';
 
-import { StatusTrackMini, useIncidentStatusLabel } from '@/components/incidents/status-track';
+import { formatIncidentStatusLabel, StatusTrackMini } from '@/components/incidents/status-track';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 
 export function ServiceIncidentCard({ incident }: { incident: CurrentIncidentListItemDto }) {
   const { t } = useTranslation();
-  const statusLabel = useIncidentStatusLabel()(incident.status_incydentu);
+  const statusLabel = formatIncidentStatusLabel(t, incident.status_incydentu);
 
   return (
     <Link
@@ -25,7 +25,7 @@ export function ServiceIncidentCard({ incident }: { incident: CurrentIncidentLis
       >
         <Card className="gap-2.5">
           <View className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <StatusTrackMini status={incident.status_incydentu} />
+            <StatusTrackMini label={statusLabel} status={incident.status_incydentu} />
             <Text className="text-right" variant="caption">
               {incident.sprawdzenie_incydentu
                 ? t(($) => $.mobile.service.verified)

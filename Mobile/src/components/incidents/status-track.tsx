@@ -1,6 +1,8 @@
 import { View } from '@/components/ui/native';
 import type { IncidentStatusCode } from '@zglosto/contracts';
+import type { TFunction } from 'i18next';
 import { useEffect } from 'react';
+import type { ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Animated, {
   Easing,
@@ -34,20 +36,52 @@ const STAGE_COLOR: Record<IncidentStatusCode, string> = {
   resolved: mobileTokens.colors.success,
 };
 
-export function useIncidentStatusLabel(): (status: IncidentStatusCode) => string {
-  const { t } = useTranslation();
-  return (status) =>
-    status === 'reported'
-      ? t(($) => $.incidents.status.reported)
-      : status === 'in_progress'
-        ? t(($) => $.incidents.status.inProgress)
-        : t(($) => $.incidents.status.resolved);
+/** Pure status label, so list rows can share one `t` instead of subscribing per component. */
+export function formatIncidentStatusLabel(t: TFunction, status: IncidentStatusCode): string {
+  return status === 'reported'
+    ? t(($) => $.incidents.status.reported)
+    : status === 'in_progress'
+      ? t(($) => $.incidents.status.inProgress)
+      : t(($) => $.incidents.status.resolved);
 }
 
-/** Compact row variant: three short segments and the stage name. */
-export function StatusTrackMini({ status }: { status: IncidentStatusCode }) {
-  const label = useIncidentStatusLabel();
-  const current = STAGES.indexOf(status);
+function stageIndex(status: IncidentStatusCode): number {
+  return Math.max(0, STAGES.indexOf(status));
+}
+
+const FILL_STATIC_STYLE: ViewStyle = {
+  borderRadius: 999,
+  height: 4,
+  left: 0,
+  position: 'absolute',
+  transformOrigin: 'left',
+  width: '100%',
+};
+
+const DOT_STYLES: readonly ViewStyle[] = STAGES.map((_, index) => ({
+  left: `${(index / (STAGES.length - 1)) * 100}%`,
+  marginLeft: -7,
+}));
+
+/**
+ * Compact row variant: three short segments and the stage name. Lists pass `label` so each row
+ * does not subscribe to translations again.
+ */
+export function StatusTrackMini({ label, status }: { label?: string; status: IncidentStatusCode }) {
+  return label === undefined ? (
+    <TranslatedStatusTrackMini status={status} />
+  ) : (
+    <StatusTrackMiniView label={label} status={status} />
+  );
+}
+
+function TranslatedStatusTrackMini({ status }: { status: IncidentStatusCode }) {
+  const { t } = useTranslation();
+  return <StatusTrackMiniView label={formatIncidentStatusLabel(t, status)} status={status} />;
+}
+
+function StatusTrackMiniView({ label, status }: { label: string; status: IncidentStatusCode }) {
+  const current = stageIndex(status);
 
   return (
     <View className="flex-row items-center gap-2">
@@ -62,7 +96,7 @@ export function StatusTrackMini({ status }: { status: IncidentStatusCode }) {
           />
         ))}
       </View>
-      <Text className={cn('text-sm font-bold', STAGE_TEXT[status])}>{label(status)}</Text>
+      <Text className={cn('text-sm font-bold', STAGE_TEXT[status])}>{label}</Text>
     </View>
   );
 }
@@ -70,9 +104,9 @@ export function StatusTrackMini({ status }: { status: IncidentStatusCode }) {
 /** Three-stop progress line for the details screens; the fill eases in unless motion is reduced. */
 export function StatusTrack({ status }: { status: IncidentStatusCode }) {
   const { t } = useTranslation();
-  const label = useIncidentStatusLabel();
   const reduceMotion = useReducedMotionPreference();
-  const current = STAGES.indexOf(status);
+  const current = stageIndex(status);
+  const statusLabel = formatIncidentStatusLabel(t, status);
   const target = current / (STAGES.length - 1);
   const progress = useSharedValue(reduceMotion ? target : 0);
 
@@ -82,27 +116,21 @@ export function StatusTrack({ status }: { status: IncidentStatusCode }) {
       : withTiming(target, { duration: 600, easing: Easing.bezier(0.25, 1, 0.5, 1) });
   }, [progress, reduceMotion, target]);
 
-  const fillStyle = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
+  // scaleX stays on the compositor; animating width would re-run layout every frame.
+  const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: progress.value }] }));
 
   return (
     <View
-      accessibilityLabel={`${t(($) => $.incidents.track.label)}: ${label(status)}`}
+      accessibilityLabel={`${t(($) => $.incidents.track.label)}: ${statusLabel}`}
       accessibilityRole="progressbar"
+      accessibilityValue={{ max: STAGES.length - 1, min: 0, now: current, text: statusLabel }}
       accessible
       className="gap-3"
     >
-      <View className="mx-2 h-1 justify-center rounded-full bg-border">
+      <View className="mx-2 h-3.5 justify-center">
+        <View className="h-1 w-full rounded-full bg-border" />
         <Animated.View
-          style={[
-            {
-              backgroundColor: STAGE_COLOR[status],
-              borderRadius: 999,
-              height: 4,
-              left: 0,
-              position: 'absolute',
-            },
-            fillStyle,
-          ]}
+          style={[FILL_STATIC_STYLE, { backgroundColor: STAGE_COLOR[status] }, fillStyle]}
         />
         {STAGES.map((stage, index) => (
           <View
@@ -113,7 +141,7 @@ export function StatusTrack({ status }: { status: IncidentStatusCode }) {
                 ? cn('border-surface', STAGE_FILL[status])
                 : 'border-border bg-surface',
             )}
-            style={{ left: `${(index / (STAGES.length - 1)) * 100}%`, marginLeft: -7 }}
+            style={DOT_STYLES[index]}
           />
         ))}
       </View>
@@ -132,7 +160,7 @@ export function StatusTrack({ status }: { status: IncidentStatusCode }) {
                   : 'text-muted',
             )}
           >
-            {label(stage)}
+            {formatIncidentStatusLabel(t, stage)}
           </Text>
         ))}
       </View>

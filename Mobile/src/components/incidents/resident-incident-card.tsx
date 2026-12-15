@@ -4,7 +4,7 @@ import { Link } from 'expo-router';
 
 import { useTranslation } from 'react-i18next';
 
-import { StatusTrackMini, useIncidentStatusLabel } from '@/components/incidents/status-track';
+import { formatIncidentStatusLabel, StatusTrackMini } from '@/components/incidents/status-track';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { useLocale } from '@/i18n/i18n-provider';
@@ -28,7 +28,7 @@ export function ResidentIncidentCard({ config, incident }: ResidentIncidentCardP
   const { locale } = useLocale();
   const { t } = useTranslation();
   const service = serviceLabel(config, incident.typ_sluzby, locale);
-  const statusLabel = useIncidentStatusLabel()(incident.status_incydentu);
+  const statusLabel = formatIncidentStatusLabel(t, incident.status_incydentu);
 
   return (
     <Link
@@ -43,7 +43,7 @@ export function ResidentIncidentCard({ config, incident }: ResidentIncidentCardP
       >
         <Card className="gap-2.5">
           <View className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <StatusTrackMini status={incident.status_incydentu} />
+            <StatusTrackMini label={statusLabel} status={incident.status_incydentu} />
             <Text className="shrink text-right" variant="caption">
               {service}
             </Text>
