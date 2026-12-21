@@ -4,8 +4,8 @@
 
 Widoki zostały przeanalizowane w:
 
-- `frontend/src/app/route-views.tsx`;
-- `frontend/src/components/AppViews.tsx`;
+- `frontend/src/app/route-views/`;
+- `frontend/src/components/HomeView.tsx`, `ResidentDashboard.tsx` i `ServiceDashboard.tsx`;
 - formularzach logowania, rejestracji i zgłoszenia;
 - kartach oraz dialogach mieszkańca, służb i admina;
 - `frontend/src/App.css`;

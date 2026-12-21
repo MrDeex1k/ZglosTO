@@ -35,7 +35,11 @@ interface AdminIncidentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUpdateService: (incidentId: string, newService: string) => Promise<void>;
-  onUpdate: (incident: Incident, values: IncidentStatusFormValues) => Promise<void>;
+  onUpdate: (
+    incident: Incident,
+    values: IncidentStatusFormValues,
+    resendAll: boolean,
+  ) => Promise<void>;
 }
 
 function AdminIncidentInformation({ incident }: Readonly<{ incident: Incident }>) {
@@ -251,6 +255,9 @@ function AdminIncidentDialogContent({
     },
   });
   const [statusSaveFailed, setStatusSaveFailed] = useState(false);
+  // After a failed save the server may hold only some of the changes, so `incident`
+  // is no longer a reliable baseline and the next attempt resends every field.
+  const saveUnconfirmed = useRef(false);
   const statusDefaultValues: IncidentStatusFormValues = {
     checked: incident.checked,
     adminStatus: incident.adminStatus,
@@ -261,14 +268,16 @@ function AdminIncidentDialogContent({
       onSubmit: incidentStatusFormSchema,
     },
     onSubmit: async ({ value }) => {
-      if (saving.current || statusSaveFailed) return;
+      if (saving.current) return;
       const status = incidentStatusFormSchema.parse(value);
       saving.current = true;
       setIsSaving(true);
+      setStatusSaveFailed(false);
       try {
-        await onUpdate(incident, status);
+        await onUpdate(incident, status, saveUnconfirmed.current);
         onOpenChange(false);
       } catch {
+        saveUnconfirmed.current = true;
         setStatusSaveFailed(true);
       }
       saving.current = false;
@@ -291,7 +300,7 @@ function AdminIncidentDialogContent({
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!statusForm.state.isSubmitting && !serviceForm.state.isSubmitting) {
+        if (!isSaving && !statusForm.state.isSubmitting && !serviceForm.state.isSubmitting) {
           onOpenChange(nextOpen);
         }
       }}
@@ -412,7 +421,10 @@ function AdminIncidentDialogContent({
                         aria-pressed={field.state.value}
                         variant={field.state.value ? 'default' : 'outline'}
                         className={field.state.value ? 'bg-success hover:bg-success/90' : ''}
-                        onClick={() => field.handleChange(true)}
+                        onClick={() => {
+                          setStatusSaveFailed(false);
+                          field.handleChange(true);
+                        }}
                       >
                         {t(($) => $.incidents.serviceDialog.yes)}
                       </Button>
@@ -421,7 +433,10 @@ function AdminIncidentDialogContent({
                         aria-pressed={!field.state.value}
                         variant={!field.state.value ? 'default' : 'outline'}
                         className={!field.state.value ? 'bg-foreground hover:bg-foreground/85' : ''}
-                        onClick={() => field.handleChange(false)}
+                        onClick={() => {
+                          setStatusSaveFailed(false);
+                          field.handleChange(false);
+                        }}
                       >
                         {t(($) => $.incidents.serviceDialog.no)}
                       </Button>
@@ -443,7 +458,9 @@ function AdminIncidentDialogContent({
                       items={statusItems}
                       value={field.state.value}
                       onValueChange={(value) => {
-                        if (isIncidentStatus(value)) field.handleChange(value);
+                        if (!isIncidentStatus(value)) return;
+                        setStatusSaveFailed(false);
+                        field.handleChange(value);
                       }}
                     >
                       <SelectTrigger id="admin-incident-status" className="w-full">
@@ -479,7 +496,7 @@ function AdminIncidentDialogContent({
                   <Button
                     type="submit"
                     className="w-full bg-brand-primary hover:bg-brand-primary/90"
-                    disabled={!canSubmit || isSubmitting || isSaving || statusSaveFailed}
+                    disabled={!canSubmit || isSubmitting || isSaving}
                   >
                     {t(($) => $.admin.incidentDialog.saveStatus)}
                   </Button>

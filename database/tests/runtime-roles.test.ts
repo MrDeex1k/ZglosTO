@@ -239,6 +239,8 @@ test('three SCRAM logins retain identity through PgBouncer and reject wrong/admi
     // oxlint-disable-next-line no-await-in-loop
     expect(await allowed(user, 'SELECT current_user')).toBe(user);
     // oxlint-disable-next-line no-await-in-loop
+    expect(await allowed(user, 'SHOW statement_timeout')).toBe('15s');
+    // oxlint-disable-next-line no-await-in-loop
     expect((await sql(user, 'SELECT 1', true, 'wrong-fixture-password')).code).not.toBe(0);
   }
   expect((await sql('zglosto_admin', 'SELECT 1', true)).code).not.toBe(0);

@@ -10,6 +10,7 @@ import {
   type MessageEnvelopeV1,
 } from '@zglosto/contracts';
 import { addCounter, recordHistogram } from '@zglosto/observability';
+import { isObjectNotFound } from '../../storage/s3-object-storage.ts';
 import { ObjectStorageService } from '../modules/storage/object-storage.service.ts';
 import { CorrelationContext } from '../platform/correlation-context.ts';
 import { StructuredLogger } from '../platform/structured-logger.ts';
@@ -169,9 +170,15 @@ export class MediaMessageHandler {
     try {
       return await this.storage.getObject(objectKey);
     } catch (error: unknown) {
-      throw new MediaProcessingError('storage_read_failed', true, 'Could not read source image', {
-        cause: error,
-      });
+      // A missing object never comes back. A missing bucket is a configuration problem.
+      const missing =
+        isObjectNotFound(error) && !(error instanceof Error && error.name === 'NoSuchBucket');
+      throw new MediaProcessingError(
+        'storage_read_failed',
+        !missing,
+        'Could not read source image',
+        { cause: error },
+      );
     }
   }
 

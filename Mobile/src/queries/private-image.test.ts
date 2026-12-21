@@ -2,9 +2,16 @@ import type { IncidentImageRef } from '@zglosto/contracts';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test, vi } from 'vitest';
 
-const { load, store } = vi.hoisted(() => ({ load: vi.fn(), store: vi.fn() }));
+const { find, load, store } = vi.hoisted(() => ({
+  find: vi.fn((_file: unknown): string | null => null),
+  load: vi.fn(),
+  store: vi.fn(),
+}));
 vi.mock('@/api/private-image', () => ({ loadPrivateImage: load }));
-vi.mock('@/storage/private-image-cache', () => ({ storePrivateImage: store }));
+vi.mock('@/storage/private-image-cache', () => ({
+  findCachedPrivateImage: find,
+  storePrivateImage: store,
+}));
 import { createApiClient } from '@/api/client';
 import { privateImageQueryOptions } from './private-image';
 
@@ -44,5 +51,29 @@ test('a late image response cannot recreate private files after query removal', 
   await Promise.resolve();
   expect(store).not.toHaveBeenCalled();
   expect(client.getQueryData(options.queryKey)).toBeUndefined();
+  client.clear();
+});
+
+test('a file already in the private cache is reused without a download', async () => {
+  load.mockClear();
+  find.mockReturnValueOnce('file:///cache/image.png');
+  const client = new QueryClient();
+  const uri = await client.fetchQuery(
+    privateImageQueryOptions({
+      client: createApiClient({ origin: 'https://city.example' }),
+      origin: 'https://city.example',
+      userId: 'user-1',
+      image,
+    }),
+  );
+  expect(uri).toBe('file:///cache/image.png');
+  expect(find).toHaveBeenLastCalledWith({
+    checksumSha256: image.original.checksumSha256,
+    imageId: image.id,
+    mimeType: 'image/png',
+    sizeBytes: 3,
+    userId: 'user-1',
+  });
+  expect(load).not.toHaveBeenCalled();
   client.clear();
 });

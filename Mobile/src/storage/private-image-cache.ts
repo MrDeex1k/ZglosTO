@@ -52,6 +52,27 @@ export function storePrivateImage({
   return file.uri;
 }
 
+// The size check rejects a file whose write was interrupted.
+export function findCachedPrivateImage({
+  checksumSha256,
+  imageId,
+  mimeType,
+  sizeBytes,
+  userId,
+}: {
+  checksumSha256: string;
+  imageId: string;
+  mimeType: string;
+  sizeBytes: number;
+  userId: string;
+}): string | null {
+  const file = new File(
+    userDirectory(userId),
+    privateImageCacheFileName(imageId, checksumSha256, mimeType),
+  );
+  return file.exists && file.size === sizeBytes ? file.uri : null;
+}
+
 export function clearPrivateImageCache(): void {
   const directory = rootDirectory();
   if (directory.exists) directory.delete();

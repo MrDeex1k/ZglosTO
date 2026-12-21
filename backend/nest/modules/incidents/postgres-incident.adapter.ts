@@ -22,7 +22,6 @@ import {
   parseServiceStatisticRow,
   parseServiceIncidentListRow,
   parseUpdatedUserPermissionsRow,
-  parseUserIdRow,
 } from '../../../lib/database-records.ts';
 import {
   INCIDENT_IMAGE_JOINS,
@@ -453,18 +452,15 @@ export class PostgresIncidentAdapter extends IncidentDomainPort {
     command: UpdateUserPermissionsCommand,
   ): Promise<UpdatedUserPermissions | null> {
     await this.ready();
-    const userResult = await this.database.query('SELECT id FROM "user" WHERE email = $1', [
-      command.email,
-    ]);
-    const userRow = userResult.rows[0] ?? null;
-    if (userRow === null) return null;
-    const userId = parseUserIdRow(userRow, 'betterAuthUser');
+    // The scalar subquery fails instead of updating several accounts that differ only by case.
     const result = await this.database.query(
       `UPDATE uzytkownicy
        SET uprawnienia = $1, service_key = $2
-       WHERE id_uzytkownika = $3
+       WHERE id_uzytkownika = (
+         SELECT id FROM "user" WHERE LOWER(email) = LOWER(BTRIM($3))
+       )
        RETURNING id_uzytkownika, uprawnienia, service_key AS "serviceKey"`,
-      [command.role, command.serviceKey, userId],
+      [command.role, command.serviceKey, command.email],
     );
     const row = result.rows[0] ?? null;
     return row === null ? null : parseUpdatedUserPermissionsRow(row, 'updatedUserPermissions');

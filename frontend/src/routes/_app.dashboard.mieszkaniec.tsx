@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import { ensureDashboardIncidentData } from '../app/dashboard-query-options';
 import { requireUserRole } from '../app/router-auth';
-import { ResidentDashboardRouteView } from '../app/route-views';
+import { ResidentDashboardRouteView } from '../app/route-views/resident-dashboard';
 import { IncidentRouteError } from '../components/IncidentRouteError';
 
 export const Route = createFileRoute('/_app/dashboard/mieszkaniec')({

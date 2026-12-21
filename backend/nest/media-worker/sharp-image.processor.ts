@@ -17,6 +17,17 @@ const MIME_BY_FORMAT: Readonly<Record<string, string>> = {
   webp: 'image/webp',
 };
 
+// The header can be valid while the pixel data is not, so libvips loaders report corrupt
+// input only while encoding. Memory exhaustion in a loader is still worth a retry.
+const DECODE_ERROR =
+  /^(?:vipsjpeg|vipspng|gifload(?:_buffer)?|webp2vips|webpload(?:_buffer)?):|^input (?:buffer|file)|corrupt|premature end|unsupported/i;
+
+function isDecodeError(error: unknown): boolean {
+  return (
+    error instanceof Error && DECODE_ERROR.test(error.message) && !/memory/i.test(error.message)
+  );
+}
+
 export interface ProcessedImage {
   body: Uint8Array;
   height: number;
@@ -43,7 +54,7 @@ export class SharpImageProcessor {
     const input = Buffer.from(source.body);
     const image = sharp(input, {
       autoOrient: true,
-      failOn: 'warning',
+      failOn: 'error',
       limitInputChannels: 4,
       limitInputPixels: this.environment.maxInputPixels,
       pages: 1,
@@ -69,6 +80,11 @@ export class SharpImageProcessor {
         })
         .toBuffer({ resolveWithObject: true });
     } catch (error: unknown) {
+      if (isDecodeError(error)) {
+        throw new MediaProcessingError('invalid_content', false, 'Image cannot be decoded', {
+          cause: error,
+        });
+      }
       throw new MediaProcessingError('processing_failed', true, 'Could not encode WebP', {
         cause: error,
       });

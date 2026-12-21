@@ -15,11 +15,14 @@ vi.mock('pg', () => ({
     async end() {}
   },
 }));
+import { addCounter, recordHistogram } from '@zglosto/observability';
 import { DatabaseService } from './database.service.ts';
 
 beforeEach(() => {
   mocks.query.mockReset();
   mocks.release.mockReset();
+  vi.mocked(addCounter).mockClear();
+  vi.mocked(recordHistogram).mockClear();
 });
 function database() {
   return new DatabaseService({ register: vi.fn() } as unknown as GracefulShutdownRegistry);
@@ -46,5 +49,28 @@ test('a successful transaction returns a reusable connection', async () => {
   await expect(service.transaction(async () => 7)).resolves.toBe(7);
   expect(mocks.query.mock.calls.map(([sql]) => sql)).toEqual(['BEGIN', 'COMMIT']);
   expect(mocks.release).toHaveBeenCalledExactlyOnceWith(false);
+  await service.close();
+});
+
+test('queries inside a transaction record operation metrics', async () => {
+  mocks.query.mockImplementation(async (sql: string) => {
+    if (sql.startsWith('UPDATE')) throw new Error('write failed');
+    return { rows: [] };
+  });
+  const service = database();
+  await expect(
+    service.transaction(async (client) => {
+      await client.query('SELECT 1');
+      await client.query('UPDATE incydenty SET revision = 1');
+    }),
+  ).rejects.toThrow('write failed');
+  expect(vi.mocked(addCounter).mock.calls).toEqual([
+    ['zglosto_database_operations', 1, { operation: 'SELECT', result: 'success' }],
+    ['zglosto_database_operations', 1, { operation: 'UPDATE', result: 'error' }],
+  ]);
+  expect(vi.mocked(recordHistogram).mock.calls.map(([, , attributes]) => attributes)).toEqual([
+    { operation: 'SELECT' },
+    { operation: 'UPDATE' },
+  ]);
   await service.close();
 });

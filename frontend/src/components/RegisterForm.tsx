@@ -52,7 +52,7 @@ export function RegisterForm({ onLoginClick, onRegisterSuccess }: RegisterFormPr
           name: registration.name,
         },
         {
-          onSuccess: (context) => {
+          onSuccess: async (context) => {
             toast.success(
               t(($) => $.auth.registerSuccess),
               {
@@ -67,9 +67,9 @@ export function RegisterForm({ onLoginClick, onRegisterSuccess }: RegisterFormPr
               : 'mieszkaniec';
             const userEmail = user?.email ?? registration.email;
 
-            setTimeout(() => {
-              void onRegisterSuccess(userRole, userEmail);
-            }, 2000);
+            // Sign-up also signs the resident in, which remounts this form, so a delayed
+            // redirect would either leak past the unmount or be lost with it.
+            await onRegisterSuccess(userRole, userEmail);
           },
           onError: (context) => {
             let errorMessage = t(($) => $.auth.genericError);

@@ -14,6 +14,7 @@ import {
   basalCompletionPrompt,
   basalProbabilities,
   parseBasalClassification,
+  type BasalVariant,
 } from './basal.ts';
 
 export interface ModelRuntime {
@@ -110,12 +111,37 @@ function dockerModelRunnerEndpoint(
   return `${baseUrl}/engines/${environment.dockerModelRunnerEngine}/v1/${path}`;
 }
 
+// Readiness probes and the public status endpoint share one upstream request per interval.
+const HEALTH_CACHE_MS = 5_000;
+
+function cachedHealth(probe: () => Promise<LlmHealthResponse>): () => Promise<LlmHealthResponse> {
+  let cached: { expiresAt: number; value: LlmHealthResponse } | null = null;
+  let inFlight: Promise<LlmHealthResponse> | null = null;
+  return async () => {
+    if (cached !== null && performance.now() < cached.expiresAt) return cached.value;
+    inFlight ??= probe()
+      .then((value) => {
+        cached = { expiresAt: performance.now() + HEALTH_CACHE_MS, value };
+        return value;
+      })
+      .finally(() => {
+        inFlight = null;
+      });
+    return inFlight;
+  };
+}
+
+function basalVariant(model: string): BasalVariant {
+  return model.toLowerCase().includes('basal-omni') ? 'basal-omni-1.0-mini' : 'basal-2.0-mini';
+}
+
 function normalizedModelId(model: string): string {
   return model.startsWith('docker.io/') ? model.slice('docker.io/'.length) : model;
 }
 
 export class DockerModelRunnerRuntime implements ModelRuntime {
   readonly name = 'docker-model-runner';
+  readonly health = cachedHealth(() => this.probeHealth());
 
   constructor(private readonly environment: LlmGatewayEnvironment) {}
 
@@ -164,7 +190,10 @@ export class DockerModelRunnerRuntime implements ModelRuntime {
             max_tokens: 1,
             stream: false,
             logprobs: BASAL_LOGPROBS,
-            prompt: basalCompletionPrompt(request.description),
+            prompt: basalCompletionPrompt(
+              request.description,
+              basalVariant(this.environment.dockerModelRunnerModel),
+            ),
           }),
         },
         this.environment.upstreamTimeoutMs,
@@ -182,7 +211,7 @@ export class DockerModelRunnerRuntime implements ModelRuntime {
     }
   }
 
-  async health(): Promise<LlmHealthResponse> {
+  private async probeHealth(): Promise<LlmHealthResponse> {
     try {
       const payload = await fetchWithTimeout(
         dockerModelRunnerEndpoint(this.environment, 'models'),
@@ -228,6 +257,7 @@ function externalAuthorizationHeader(environment: LlmGatewayEnvironment): string
 
 export class OpenAiCompatibleRuntime implements ModelRuntime {
   readonly name = 'openai-compatible';
+  readonly health = cachedHealth(() => this.probeHealth());
   private readonly authorizationHeader: string;
 
   constructor(private readonly environment: LlmGatewayEnvironment) {
@@ -266,7 +296,7 @@ export class OpenAiCompatibleRuntime implements ModelRuntime {
     }
   }
 
-  async health(): Promise<LlmHealthResponse> {
+  private async probeHealth(): Promise<LlmHealthResponse> {
     try {
       const payload = await fetchWithTimeout(
         openAiCompatibleEndpoint(this.environment, 'models'),

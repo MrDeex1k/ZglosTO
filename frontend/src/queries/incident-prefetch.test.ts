@@ -16,9 +16,9 @@ vi.mock('../lib/incident-status', () => ({
   toIncidentDisplayStatus: (status: string) =>
     status === 'in_progress' ? 'in-progress' : status === 'reported' ? 'pending' : 'resolved',
 }));
-vi.mock('../services/api', () => apiMocks);
+vi.mock('../services/api', () => ({ ...apiMocks, ApiResponseError: class extends Error {} }));
 
-vi.mock('../app/route-views', () => ({ HomeRouteView: vi.fn() }));
+vi.mock('../app/route-views/home', () => ({ HomeRouteView: vi.fn() }));
 
 import { Route as homeRoute } from '../routes/_app.index';
 import { createAppQueryClient } from '../lib/query-client';

@@ -1,5 +1,6 @@
 import { ScrollView, View } from '@/components/ui/native';
 import { useQuery } from '@tanstack/react-query';
+import { DEPLOYMENT_TIMEZONE, formatDateTime } from '@zglosto/i18n';
 import { fetch as expoFetch } from 'expo/fetch';
 import { router, Stack } from 'expo-router';
 
@@ -152,7 +153,7 @@ function ReadyResidentIncidentDetails({
             {service?.label[locale] ?? incident.typ_sluzby}
           </Detail>
           <Detail label={t(($) => $.mobile.resident.reportedAt)}>
-            {incident.data_godzina_zgloszenia}
+            {formatDateTime(incident.data_godzina_zgloszenia, locale, DEPLOYMENT_TIMEZONE)}
           </Detail>
           <Detail label={t(($) => $.mobile.residentDetails.verification)}>
             {incident.sprawdzenie_incydentu

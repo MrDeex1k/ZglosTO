@@ -55,11 +55,12 @@ export async function saveServiceIncident(
 export async function saveAdminIncidentStatus(
   incident: Incident,
   { checked, adminStatus }: IncidentStatusFormValues,
+  resendAll = false,
 ): Promise<void> {
-  if (adminStatus !== incident.adminStatus) {
+  if (resendAll || adminStatus !== incident.adminStatus) {
     await updateIncidentStatus(incident.id, adminStatus);
   }
-  if (checked !== incident.checked) {
+  if (resendAll || checked !== incident.checked) {
     await updateIncidentVerification(incident.id, checked);
   }
 }
@@ -83,8 +84,15 @@ export function useAdminIncidentStatusMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ incident, values }: { incident: Incident; values: IncidentStatusFormValues }) =>
-      saveAdminIncidentStatus(incident, values),
+    mutationFn: ({
+      incident,
+      values,
+      resendAll,
+    }: {
+      incident: Incident;
+      values: IncidentStatusFormValues;
+      resendAll: boolean;
+    }) => saveAdminIncidentStatus(incident, values, resendAll),
     onSettled: () => invalidateIncidentQueries(queryClient),
   });
 }

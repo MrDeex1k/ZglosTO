@@ -91,6 +91,7 @@ async function subscribeForShutdown(handle: RabbitMqSubscription['handle']) {
   const order: string[] = [];
   let deliver: (message: AMQPMessage) => void = () => {};
   const channel = {
+    closed: false,
     basicConsume: vi.fn(
       async (_queue: string, _options: unknown, callback: (message: AMQPMessage) => void) => {
         deliver = callback;
@@ -118,7 +119,7 @@ async function subscribeForShutdown(handle: RabbitMqSubscription['handle']) {
     nack: vi.fn(),
     properties: {},
   } as unknown as AMQPMessage;
-  return { deliver: () => deliver(message), order, service, warn };
+  return { channel, deliver: () => deliver(message), order, service, warn };
 }
 
 test('cancels consumers and acknowledges in-flight work before closing channels', async () => {
@@ -159,4 +160,13 @@ test('closes channels after the drain limit when a delivery hangs', async () => 
     { event: 'rabbitmq.consumer.drain_timeout', inFlight: 1 },
     RabbitMqConsumerService.name,
   );
+});
+
+test('is healthy only while every registered consumer channel is open', async () => {
+  const { channel, service } = await subscribeForShutdown(async () => ({ kind: 'ack' }));
+  await expect(service.check()).resolves.toBeUndefined();
+  channel.closed = true;
+  await expect(service.check()).rejects.toThrow('RabbitMQ consumer is not active: test');
+  await service.close();
+  await expect(service.check()).rejects.toThrow('No RabbitMQ consumer is registered');
 });

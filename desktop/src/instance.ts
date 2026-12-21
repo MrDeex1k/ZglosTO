@@ -34,3 +34,14 @@ export function isOperationsNavigation(value: string, entry: URL): boolean {
     (target.pathname === operationsPath || target.pathname === `${operationsPath}/`)
   );
 }
+
+export function isGoogleMapsDirections(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const target = new URL(value);
+  return (
+    target.origin === 'https://www.google.com' &&
+    !target.username &&
+    !target.password &&
+    target.pathname === '/maps/dir/'
+  );
+}

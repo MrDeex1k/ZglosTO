@@ -153,7 +153,7 @@ export const plPLTranslation = {
       verified: 'sprawdzone',
       unverified: 'niesprawdzone',
       saveUnconfirmed:
-        'Zapis nie został potwierdzony. Zamknij okno i otwórz zgłoszenie ponownie, aby sprawdzić, które zmiany zapisano.',
+        'Zapis nie został potwierdzony. Część zmian mogła zostać zapisana. Sprawdź pola i zapisz ponownie.',
       loadFailed: 'Nie udało się pobrać aktualnej listy zgłoszeń.',
       openDetails: 'Otwórz szczegóły zgłoszenia {{description}}',
     },
@@ -822,7 +822,7 @@ export const enTranslation = {
       verified: 'verified',
       unverified: 'unverified',
       saveUnconfirmed:
-        'The save could not be confirmed. Close this window and reopen the report to see which changes were saved.',
+        'The save could not be confirmed. Some changes may already be saved. Check the fields and save again.',
       loadFailed: 'Could not load the latest reports.',
       openDetails: 'Open report details for {{description}}',
     },

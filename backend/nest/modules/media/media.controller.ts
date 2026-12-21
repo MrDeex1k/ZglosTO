@@ -18,6 +18,14 @@ import { AuthRequestContext } from '../auth-bridge/auth-request-context.ts';
 import { OptionalSession } from '../auth-bridge/auth.decorators.ts';
 import { IncidentMediaService } from './incident-media.service.ts';
 
+// If-None-Match uses weak comparison: proxies weaken the ETag when they compress a response.
+function matchesEtag(ifNoneMatch: string, etag: string): boolean {
+  return ifNoneMatch
+    .split(',')
+    .map((candidate) => candidate.trim().replace(/^W\//u, ''))
+    .some((candidate) => candidate === '*' || candidate === etag);
+}
+
 @ApiTags('images')
 @Controller('images')
 export class MediaController {
@@ -52,7 +60,7 @@ export class MediaController {
     const etag = `"sha256-${image.checksumSha256}"`;
     response.setHeader('Cache-Control', image.cacheControl);
     response.setHeader('ETag', etag);
-    if (request.headers['if-none-match'] === etag) {
+    if (matchesEtag(request.headers['if-none-match'] ?? '', etag)) {
       response.status(304).end();
       return;
     }

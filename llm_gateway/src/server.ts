@@ -31,7 +31,19 @@ const transient = createTransientStoreRuntime(
         connectTimeoutMs: 1_000,
       },
 );
-if (transient.store) await transient.store.connect();
+try {
+  await transient.store?.connect();
+} catch (error) {
+  // Readiness reports 503 and reconnects, so Redis can recover without a restart loop.
+  console.error(
+    JSON.stringify({
+      error: { name: error instanceof Error ? error.name : 'unknown' },
+      event: 'llm_gateway.redis.connection_failed',
+      level: 'error',
+      service: 'llm_gateway',
+    }),
+  );
+}
 const nonceConsumer = sharedNonceConsumer(transient.store, environment.authClockSkewSeconds);
 // Establish the Redis generation during startup rather than on the first resident request.
 if (environment.runtime !== 'disabled') void nonceConsumer.ready().catch(() => {});

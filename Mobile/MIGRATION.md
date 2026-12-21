@@ -49,7 +49,7 @@ klienta mobilnego.
   jeszcze nie `Mobile`;
 - `frontend/package.json:19-20` potwierdza użycie
   `@zglosto/contracts` i `@zglosto/i18n`;
-- `frontend/src/app/route-views.tsx:8-106` rozdziela widoki publiczne, auth i trzy
+- `frontend/src/app/route-views/` rozdziela widoki publiczne, auth i trzy
   role;
 - `docs/api-contracts-baseline.md:115-137` już definiuje docelowy transport sesji
   Expo;

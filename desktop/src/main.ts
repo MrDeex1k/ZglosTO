@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { app, BrowserWindow, dialog, session } from 'electron';
-import { isOperationsNavigation, operationsURL } from './instance.js';
+import { app, BrowserWindow, dialog, Menu, session, shell } from 'electron';
+import { isGoogleMapsDirections, isOperationsNavigation, operationsURL } from './instance.js';
 
 function configuredEntry(): URL {
   if (!app.isPackaged) return operationsURL(process.env.ZGLOSTO_DESKTOP_ORIGIN, true);
@@ -12,9 +12,38 @@ function configuredEntry(): URL {
   return operationsURL(config.origin);
 }
 
+// Replaces the default Electron menu, which links to Electron help and developer tools.
+function setApplicationMenu(): void {
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      {
+        label: app.name,
+        submenu: [
+          { role: 'reload', label: 'Odśwież' },
+          { role: 'close', label: 'Zamknij okno' },
+          { type: 'separator' },
+          { role: 'quit', label: 'Zakończ' },
+        ],
+      },
+      {
+        label: 'Edycja',
+        submenu: [
+          { role: 'undo', label: 'Cofnij' },
+          { role: 'redo', label: 'Ponów' },
+          { type: 'separator' },
+          { role: 'cut', label: 'Wytnij' },
+          { role: 'copy', label: 'Kopiuj' },
+          { role: 'paste', label: 'Wklej' },
+          { role: 'selectAll', label: 'Zaznacz wszystko' },
+        ],
+      },
+    ]),
+  );
+}
+
 function openOperationsWindow(entry: URL): BrowserWindow {
   const instance = createHash('sha256').update(entry.origin).digest('hex');
-  const profile = session.fromPartition(`persist:zglosto-operations-${instance}`, { cache: false });
+  const profile = session.fromPartition(`persist:zglosto-operations-${instance}`);
   profile.setPermissionCheckHandler(() => false);
   profile.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
 
@@ -34,7 +63,10 @@ function openOperationsWindow(entry: URL): BrowserWindow {
   });
 
   const contents = window.webContents;
-  contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  contents.setWindowOpenHandler((details) => {
+    if (isGoogleMapsDirections(details.url)) void shell.openExternal(details.url).catch(() => {});
+    return { action: 'deny' };
+  });
   contents.on('will-attach-webview', (event) => event.preventDefault());
   contents.on('will-frame-navigate', (event) => {
     if (!event.isMainFrame || !isOperationsNavigation(event.url, entry)) event.preventDefault();
@@ -96,11 +128,16 @@ if (!app.requestSingleInstanceLock()) {
     }
   };
 
+  // A launch that arrives before Electron is ready is covered by the window start() opens.
+  app.on('second-instance', () => {
+    if (app.isReady()) showWindow();
+  });
+
   async function start() {
     await app.whenReady();
+    setApplicationMenu();
     showWindow();
     app.on('activate', showWindow);
-    app.on('second-instance', showWindow);
   }
 
   void start();

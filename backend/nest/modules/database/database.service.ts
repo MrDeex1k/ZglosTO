@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { Injectable } from '@nestjs/common';
 import { HYBRID_INTERNAL_TLS_GROUPS } from '@zglosto/contracts';
 import { addCounter, recordHistogram } from '@zglosto/observability';
-import { Pool, type QueryResultRow } from 'pg';
+import { Pool, type PoolClient, type QueryResultRow } from 'pg';
 import { validateDatabaseConnectionEnvironment } from '../../../config/env.ts';
 import type {
   DatabaseClient,
@@ -31,22 +31,7 @@ export class DatabaseService extends DatabaseReadinessProbe implements Transacti
     text: string,
     parameters: readonly DatabaseParameter[] = [],
   ): Promise<DatabaseQueryResult> {
-    const operation = this.operation(text);
-    const startedAt = performance.now();
-    try {
-      const result = await this.pool().query<QueryResultRow>(text, [...parameters]);
-      addCounter('zglosto_database_operations', 1, { operation, result: 'success' });
-      return { rows: result.rows, rowCount: result.rowCount ?? result.rows.length };
-    } catch (error: unknown) {
-      addCounter('zglosto_database_operations', 1, { operation, result: 'error' });
-      throw error;
-    } finally {
-      recordHistogram(
-        'zglosto_database_operation_duration_seconds',
-        (performance.now() - startedAt) / 1_000,
-        { operation },
-      );
-    }
+    return this.measured(this.pool(), text, parameters);
   }
 
   async transaction<Result>(
@@ -54,13 +39,8 @@ export class DatabaseService extends DatabaseReadinessProbe implements Transacti
   ): Promise<Result> {
     const poolClient = await this.pool().connect();
     const transactionClient: DatabaseClient = {
-      query: async (
-        text: string,
-        parameters: readonly DatabaseParameter[] = [],
-      ): Promise<DatabaseQueryResult> => {
-        const result = await poolClient.query<QueryResultRow>(text, [...parameters]);
-        return { rows: result.rows, rowCount: result.rowCount ?? result.rows.length };
-      },
+      query: (text, parameters: readonly DatabaseParameter[] = []) =>
+        this.measured(poolClient, text, parameters),
     };
 
     let releaseError: Error | false = false;
@@ -99,6 +79,9 @@ export class DatabaseService extends DatabaseReadinessProbe implements Transacti
         connectionTimeoutMillis: environment.connectionTimeoutMs,
         idleTimeoutMillis: environment.idleTimeoutMs,
         max: environment.poolMax,
+        // The server cancels first; the client limit covers an unresponsive connection.
+        statement_timeout: 15_000,
+        query_timeout: 20_000,
         ssl: {
           ca: readFileSync(environment.tlsCaPath, 'utf8'),
           minVersion: 'TLSv1.3',
@@ -114,6 +97,29 @@ export class DatabaseService extends DatabaseReadinessProbe implements Transacti
       });
     }
     return this.poolInstance;
+  }
+
+  private async measured(
+    connection: Pool | PoolClient,
+    text: string,
+    parameters: readonly DatabaseParameter[],
+  ): Promise<DatabaseQueryResult> {
+    const operation = this.operation(text);
+    const startedAt = performance.now();
+    try {
+      const result = await connection.query<QueryResultRow>(text, [...parameters]);
+      addCounter('zglosto_database_operations', 1, { operation, result: 'success' });
+      return { rows: result.rows, rowCount: result.rowCount ?? result.rows.length };
+    } catch (error: unknown) {
+      addCounter('zglosto_database_operations', 1, { operation, result: 'error' });
+      throw error;
+    } finally {
+      recordHistogram(
+        'zglosto_database_operation_duration_seconds',
+        (performance.now() - startedAt) / 1_000,
+        { operation },
+      );
+    }
   }
 
   private operation(text: string): string {

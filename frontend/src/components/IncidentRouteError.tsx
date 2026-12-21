@@ -2,7 +2,7 @@ import { useRouter, type ErrorComponentProps } from '@tanstack/react-router';
 import { AlertTriangle } from 'lucide-react';
 
 import { useAppRouteState } from '../app/app-route-state';
-import { AppShell } from './AppViews';
+import { AppShell } from './AppShell';
 import { Button } from './ui/button';
 
 export function IncidentRouteError(_props: ErrorComponentProps) {

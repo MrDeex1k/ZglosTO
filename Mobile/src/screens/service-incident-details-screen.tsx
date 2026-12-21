@@ -1,5 +1,6 @@
 import { ScrollView, View } from '@/components/ui/native';
 import type { IncidentStatusCode } from '@zglosto/contracts';
+import { DEPLOYMENT_TIMEZONE, formatDateTime } from '@zglosto/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetch as expoFetch } from 'expo/fetch';
 import { router, Stack } from 'expo-router';
@@ -31,6 +32,7 @@ import {
   serviceMutationFailureAction,
   type ServiceMutationFailureAction,
 } from '@/features/service-incidents/service-phase5-policy';
+import { useLocale } from '@/i18n/i18n-provider';
 import { useNetworkAvailability } from '@/queries/network-state';
 import { logger } from '@/observability/logger';
 import { queryKeys } from '@/queries/query-keys';
@@ -65,6 +67,7 @@ function ReadyServiceIncidentDetails({
   session: Extract<ReturnType<typeof useSession>['session'], { status: 'authenticated' }>;
   sessionContext: ReturnType<typeof useSession>;
 }) {
+  const { locale } = useLocale();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const networkAvailability = useNetworkAvailability();
@@ -111,6 +114,9 @@ function ReadyServiceIncidentDetails({
   const statusMutation = useMutation({
     mutationFn: ({ revision, status }: { revision: number; status: IncidentStatusCode }) =>
       updateServiceIncidentStatus({ client, incidentId, revision, status }),
+    onMutate: () => {
+      mutationStartedAt.current = performance.now();
+    },
     onError: async (error) => {
       const action = serviceMutationFailureAction(error);
       if (action === 'silent') return;
@@ -132,6 +138,9 @@ function ReadyServiceIncidentDetails({
   const verificationMutation = useMutation({
     mutationFn: ({ revision, verified }: { revision: number; verified: boolean }) =>
       updateServiceIncidentVerification({ client, incidentId, revision, verified }),
+    onMutate: () => {
+      mutationStartedAt.current = performance.now();
+    },
     onError: async (error) => {
       const action = serviceMutationFailureAction(error);
       if (action === 'silent') return;
@@ -157,7 +166,6 @@ function ReadyServiceIncidentDetails({
     statusMutation.reset();
     verificationMutation.reset();
     setMutationFeedback(null);
-    mutationStartedAt.current = performance.now();
     statusMutation.mutate({ revision: incident.revision, status });
   };
   const startVerificationMutation = (verified: boolean) => {
@@ -165,7 +173,6 @@ function ReadyServiceIncidentDetails({
     statusMutation.reset();
     verificationMutation.reset();
     setMutationFeedback(null);
-    mutationStartedAt.current = performance.now();
     verificationMutation.mutate({ revision: incident.revision, verified });
   };
 
@@ -230,7 +237,7 @@ function ReadyServiceIncidentDetails({
             {incident.mail_zglaszajacego}
           </Detail>
           <Detail label={t(($) => $.mobile.resident.reportedAt)}>
-            {incident.data_godzina_zgloszenia}
+            {formatDateTime(incident.data_godzina_zgloszenia, locale, DEPLOYMENT_TIMEZONE)}
           </Detail>
           <Detail label={t(($) => $.mobile.incidentDetails.address)}>
             {incident.adres_zgloszenia}

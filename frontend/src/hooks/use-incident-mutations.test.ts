@@ -215,6 +215,19 @@ it.each(['admin', 'sluzby'])(
   },
 );
 
+it('resends an unchanged admin status after an unconfirmed save', async () => {
+  const fetch = stubFetch().mockImplementation(async () =>
+    Response.json({ success: true, incydent: updatedIncident, revision: 8 }),
+  );
+
+  await saveAdminIncidentStatus(incident, { checked: false, adminStatus: 'reported' }, true);
+
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+    '/api/admin/incydenty/report-1/status',
+    '/api/admin/incydenty/report-1/sprawdzenie',
+  ]);
+});
+
 it('saves the service role and its service key in one request', async () => {
   const fetch = stubFetch().mockResolvedValueOnce(new Response(null, { status: 204 }));
 

@@ -129,7 +129,11 @@ interface IncidentListViewProps {
   onSelect: (incident: Incident | null) => void;
   onFilterChange: (filter: 'ALL' | IncidentStatusCode) => void;
   onUpdateService: (incidentId: string, service: string) => Promise<void>;
-  onUpdate: (incident: Incident, values: IncidentStatusFormValues) => Promise<void>;
+  onUpdate: (
+    incident: Incident,
+    values: IncidentStatusFormValues,
+    resendAll: boolean,
+  ) => Promise<void>;
 }
 
 function IncidentListView({
@@ -403,8 +407,12 @@ export function AdminPanel({ owner }: { owner: string }) {
     setStatusFilter('ALL');
     setSelectedIncident(null);
   };
-  const updateIncident = async (incident: Incident, values: IncidentStatusFormValues) => {
-    await statusMutation.mutateAsync({ incident, values });
+  const updateIncident = async (
+    incident: Incident,
+    values: IncidentStatusFormValues,
+    resendAll: boolean,
+  ) => {
+    await statusMutation.mutateAsync({ incident, values, resendAll });
   };
   const updateService = async (incidentId: string, service: string) => {
     await serviceMutation.mutateAsync({ incidentId, service });

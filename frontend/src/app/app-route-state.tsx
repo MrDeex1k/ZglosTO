@@ -18,14 +18,14 @@ import {
 } from 'react';
 
 import type { IncidentPagination } from '../components/IncidentPageControls';
-import type { NavigationProps } from '../components/AppViews';
+import type { NavigationProps } from '../components/AppShell';
 import { Toaster } from '../components/ui/sonner';
 import { useIncidentData } from '../hooks/use-incident-data';
 import { signOut, useSession, type AuthSession } from '../lib/auth-client';
 import { incidentQueryKeys } from '../queries/incidents';
 import type { Incident, ServiceIncident } from '../types/incident';
 import { getDashboardPath, operationsSessionKey } from './app-route-paths';
-import { homePathForUser, parseLocalRedirect } from './route-access';
+import { homePathForUser, isProtectedPath, parseLocalRedirect } from './route-access';
 
 interface AppRouteState {
   navigation: NavigationProps;
@@ -168,10 +168,10 @@ function ScopedAppRouteStateProvider({
     await router.invalidate();
     const safeRedirectPath = parseLocalRedirect(redirectPath);
     if (safeRedirectPath !== null) {
-      router.history.push(safeRedirectPath);
+      router.history.replace(safeRedirectPath);
       return;
     }
-    await navigate({ to: getDashboardPath(role) });
+    await navigate({ to: getDashboardPath(role), replace: true });
   };
   const navigation: NavigationProps = {
     operations,
@@ -219,7 +219,8 @@ function ScopedAppRouteStateProvider({
     completeAuthentication,
   };
 
-  if (isSessionLoading) {
+  // Public views stay usable while the session loads or when the auth service is down.
+  if (isSessionLoading && isProtectedPath(pathname)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center">

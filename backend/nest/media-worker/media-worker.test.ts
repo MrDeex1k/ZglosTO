@@ -40,6 +40,7 @@ function createRuntime(
   healthFile: string,
   failRabbitMq = false,
 ): {
+  consumerCheck: ReturnType<typeof vi.fn<() => Promise<void>>>;
   cleanupBatch: ReturnType<typeof vi.fn<(signal: AbortSignal) => Promise<void>>>;
   databaseCheck: ReturnType<typeof vi.fn>;
   loggerSink: MemoryLogSink;
@@ -55,6 +56,7 @@ function createRuntime(
   const rabbitMqCheck = failRabbitMq
     ? vi.fn(async () => Promise.reject(new Error('broker unavailable')))
     : vi.fn(async () => Promise.resolve());
+  const consumerCheck = vi.fn<() => Promise<void>>(async () => {});
   const loggerSink = new MemoryLogSink();
   const logger = new StructuredLogger(
     new CorrelationContext(),
@@ -66,12 +68,21 @@ function createRuntime(
   const runtime = new MediaWorkerRuntime(
     { check: databaseCheck } as never,
     { check: rabbitMqCheck } as never,
+    { check: consumerCheck } as never,
     logger,
     { cleanupBatch } as never,
     { check: vi.fn(async () => Promise.resolve()) } as never,
     shutdown,
   );
-  return { cleanupBatch, databaseCheck, loggerSink, rabbitMqCheck, runtime, shutdown };
+  return {
+    cleanupBatch,
+    consumerCheck,
+    databaseCheck,
+    loggerSink,
+    rabbitMqCheck,
+    runtime,
+    shutdown,
+  };
 }
 
 describe('media_worker standalone runtime', () => {
@@ -148,6 +159,24 @@ describe('media_worker standalone runtime', () => {
         service: 'media_worker',
       }),
     );
+    await shutdown.drain();
+  });
+
+  it('loses readiness while the consumer channel is closed and recovers with it', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'zglosto-media-worker-test-'));
+    temporaryDirectories.push(directory);
+    const healthFile = join(directory, 'ready.json');
+    const { consumerCheck, runtime, shutdown } = createRuntime(healthFile);
+    vi.useFakeTimers();
+    await runtime.onApplicationBootstrap();
+    expect(isMediaWorkerHealthy(healthFile, 120_000)).toBe(true);
+
+    consumerCheck.mockRejectedValueOnce(new Error('consumer channel is closed'));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(isMediaWorkerHealthy(healthFile, 120_000)).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(isMediaWorkerHealthy(healthFile, 120_000)).toBe(true);
     await shutdown.drain();
   });
 

@@ -88,6 +88,15 @@ export class RabbitMqConsumerService {
     this.scheduleSupervisor();
   }
 
+  async check(): Promise<void> {
+    if (this.subscriptions.size === 0) throw new Error('No RabbitMQ consumer is registered');
+    for (const { channel, definition } of this.subscriptions.values()) {
+      if (channel === null || channel.closed) {
+        throw new Error(`RabbitMQ consumer is not active: ${definition.consumerName}`);
+      }
+    }
+  }
+
   private async activate(registration: SubscriptionRegistration): Promise<void> {
     const channel = await this.rabbitMq.createChannel();
     try {

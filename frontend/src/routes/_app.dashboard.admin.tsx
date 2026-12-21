@@ -2,7 +2,10 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import { ensureDashboardIncidentData } from '../app/dashboard-query-options';
 import { requireUserRole } from '../app/router-auth';
-import { AdminDashboardRouteView, AdminDeviceBlockedRouteView } from '../app/route-views';
+import {
+  AdminDashboardRouteView,
+  AdminDeviceBlockedRouteView,
+} from '../app/route-views/admin-dashboard';
 import { IncidentRouteError } from '../components/IncidentRouteError';
 import { isMobileOrTablet } from '../lib/device';
 

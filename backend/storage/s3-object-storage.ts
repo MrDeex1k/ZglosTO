@@ -61,6 +61,12 @@ export class S3ObjectStorage implements ObjectStorage {
       forcePathStyle: configuration.forcePathStyle,
       region: configuration.region,
       requestHandler: {
+        connectionTimeout: 5_000,
+        requestTimeout: 15_000,
+        // Without this flag the handler only logs a warning when requestTimeout elapses.
+        throwOnRequestTimeout: true,
+        // requestTimeout ends with the response headers; this bounds a stalled body.
+        socketTimeout: 15_000,
         httpsAgent: {
           ecdhCurve: tlsCa !== null ? HYBRID_INTERNAL_TLS_GROUPS : HYBRID_EXTERNAL_TLS_GROUPS,
           rejectUnauthorized: true,

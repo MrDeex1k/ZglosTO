@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { parseLocalRedirect } from '../app/route-access';
-import { LoginRouteView } from '../app/route-views';
+import { LoginRouteView } from '../app/route-views/login';
 
 export const Route = createFileRoute('/_app/login')({
   validateSearch: (search: Record<string, unknown>) => {

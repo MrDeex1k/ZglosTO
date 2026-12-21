@@ -1,6 +1,7 @@
 import { renameSync, rmSync, writeFileSync } from 'node:fs';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { DatabaseService } from '../modules/database/database.service.ts';
+import { RabbitMqConsumerService } from '../modules/jobs/rabbitmq-consumer.service.ts';
 import { RabbitMqService } from '../modules/jobs/rabbitmq.service.ts';
 import { ObjectStorageService } from '../modules/storage/object-storage.service.ts';
 import { GracefulShutdownRegistry } from '../platform/graceful-shutdown.registry.ts';
@@ -27,6 +28,7 @@ export class MediaWorkerRuntime implements OnApplicationBootstrap {
   constructor(
     private readonly database: DatabaseService,
     private readonly rabbitMq: RabbitMqService,
+    private readonly consumers: RabbitMqConsumerService,
     private readonly logger: StructuredLogger,
     private readonly cleanup: MediaOriginalCleanupService,
     private readonly storage: ObjectStorageService,
@@ -68,7 +70,12 @@ export class MediaWorkerRuntime implements OnApplicationBootstrap {
 
   async probeDependencies(): Promise<void> {
     try {
-      await Promise.all([this.database.check(), this.rabbitMq.check(), this.storage.check()]);
+      await Promise.all([
+        this.database.check(),
+        this.rabbitMq.check(),
+        this.consumers.check(),
+        this.storage.check(),
+      ]);
       this.writeHealthFile();
     } catch (error: unknown) {
       this.removeHealthFile();

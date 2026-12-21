@@ -49,7 +49,14 @@ services:
       - ./observability/otel-collector-local.yaml:/etc/otelcol-contrib/config.yaml:ro
     networks: [internal-net]
     healthcheck:
-      test: [CMD, /otelcol-contrib, validate, --config=/etc/otelcol-contrib/config.yaml]
+      # The image ships no shell or HTTP client. The built-in HTTP config provider fails
+      # unless the running Collector's health_check extension responds with 200.
+      test:
+        - CMD
+        - /otelcol-contrib
+        - validate
+        - --config=/etc/otelcol-contrib/config.yaml
+        - --config=http://127.0.0.1:13133/
       interval: 30s
       timeout: 10s
       retries: 3
@@ -92,7 +99,8 @@ services:
       - loki-data:/loki
     networks: [internal-net]
     healthcheck:
-      test: [CMD, /usr/bin/loki, -version]
+      # The image ships no shell or HTTP client; Loki probes its own readiness endpoint.
+      test: [CMD, /usr/bin/loki, -health, '-health.url=http://127.0.0.1:3100/ready']
       interval: 30s
       timeout: 10s
       retries: 5
@@ -111,7 +119,7 @@ services:
       - tempo-data:/var/tempo
     networks: [internal-net]
     healthcheck:
-      test: [CMD, /tempo, -version]
+      test: [CMD, /tempo, -health, '-health.url=http://127.0.0.1:3200/ready']
       interval: 30s
       timeout: 10s
       retries: 5

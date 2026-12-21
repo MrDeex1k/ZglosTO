@@ -250,6 +250,22 @@ describe('NestJS domain controllers', () => {
     });
   });
 
+  it('claims anonymous incidents only while loading the first resident page', async () => {
+    const after = ['2026-08-21', '12:00:00.123456', '00000000-0000-4000-8000-000000000001'];
+    const cursor = Buffer.from(JSON.stringify(after)).toString('base64url');
+    const page = (query: string) =>
+      apiRequest(baseUrl, `/mieszkaniec/incydenty?${query}`, {
+        body: null,
+        cookie: cookie('mieszkaniec'),
+        method: 'GET',
+      });
+    expect((await page('limit=20')).status).toBe(200);
+    expect(port.claimAnonymousIncidents).toHaveBeenCalledOnce();
+    expect((await page(`limit=20&cursor=${cursor}`)).status).toBe(200);
+    expect(port.pageResidentIncidents).toHaveBeenCalledTimes(2);
+    expect(port.claimAnonymousIncidents).toHaveBeenCalledOnce();
+  });
+
   it('gets a public incident outside the homepage array and hides other IDs', async () => {
     const id = '338ec4fa-8733-485c-a87b-aefb39e9c415';
     const item = {

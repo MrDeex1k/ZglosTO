@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isOperationsNavigation, operationsURL } from './instance.js';
+import { isGoogleMapsDirections, isOperationsNavigation, operationsURL } from './instance.js';
 
 test('a release targets the operations page of a specific HTTPS instance', () => {
   assert.equal(
@@ -24,4 +24,27 @@ test('window navigation stays on the operations route of the configured origin',
   assert.ok(!isOperationsNavigation('https://city.example.com/dashboard/mieszkaniec', entry));
   assert.ok(!isOperationsNavigation('https://other.example.com/operacje', entry));
   assert.ok(!isOperationsNavigation('blob:https://city.example.com/operacje', entry));
+});
+
+test('only Google Maps directions may open in the external browser', () => {
+  assert.ok(
+    isGoogleMapsDirections(
+      'https://www.google.com/maps/dir/?api=1&origin=My+Location&destination=50.06,19.94',
+    ),
+  );
+  const withCredentials = new URL('https://www.google.com/maps/dir/?api=1');
+  withCredentials.username = 'user';
+  for (const url of [
+    'http://www.google.com/maps/dir/?api=1',
+    'https://www.google.com.example.test/maps/dir/?api=1',
+    'https://www.google.com@example.test/maps/dir/?api=1',
+    withCredentials.href,
+    'https://www.google.com:8443/maps/dir/?api=1',
+    'https://www.google.com/url?q=https://example.test',
+    'https://www.google.com/maps/dir/../../url?q=https://example.test',
+    'file:///maps/dir/',
+    'maps/dir/',
+  ]) {
+    assert.ok(!isGoogleMapsDirections(url), url);
+  }
 });
