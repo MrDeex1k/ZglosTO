@@ -175,6 +175,7 @@ export function createApp(runtime: ModelRuntime, protection: GatewayRequestProte
           correlationId: context.res.headers.get('x-correlation-id'),
           event: 'llm.classification.completed',
           level: 'info',
+          reason: result.reason,
           runtime: runtime.name,
           service: 'llm_gateway',
           source: result.source,

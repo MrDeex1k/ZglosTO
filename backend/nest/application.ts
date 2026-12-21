@@ -26,6 +26,7 @@ export async function createNestApplication(mode: NestApplicationMode): Promise<
       routeResolutionStrategy: 'specificity',
     },
   );
+  application.disable('x-powered-by');
   application.useBodyParser('json', { limit: API_JSON_REQUEST_MAX_BYTES });
 
   if (mode === 'runtime') {

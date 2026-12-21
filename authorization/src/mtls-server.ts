@@ -84,7 +84,15 @@ export function startMtlsAuthorizationServer(
     },
     (request, response) => {
       const identity = certificateIdentity(request);
-      const path = new URL(request.url ?? '/', 'https://authorization').pathname;
+      let path: string;
+      try {
+        path = new URL(request.url ?? '/', 'https://authorization').pathname;
+      } catch {
+        response.statusCode = 400;
+        response.setHeader('content-type', 'application/json; charset=UTF-8');
+        response.end(JSON.stringify({ error: 'Invalid request URL' }));
+        return;
+      }
       if (identity === null || !permittedPath(identity, path, environment)) {
         rejectIdentity(response);
         return;

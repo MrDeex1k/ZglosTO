@@ -3,6 +3,7 @@ import {
   parseCurrentCreateIncidentResponse,
   AdminIncidentStatisticsItemSchema,
   CurrentIncidentPageSchema,
+  CurrentResolvedIncidentSchema,
   parseCurrentResolvedIncidents,
   ServiceIncidentPageSchema,
   ServiceIncidentListItemSchema,
@@ -109,6 +110,21 @@ export async function fetchResolvedIncidents(
     signal: signal ?? null,
   });
   return parseCurrentResolvedIncidents(await readJson(response));
+}
+
+export async function fetchPublicResolvedIncident(
+  incidentId: string,
+  signal?: AbortSignal,
+): Promise<CurrentResolvedIncidentDto | null> {
+  const response = await fetch(
+    `${API_BASE_URL}/mieszkaniec/incydenty/glowna/${encodeURIComponent(incidentId)}`,
+    {
+      credentials: 'omit',
+      signal: signal ?? null,
+    },
+  );
+  if (response.status === 404) return null;
+  return CurrentResolvedIncidentSchema.parse(await readJson(response));
 }
 
 export interface IncidentPageParameters {

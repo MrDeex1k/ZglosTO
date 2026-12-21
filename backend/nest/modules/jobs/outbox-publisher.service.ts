@@ -1,6 +1,6 @@
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { addCounter } from '@zglosto/observability';
-import { validateRabbitMqEnvironment } from '../../../config/env.ts';
+import { validateRabbitMqEnvironment, type RabbitMqEnvironment } from '../../../config/env.ts';
 import { GracefulShutdownRegistry } from '../../platform/graceful-shutdown.registry.ts';
 import { StructuredLogger } from '../../platform/structured-logger.ts';
 import { OutboxRepository } from './outbox.repository.ts';
@@ -10,6 +10,7 @@ const OUTBOX_PUBLISH_ERROR = 'broker_publish_failed';
 
 @Injectable()
 export class OutboxPublisherService implements OnApplicationBootstrap {
+  private environment: RabbitMqEnvironment | null = null;
   private timer: NodeJS.Timeout | null = null;
   private activeTick: Promise<void> | null = null;
   private stopping = false;
@@ -25,13 +26,13 @@ export class OutboxPublisherService implements OnApplicationBootstrap {
 
   onApplicationBootstrap(): void {
     if (process.env.NODE_ENV === 'test') return;
-    const environment = validateRabbitMqEnvironment();
+    const environment = this.rabbitMqEnvironment();
     if (!environment.publisherEnabled) return;
     this.schedule(0);
   }
 
   async tickOnce(): Promise<void> {
-    const environment = validateRabbitMqEnvironment();
+    const environment = this.rabbitMqEnvironment();
     let messages: Awaited<ReturnType<OutboxRepository['claimBatch']>>;
     try {
       messages = await this.outbox.claimBatch(environment.batchSize, environment.lockTimeoutMs);
@@ -98,12 +99,17 @@ export class OutboxPublisherService implements OnApplicationBootstrap {
     if (this.stopping) return;
     this.timer = setTimeout(() => {
       this.timer = null;
-      const environment = validateRabbitMqEnvironment();
+      const environment = this.rabbitMqEnvironment();
       this.activeTick = this.tickOnce().finally(() => {
         this.activeTick = null;
         this.schedule(environment.pollIntervalMs);
       });
     }, delayMs);
     this.timer.unref();
+  }
+
+  private rabbitMqEnvironment(): RabbitMqEnvironment {
+    this.environment ??= validateRabbitMqEnvironment();
+    return this.environment;
   }
 }

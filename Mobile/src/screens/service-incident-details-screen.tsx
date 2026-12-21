@@ -2,15 +2,13 @@ import { ScrollView, View } from '@/components/ui/native';
 import type { IncidentStatusCode } from '@zglosto/contracts';
 import { DEPLOYMENT_TIMEZONE, formatDateTime } from '@zglosto/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetch as expoFetch } from 'expo/fetch';
 import { router, Stack } from 'expo-router';
 import { useRef, useState } from 'react';
 
 import { useTranslation } from 'react-i18next';
 
-import { createAuthenticatedFetch } from '@/api/authenticated-fetch';
-import { createApiClient } from '@/api/client';
 import { ApiError } from '@/api/errors';
+import { useAuthenticatedApiClient } from '@/hooks/use-authenticated-api-client';
 import {
   updateServiceIncidentStatus,
   updateServiceIncidentVerification,
@@ -75,16 +73,7 @@ function ReadyServiceIncidentDetails({
     'status-saved' | 'verification-saved' | ServiceMutationFailureAction | null
   >(null);
   const mutationStartedAt = useRef<number | null>(null);
-  const authenticatedFetch = createAuthenticatedFetch({
-    fetcher: expoFetch,
-    getCookie: sessionContext.getCookie,
-    onForbidden: sessionContext.handleForbidden,
-    onUnauthorized: sessionContext.handleUnauthorized,
-  });
-  const client = createApiClient({
-    fetcher: authenticatedFetch,
-    origin: runtime.environment.apiOrigin,
-  });
+  const client = useAuthenticatedApiClient(runtime.environment.apiOrigin);
   const context = {
     client,
     origin: runtime.environment.apiOrigin,

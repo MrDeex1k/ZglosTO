@@ -54,6 +54,30 @@ export async function createI18n(locale: SupportedLocale): Promise<i18n> {
   return instance;
 }
 
+const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
+const numberFormatters = new Map<SupportedLocale, Intl.NumberFormat>();
+
+function getDateTimeFormatter(
+  locale: SupportedLocale,
+  timezone: typeof DEPLOYMENT_TIMEZONE,
+): Intl.DateTimeFormat {
+  const key = `${locale}:${timezone}`;
+  let formatter = dateTimeFormatters.get(key);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      timeZone: timezone,
+    });
+    dateTimeFormatters.set(key, formatter);
+  }
+  return formatter;
+}
+
 export function formatDateTime(
   dateValue: string,
   locale: SupportedLocale,
@@ -63,19 +87,16 @@ export function formatDateTime(
   const date = new Date(dateValue);
   if (Number.isNaN(date.getTime())) return dateValue;
 
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: timezone,
-  }).format(date);
+  return getDateTimeFormatter(locale, timezone).format(date);
 }
 
 export function formatNumber(value: number, locale: SupportedLocale): string {
-  return new Intl.NumberFormat(locale).format(value);
+  let formatter = numberFormatters.get(locale);
+  if (formatter === undefined) {
+    formatter = new Intl.NumberFormat(locale);
+    numberFormatters.set(locale, formatter);
+  }
+  return formatter.format(value);
 }
 
 export { incidentSubmissionNotice } from './incident-submission.js';

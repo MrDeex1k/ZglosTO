@@ -197,6 +197,15 @@ const NullableCoordinatesSchema = {
   longitude: z.number().min(-180).max(180).nullable(),
 };
 
+const coordinatesPairRefinement = {
+  check: (item: { latitude: number | null; longitude: number | null }) =>
+    (item.latitude === null) === (item.longitude === null),
+  params: {
+    message: 'latitude and longitude must both be present or both be null',
+    path: ['latitude'] as string[],
+  },
+};
+
 export const CurrentDatabaseIncidentSchema = z
   .object({
     id_zgloszenia: z.string(),
@@ -220,9 +229,10 @@ export const CurrentDatabaseIncidentSchema = z
     data_rozwiazania: z.string().nullable(),
     godzina_rozwiazania: z.string().nullable(),
   })
-  .strict();
+  .strict()
+  .refine(coordinatesPairRefinement.check, coordinatesPairRefinement.params);
 
-export const CurrentIncidentListItemSchema = z
+const CurrentIncidentListItemBaseSchema = z
   .object({
     id_zgloszenia: z.string(),
     opis_zgloszenia: z.string(),
@@ -244,9 +254,16 @@ export const CurrentIncidentListItemSchema = z
   })
   .strict();
 
-export const ServiceIncidentListItemSchema = CurrentIncidentListItemSchema.extend({
+export const CurrentIncidentListItemSchema = CurrentIncidentListItemBaseSchema.refine(
+  coordinatesPairRefinement.check,
+  coordinatesPairRefinement.params,
+);
+
+export const ServiceIncidentListItemSchema = CurrentIncidentListItemBaseSchema.extend({
   revision: z.number().int().positive(),
-}).strict();
+})
+  .strict()
+  .refine(coordinatesPairRefinement.check, coordinatesPairRefinement.params);
 
 const IncidentCursorTokenSchema = z
   .string()
@@ -293,7 +310,8 @@ export const CurrentResolvedIncidentSchema = z
     data_godzina_zgloszenia: z.string(),
     data_godzina_rozwiazania: z.string(),
   })
-  .strict();
+  .strict()
+  .refine(coordinatesPairRefinement.check, coordinatesPairRefinement.params);
 
 export const CurrentCreateIncidentResponseSchema = z
   .object({

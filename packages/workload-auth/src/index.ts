@@ -26,6 +26,8 @@ export interface WorkloadVerificationInput {
   headers: Headers;
   key: Uint8Array;
   keyId: string;
+  /** Optional additional active keys (e.g. previous key during zero-downtime rotation). */
+  additionalKeys?: ReadonlyMap<string, Uint8Array>;
   maxClockSkewSeconds: number;
   method: string;
   now?: number;
@@ -173,14 +175,16 @@ export function verifyWorkloadAuth(input: WorkloadVerificationInput): WorkloadVe
   ) {
     return { ok: false, reason: 'malformed' };
   }
-  if (suppliedKeyId !== input.keyId) return { ok: false, reason: 'unknown_key' };
+  const verificationKey =
+    suppliedKeyId === input.keyId ? input.key : input.additionalKeys?.get(suppliedKeyId);
+  if (verificationKey === undefined) return { ok: false, reason: 'unknown_key' };
 
   const now = input.now ?? Math.floor(Date.now() / 1_000);
   if (Math.abs(now - timestamp) > input.maxClockSkewSeconds) {
     return { ok: false, reason: 'expired' };
   }
 
-  const expected = createHmac('sha256', input.key)
+  const expected = createHmac('sha256', verificationKey)
     .update(
       canonicalRequest({
         body: input.body,

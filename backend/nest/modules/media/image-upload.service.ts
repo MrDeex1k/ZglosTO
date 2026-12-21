@@ -5,7 +5,10 @@ import {
   type InitiateImageUploadRequest,
   type InitiateImageUploadResponse,
 } from '@zglosto/contracts';
-import { validateObjectStorageEnvironment } from '../../../config/env.ts';
+import {
+  validateObjectStorageEnvironment,
+  type ObjectStorageEnvironment,
+} from '../../../config/env.ts';
 import { notFound } from '../../application-error.ts';
 import { DatabaseService } from '../database/database.service.ts';
 import { ObjectStorageService } from '../storage/object-storage.service.ts';
@@ -19,6 +22,8 @@ const EXTENSION_BY_MIME: Readonly<Record<InitiateImageUploadRequest['mimeType'],
 
 @Injectable()
 export class ImageUploadService {
+  #configuration: ObjectStorageEnvironment | null = null;
+
   constructor(
     private readonly database: DatabaseService,
     private readonly storage: ObjectStorageService,
@@ -46,7 +51,7 @@ export class ImageUploadService {
     incidentId: string | null,
     request: InitiateImageUploadRequest,
   ): Promise<InitiateImageUploadResponse> {
-    const configuration = validateObjectStorageEnvironment();
+    const configuration = (this.#configuration ??= validateObjectStorageEnvironment());
     const uploadId = randomUUID();
     const objectKey = `staging/${kind}/${uploadId}/original.${EXTENSION_BY_MIME[request.mimeType]}`;
     const expiresAt = new Date(

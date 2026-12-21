@@ -1,17 +1,36 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { isIP } from 'node:net';
 
+function expandIpv6Groups(address: string): string[] | null {
+  const halves = address.split('::');
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(':') : [];
+  const right = halves[1] ? halves[1].split(':') : [];
+  const missing = 8 - left.length - right.length;
+  if (halves.length === 1 && missing !== 0) return null;
+  if (halves.length === 2 && missing < 1) return null;
+  const groups = [...left, ...Array.from({ length: missing }, () => '0'), ...right];
+  if (groups.length !== 8) return null;
+  return groups.map((group) => group.padStart(4, '0'));
+}
+
 function normalizedAddress(value: string | null): string | null {
   if (value === null) return null;
   const withoutWhitespace = value.trim();
   if (!withoutWhitespace) return null;
   const withoutZone = withoutWhitespace.split('%', 1)[0] ?? '';
-  const unwrapped =
+  const unwrapped = (
     withoutZone.startsWith('[') && withoutZone.endsWith(']')
       ? withoutZone.slice(1, -1)
-      : withoutZone;
+      : withoutZone
+  ).toLowerCase();
   const ipv4 = unwrapped.startsWith('::ffff:') ? unwrapped.slice('::ffff:'.length) : unwrapped;
-  return isIP(ipv4) === 0 ? null : ipv4.toLowerCase();
+  const version = isIP(ipv4);
+  if (version === 0) return null;
+  if (version === 4) return ipv4;
+  // Group IPv6 clients by their /64 prefix so a single allocation cannot bypass per-IP limits.
+  const groups = expandIpv6Groups(ipv4);
+  return groups === null ? ipv4 : `${groups.slice(0, 4).join(':')}::/64`;
 }
 
 export interface ClientAddressInput {

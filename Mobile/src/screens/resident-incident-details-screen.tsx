@@ -1,14 +1,12 @@
 import { ScrollView, View } from '@/components/ui/native';
 import { useQuery } from '@tanstack/react-query';
 import { DEPLOYMENT_TIMEZONE, formatDateTime } from '@zglosto/i18n';
-import { fetch as expoFetch } from 'expo/fetch';
 import { router, Stack } from 'expo-router';
 
 import { useTranslation } from 'react-i18next';
 
-import { createAuthenticatedFetch } from '@/api/authenticated-fetch';
-import { createApiClient } from '@/api/client';
 import { useSession } from '@/auth/session-provider';
+import { useAuthenticatedApiClient } from '@/hooks/use-authenticated-api-client';
 import { PrivateIncidentImage } from '@/components/incidents/private-incident-image';
 import { ConnectivityNotice } from '@/components/feedback/connectivity-notice';
 import { StatePanel } from '@/components/feedback/state-panel';
@@ -59,16 +57,7 @@ function ReadyResidentIncidentDetails({
   const { t } = useTranslation();
   const networkAvailability = useNetworkAvailability();
   const isOffline = networkAvailability === 'offline';
-  const authenticatedFetch = createAuthenticatedFetch({
-    fetcher: expoFetch,
-    getCookie: sessionContext.getCookie,
-    onForbidden: sessionContext.handleForbidden,
-    onUnauthorized: sessionContext.handleUnauthorized,
-  });
-  const client = createApiClient({
-    fetcher: authenticatedFetch,
-    origin: runtime.environment.apiOrigin,
-  });
+  const client = useAuthenticatedApiClient(runtime.environment.apiOrigin);
   const query = useQuery(
     residentIncidentsQueryOptions({
       client,

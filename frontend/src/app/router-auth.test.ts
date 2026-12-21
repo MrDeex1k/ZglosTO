@@ -96,12 +96,18 @@ describe('dashboard query guard', () => {
     const ensure = vi
       .spyOn(client, 'ensureInfiniteQueryData')
       .mockResolvedValue({ pages: [], pageParams: [] });
+    const ensureStats = vi.spyOn(client, 'ensureQueryData').mockResolvedValue([]);
     const viewer = { ...authenticatedResident, role: 'sluzby', serviceKey: 'roads' } as const;
 
     await ensureDashboardIncidentData(client, viewer, 'sluzby');
 
     expect(ensure).toHaveBeenCalledWith(
       expect.objectContaining({ queryKey: incidentQueryKeys.service(viewer.email, 'roads') }),
+    );
+    expect(ensureStats).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queryKey: [...incidentQueryKeys.private, 'service-statistics', viewer.email, 'roads'],
+      }),
     );
   });
 

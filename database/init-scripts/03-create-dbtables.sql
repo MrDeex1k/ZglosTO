@@ -231,15 +231,18 @@ CREATE TABLE IF NOT EXISTS uzytkownicy (
 );
 
 CREATE INDEX IF NOT EXISTS idx_incydenty_mail_zglaszajacego ON incydenty (mail_zglaszajacego);
-CREATE INDEX IF NOT EXISTS idx_incydenty_reporter_user_id ON incydenty (reporter_user_id);
+CREATE INDEX IF NOT EXISTS idx_incydenty_anonymous_email
+	ON incydenty (mail_zglaszajacego)
+	WHERE reporter_user_id IS NULL;
 CREATE INDEX IF NOT EXISTS idx_incydenty_status ON incydenty (status_incydentu);
-CREATE INDEX IF NOT EXISTS idx_incydenty_service_key ON incydenty (service_key);
 CREATE INDEX IF NOT EXISTS idx_incydenty_page_order
 	ON incydenty (data_zgloszenia DESC, godzina_zgloszenia DESC, id_zgloszenia DESC);
 CREATE INDEX IF NOT EXISTS idx_incydenty_reporter_page_order
 	ON incydenty (reporter_user_id, data_zgloszenia DESC, godzina_zgloszenia DESC, id_zgloszenia DESC);
 CREATE INDEX IF NOT EXISTS idx_incydenty_service_page_order
 	ON incydenty (service_key, data_zgloszenia DESC, godzina_zgloszenia DESC, id_zgloszenia DESC);
+CREATE INDEX IF NOT EXISTS idx_incydenty_service_status_page_order
+	ON incydenty (service_key, status_incydentu, data_zgloszenia DESC, godzina_zgloszenia DESC, id_zgloszenia DESC);
 CREATE INDEX IF NOT EXISTS idx_incydenty_public_resolved_order
 	ON incydenty (
 		data_rozwiazania DESC NULLS LAST,
@@ -247,7 +250,6 @@ CREATE INDEX IF NOT EXISTS idx_incydenty_public_resolved_order
 		id_zgloszenia DESC
 	)
 	WHERE status_incydentu = 'resolved';
-CREATE INDEX IF NOT EXISTS idx_incident_images_incident_id ON incident_images (incident_id);
 CREATE INDEX IF NOT EXISTS idx_incident_images_original_cleanup
 	ON incident_images (updated_at)
 	WHERE status = 'ready' AND original_deleted_at IS NULL;

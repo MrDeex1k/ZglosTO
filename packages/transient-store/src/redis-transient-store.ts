@@ -1,9 +1,14 @@
+import { createHash } from 'node:crypto';
 import type { RedisClientType } from 'redis';
 import {
   TransientStoreOperationError,
   type TransientIncrementResult,
   type TransientStore,
 } from './port.js';
+
+function scriptSha1(script: string): string {
+  return createHash('sha1').update(script).digest('hex');
+}
 
 const INCREMENT_WITH_TTL_SCRIPT = `
 local value = redis.call('INCR', KEYS[1])
@@ -17,6 +22,7 @@ if ttl < 0 then
 end
 return { value, ttl }
 `;
+const INCREMENT_WITH_TTL_SHA = scriptSha1(INCREMENT_WITH_TTL_SCRIPT);
 
 const RELEASE_LEASE_SCRIPT = `
 if redis.call('GET', KEYS[1]) == ARGV[1] then
@@ -24,6 +30,7 @@ if redis.call('GET', KEYS[1]) == ARGV[1] then
 end
 return 0
 `;
+const RELEASE_LEASE_SHA = scriptSha1(RELEASE_LEASE_SCRIPT);
 
 const GET_OR_CREATE_PERSISTENT_SCRIPT = `
 local value = redis.call('GET', KEYS[1])
@@ -34,6 +41,7 @@ end
 redis.call('SET', KEYS[1], ARGV[1])
 return ARGV[1]
 `;
+const GET_OR_CREATE_PERSISTENT_SHA = scriptSha1(GET_OR_CREATE_PERSISTENT_SCRIPT);
 
 export interface RedisTransientStoreOptions {
   commandTimeoutMs: number;
@@ -157,12 +165,13 @@ export class RedisTransientStore implements TransientStore {
 
   async getOrCreatePersistent(key: string, value: string): Promise<string> {
     return this.#execute('get-or-create-persistent', async (signal) => {
-      const result = await this.#client
-        .withAbortSignal(signal)
-        .eval(GET_OR_CREATE_PERSISTENT_SCRIPT, {
-          arguments: [value],
-          keys: [this.#qualifiedKey(key)],
-        });
+      const result = await this.#evalScript(
+        signal,
+        GET_OR_CREATE_PERSISTENT_SHA,
+        GET_OR_CREATE_PERSISTENT_SCRIPT,
+        [this.#qualifiedKey(key)],
+        [value],
+      );
       if (typeof result !== 'string') throw new Error('Redis returned an invalid persistent value');
       return result;
     });
@@ -189,10 +198,13 @@ export class RedisTransientStore implements TransientStore {
     positiveInteger('ttlMs', ttlMs);
     return this.#execute('increment', async (signal) =>
       incrementResult(
-        await this.#client.withAbortSignal(signal).eval(INCREMENT_WITH_TTL_SCRIPT, {
-          arguments: [ttlMs.toString()],
-          keys: [this.#qualifiedKey(key)],
-        }),
+        await this.#evalScript(
+          signal,
+          INCREMENT_WITH_TTL_SHA,
+          INCREMENT_WITH_TTL_SCRIPT,
+          [this.#qualifiedKey(key)],
+          [ttlMs.toString()],
+        ),
       ),
     );
   }
@@ -216,10 +228,13 @@ export class RedisTransientStore implements TransientStore {
       'release-lease',
       async (signal) =>
         parsedInteger(
-          await this.#client.withAbortSignal(signal).eval(RELEASE_LEASE_SCRIPT, {
-            arguments: [token],
-            keys: [this.#qualifiedKey(key)],
-          }),
+          await this.#evalScript(
+            signal,
+            RELEASE_LEASE_SHA,
+            RELEASE_LEASE_SCRIPT,
+            [this.#qualifiedKey(key)],
+            [token],
+          ),
           'lease release result',
         ) === 1,
     );
@@ -238,6 +253,26 @@ export class RedisTransientStore implements TransientStore {
 
   #qualifiedKey(key: string): string {
     return `${this.#keyPrefix}:${validKey(key)}`;
+  }
+
+  async #evalScript(
+    signal: AbortSignal,
+    sha1: string,
+    script: string,
+    keys: string[],
+    args: string[],
+  ): Promise<unknown> {
+    const client = this.#client.withAbortSignal(signal);
+    const options = { arguments: args, keys };
+    if (typeof client.evalSha === 'function') {
+      try {
+        return await client.evalSha(sha1, options);
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : '';
+        if (!message.includes('NOSCRIPT')) throw error;
+      }
+    }
+    return client.eval(script, options);
   }
 
   async #execute<Result>(
@@ -262,7 +297,10 @@ export class RedisTransientStore implements TransientStore {
       timer = scheduledTimer;
     });
     try {
-      const result = await Promise.race([command(controller.signal), timeout]);
+      const commandPromise = command(controller.signal);
+      // Prevent an unhandled rejection if the command rejects after the timeout wins the race.
+      commandPromise.catch(() => {});
+      const result = await Promise.race([commandPromise, timeout]);
       outcome = 'success';
       return result;
     } catch (error: unknown) {

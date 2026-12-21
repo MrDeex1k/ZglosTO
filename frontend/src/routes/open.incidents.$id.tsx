@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { CurrentResolvedIncidentSchema } from '@zglosto/contracts';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+
+import { fetchPublicResolvedIncident } from '../services/api';
+import { formatPolishDate } from '../utils/dateUtils';
 
 const IncidentTarget = z.enum(['public', 'resident', 'service']);
 
@@ -55,15 +57,7 @@ function PublicIncidentDetail({ id }: Readonly<{ id: string }>) {
   const { t } = useTranslation();
   const incident = useQuery({
     queryKey: ['public', 'resolved-incident', id],
-    queryFn: async ({ signal }) => {
-      const response = await fetch(`/api/mieszkaniec/incydenty/glowna/${encodeURIComponent(id)}`, {
-        credentials: 'omit',
-        signal,
-      });
-      if (response.status === 404) return null;
-      if (!response.ok) throw new Error('Could not load public incident');
-      return CurrentResolvedIncidentSchema.parse(await response.json());
-    },
+    queryFn: ({ signal }) => fetchPublicResolvedIncident(id, signal),
   });
 
   if (incident.data === undefined) {
@@ -83,7 +77,8 @@ function PublicIncidentDetail({ id }: Readonly<{ id: string }>) {
       <h2 className="text-lg font-semibold">{incident.data.opis_zgloszenia}</h2>
       <p>{incident.data.adres_zgloszenia}</p>
       <p>
-        {t(($) => $.mobile.incidentDetails.resolvedAt)} {incident.data.data_godzina_rozwiazania}
+        {t(($) => $.mobile.incidentDetails.resolvedAt)}{' '}
+        {formatPolishDate(incident.data.data_godzina_rozwiazania)}
       </p>
     </article>
   );

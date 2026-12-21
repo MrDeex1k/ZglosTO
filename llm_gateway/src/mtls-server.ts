@@ -72,7 +72,15 @@ export function startMtlsGatewayServer(
     },
     (request, response) => {
       const identity = certificateIdentity(request);
-      const path = new URL(request.url ?? '/', 'https://llm-gateway').pathname;
+      let path: string;
+      try {
+        path = new URL(request.url ?? '/', 'https://llm-gateway').pathname;
+      } catch {
+        response.statusCode = 400;
+        response.setHeader('content-type', 'application/json; charset=UTF-8');
+        response.end(JSON.stringify({ error: 'invalid_request_url' }));
+        return;
+      }
       if (identity === null || !permittedGatewayPath(identity, path, environment)) {
         rejectIdentity(response);
         return;
