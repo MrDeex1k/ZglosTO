@@ -6,6 +6,7 @@ const site = fileURLToPath(new URL('../', import.meta.url));
 if (!process.versions.bun) throw new Error('Run documentation checks with Bun.');
 const env = {
   ...process.env,
+  ASTRO_TELEMETRY_DISABLED: '1',
   CI: 'true',
   PATH: [
     resolve(site, 'node_modules/.bin'),

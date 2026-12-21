@@ -49,6 +49,12 @@ docker compose \
   -f docker-compose.yml \
   -f docker-compose.redis.local.yml up -d
 
+# lokalny Redis z TLS 1.3 (wymaga `rediss://` w REDIS_URL_SECRET_FILE i `bun run certs:dev`)
+docker compose \
+  -f docker-compose.yml \
+  -f docker-compose.redis.local.yml \
+  -f docker-compose.redis.local.tls.yml up -d
+
 # Redis zewnętrzny
 docker compose \
   -f docker-compose.yml \

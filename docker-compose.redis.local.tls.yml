@@ -1,0 +1,86 @@
+# Optional TLS 1.3 overlay for local Redis (layer after docker-compose.redis.local.yml).
+# Requires `rediss://` in REDIS_URL_SECRET_FILE and certificates from `bun run certs:dev`.
+services:
+  redis:
+    command:
+      [
+        'redis-server',
+        '--aclfile',
+        '/run/secrets/redis/users.acl',
+        '--appendonly',
+        'no',
+        '--save',
+        '',
+        '--maxmemory',
+        '${REDIS_MAXMEMORY:-256mb}',
+        '--maxmemory-policy',
+        'noeviction',
+        '--protected-mode',
+        'yes',
+        '--port',
+        '0',
+        '--tls-port',
+        '6379',
+        '--tls-cert-file',
+        '/run/secrets/redis/server.crt',
+        '--tls-key-file',
+        '/run/secrets/redis/server.key',
+        '--tls-ca-cert-file',
+        '/run/secrets/redis/ca.crt',
+        '--tls-auth-clients',
+        'no',
+        '--tls-protocols',
+        'TLSv1.3',
+      ]
+    secrets:
+      - source: redis_tls_cert
+        target: /run/secrets/redis/server.crt
+        mode: 0440
+      - source: redis_tls_key
+        target: /run/secrets/redis/server.key
+        mode: 0440
+      - source: redis_tls_ca
+        target: /run/secrets/redis/ca.crt
+        mode: 0440
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'url="$$(cat /run/secrets/redis/url)"; creds="$${url#*://}"; creds="$${creds%%@*}"; user="$${creds%%:*}"; pass="$${creds#*:}"; hostport="$${url#*@}"; hostport="$${hostport%%/*}"; host="$${hostport%%:*}"; port="$${hostport#*:}"; [ "$$port" = "$$hostport" ] && port=6379; REDISCLI_AUTH="$$pass" redis-cli --tls --cacert /run/secrets/redis/ca.crt --no-auth-warning -h "$$host" -p "$$port" --user "$$user" --raw PING | grep -qx PONG',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  authorization:
+    environment:
+      REDIS_TLS_CA_PATH: /run/secrets/redis/ca.crt
+    secrets:
+      - source: redis_tls_ca
+        target: /run/secrets/redis/ca.crt
+        mode: 0440
+
+  backend:
+    environment:
+      REDIS_TLS_CA_PATH: /run/secrets/redis/ca.crt
+    secrets:
+      - source: redis_tls_ca
+        target: /run/secrets/redis/ca.crt
+        mode: 0440
+
+  llm_gateway:
+    environment:
+      REDIS_TLS_CA_PATH: /run/secrets/redis/ca.crt
+    secrets:
+      - source: redis_tls_ca
+        target: /run/secrets/redis/ca.crt
+        mode: 0440
+
+secrets:
+  redis_tls_cert:
+    file: ${REDIS_TLS_CERT_FILE:-.certs/service/redis-server.crt}
+  redis_tls_key:
+    file: ${REDIS_TLS_KEY_FILE:-.certs/service/redis-server.key}
+  redis_tls_ca:
+    file: ${REDIS_TLS_CA_FILE:-.certs/service/ca.crt}

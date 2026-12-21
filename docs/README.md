@@ -54,7 +54,9 @@ opcjonalnym procesem klienta, nie częścią źródłowego wydania.
 ## C. Dokumentacja operacyjna
 
 - [healthchecki](healthchecks.md), [smoke tests](compose-smoke-tests.md),
-  [backup/restore](backup-restore.md) i [obrazy kontenerowe](container-images.md);
+  [backup/restore](backup-restore.md),
+  [przewodnik infrastruktury wdrożeniowej (runbook dla agenta)](deployment-infrastructure-guide.md)
+  i [obrazy kontenerowe](container-images.md);
 - [TLS/mTLS](transport-security.md), [Object Storage i baza](phase-3-database-object-storage.md),
   [Redis](redis-operations.md), [observability](observability.md) i
   [media worker](media-processing-contract.md);
