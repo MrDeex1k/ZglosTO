@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.29.0
 
-ARG RABBITMQ_IMAGE=rabbitmq:4.4.1-alpine
+ARG RABBITMQ_IMAGE=rabbitmq:4.4.2-alpine
 
 FROM ${RABBITMQ_IMAGE}
 

@@ -98,7 +98,7 @@ images=(
     "zglosto/llm-gateway:$TAG"
     "zglosto/frontend:$TAG"
     "zglosto/nginx:$TAG"
-    "rustfs/rustfs:1.0.7"
+    "rustfs/rustfs:1.1.0"
     "redis:8.12.2-alpine3.23"
 )
 

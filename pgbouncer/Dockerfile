@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.29.0
 
-ARG PGBOUNCER_IMAGE=edoburu/pgbouncer:v1.26.1-p1
+ARG PGBOUNCER_IMAGE=edoburu/pgbouncer:v1.26.2-p0
 
 FROM ${PGBOUNCER_IMAGE} AS patched
 

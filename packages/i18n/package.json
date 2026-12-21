@@ -17,14 +17,14 @@
     "build": "bun run --bun tsc -p tsconfig.build.json",
     "test": "bun run --bun vitest run src",
     "test:watch": "bun run --bun vitest src",
-    "typecheck": "bun run --bun tsc -p tsconfig.json --noEmit"
+    "typecheck": "bun check --no-script -p tsconfig.json"
   },
   "dependencies": {
     "@zglosto/contracts": "workspace:*",
-    "i18next": "27.2.12"
+    "i18next": "27.2.16"
   },
   "devDependencies": {
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }

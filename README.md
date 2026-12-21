@@ -241,7 +241,7 @@ Cloudflare R2 i innymi providerami S3-compatible.
 ## Szybki start
 
 Trzy kroki uruchamiają pełny lokalny stack przez Docker Compose. Wymagany jest Bun
-<code>1.4.5</code> oraz Docker Desktop albo OrbStack. Narzędzia Mobile i pakowania Desktop używają Node.js, dla Mobile w wersji <code>>=26.8.1</code>.
+<code>1.5.0</code> oraz Docker Desktop albo OrbStack. Narzędzia Mobile i pakowania Desktop używają Node.js, dla Mobile w wersji <code>>=26.8.1</code>.
 
 ```bash
 # 1. Utwórz lokalną konfigurację

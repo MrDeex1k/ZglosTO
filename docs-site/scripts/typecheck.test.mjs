@@ -28,8 +28,8 @@ function run(args) {
 }
 
 test('TS7 accepts valid TypeScript and rejects a semantic error', async (t) => {
-  assert.equal(require('typescript/package.json').version, '7.0.2');
-  assert.match(run(['run', '--bun', 'tsc', '--version']).output, /Version 7\.0\.2/);
+  assert.equal(require('typescript/package.json').version, '7.1.2');
+  assert.match(run(['run', '--bun', 'tsc', '--version']).output, /Version 7\.1\.2/);
   const root = await fixture(t);
   const file = join(root, 'example.ts');
   const args = [compiler, '--ignoreConfig', '--noEmit', '--strict', '--skipLibCheck', file];

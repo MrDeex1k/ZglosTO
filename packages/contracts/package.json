@@ -17,13 +17,13 @@
     "build": "bun run --bun tsc -p tsconfig.build.json",
     "test": "bun run --bun vitest run src",
     "test:watch": "bun run --bun vitest src",
-    "typecheck": "bun run --bun tsc -p tsconfig.json --noEmit"
+    "typecheck": "bun check --no-script -p tsconfig.json"
   },
   "dependencies": {
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }

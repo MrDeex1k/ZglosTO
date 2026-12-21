@@ -53,9 +53,9 @@ for (const workspace of ['.', ...workspaceDirectories]) {
   }
 }
 for (const [workspace, react, typescript] of [
-  ['frontend', '19.3.1', '7.0.2'],
-  ['Mobile', '19.3.0', '6.0.3'],
-  ['docs-site', '19.3.1', '7.0.2'],
+  ['frontend', '19.3.1', '7.1.2'],
+  ['Mobile', '19.3.1', '6.0.3'],
+  ['docs-site', '19.3.1', '7.1.2'],
 ]) {
   const local = createRequire(resolve(workspace, 'package.json'));
   assert.equal(local('react/package.json').version, react);

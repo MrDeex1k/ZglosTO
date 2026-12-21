@@ -15,28 +15,28 @@
     "dev": "bun --preload @zglosto/observability/register --watch server.ts",
     "start": "bun --preload @zglosto/observability/register dist/server.js",
     "test": "bun run --bun vitest run --dir src",
-    "typecheck": "bun run --bun tsc -p tsconfig.json --noEmit"
+    "typecheck": "bun check --no-script -p tsconfig.json"
   },
   "dependencies": {
-    "@better-auth/expo": "1.7.30",
-    "@hono/node-server": "2.1.12",
+    "@better-auth/expo": "1.7.31",
+    "@hono/node-server": "2.1.13",
     "@zglosto/contracts": "workspace:*",
     "@zglosto/observability": "workspace:*",
     "@zglosto/rate-limiting": "workspace:*",
     "@zglosto/transient-store": "workspace:*",
     "@zglosto/white-label-config": "workspace:*",
-    "better-auth": "1.7.30",
-    "hono": "5.0.3",
+    "better-auth": "1.7.31",
+    "hono": "5.0.4",
     "pg": "8.23.1"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   },
   "engines": {
-    "bun": "1.4.5",
+    "bun": "1.5.0",
     "node": ">=26.8.1"
   }
 }

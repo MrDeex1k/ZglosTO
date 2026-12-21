@@ -111,9 +111,11 @@ export function StatusTrack({ status }: { status: IncidentStatusCode }) {
   const progress = useSharedValue(reduceMotion ? target : 0);
 
   useEffect(() => {
-    progress.value = reduceMotion
-      ? target
-      : withTiming(target, { duration: 600, easing: Easing.bezier(0.25, 1, 0.5, 1) });
+    progress.set(
+      reduceMotion
+        ? target
+        : withTiming(target, { duration: 600, easing: Easing.bezier(0.25, 1, 0.5, 1) }),
+    );
   }, [progress, reduceMotion, target]);
 
   // scaleX stays on the compositor; animating width would re-run layout every frame.

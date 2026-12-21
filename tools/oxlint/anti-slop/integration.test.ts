@@ -26,7 +26,7 @@ afterAll(() => rmSync(directory, { recursive: true, force: true }));
 function lint(source: string) {
   const file = join(directory, 'fixture.ts');
   writeFileSync(file, source);
-  return spawnSync('bun', [resolve('node_modules/.bin/oxlint'), '--config', config, file], {
+  return spawnSync('bun', ['lint', '--no-script', '--config', config, file], {
     encoding: 'utf8',
   });
 }
@@ -47,7 +47,7 @@ test.each([
   ],
   ['require-safety-comment-for-type-assertion', 'const result = external as string;'],
   ['no-accumulating-spread', 'const result = [1, 2].reduce((acc, item) => [...acc, item], []);'],
-])('rejects %s through the real Oxlint CLI', (rule, source) => {
+])('rejects %s through the real Bun lint CLI', (rule, source) => {
   const result = lint(source);
   expect(result.status).toBe(1);
   expect(result.stdout + result.stderr).toContain(rule);

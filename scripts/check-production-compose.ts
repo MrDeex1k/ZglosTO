@@ -515,7 +515,7 @@ function validateModes(
 
     if (
       provision.image !==
-        'rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a' ||
+        'rustfs/rc:v0.1.40@sha256:2efea3a709947d58b6d501aa62272dad09970de8225664875e7b3f733d558f43' ||
       backendEnvironment.S3_AUTO_CREATE_BUCKET !== 'false' ||
       workerEnvironment.S3_AUTO_CREATE_BUCKET !== 'false'
     ) {
@@ -526,7 +526,7 @@ function validateModes(
       fail('local RustFS API must remain private on the internal Docker network');
     }
     if (
-      rustfs.image !== 'rustfs/rustfs:1.0.7' ||
+      rustfs.image !== 'rustfs/rustfs:1.1.0' ||
       rustfsEnvironment.RUSTFS_TLS_PATH !== '/run/secrets/rustfs-tls' ||
       backendEnvironment.S3_ENDPOINT !== 'https://rustfs:9000' ||
       workerEnvironment.S3_ENDPOINT !== 'https://rustfs:9000' ||

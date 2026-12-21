@@ -18,7 +18,7 @@
     "metadata": "bun dist/cli.js",
     "test": "bun run --bun vitest run src",
     "test:watch": "bun run --bun vitest src",
-    "typecheck": "bun run --bun tsc -p tsconfig.json --noEmit"
+    "typecheck": "bun check --no-script -p tsconfig.json"
   },
   "dependencies": {
     "@zglosto/contracts": "workspace:*",
@@ -26,7 +26,7 @@
   },
   "devDependencies": {
     "@types/node": "26.6.12",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }
