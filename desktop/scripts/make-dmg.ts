@@ -7,7 +7,10 @@ const product = 'ZgłosTO Desktop';
 const output = resolve('out');
 const source = resolve(output, `${product}-darwin-${process.arch}`);
 const app = resolve(source, `${product}.app`);
-execFileSync('codesign', ['--force', '--deep', '--sign', '-', app], { stdio: 'inherit' });
+const signingIdentity = process.env.APPLE_SIGNING_IDENTITY?.trim() || '-';
+execFileSync('codesign', ['--force', '--deep', '--sign', signingIdentity, app], {
+  stdio: 'inherit',
+});
 execFileSync(
   'hdiutil',
   [

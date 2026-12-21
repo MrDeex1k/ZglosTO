@@ -1,8 +1,10 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import type { IncidentPage } from '@zglosto/contracts';
 
 import {
   incidentQueryKeys,
   invalidateIncidentQueries,
+  invalidatePrivateIncidentQueries,
   updateIncidentCache,
 } from '../queries/incidents';
 import {
@@ -76,7 +78,10 @@ export function useServiceIncidentMutation() {
       incident: ServiceIncident;
       values: ServiceIncidentFormValues;
     }) => saveServiceIncident(incident, values),
-    onSettled: () => invalidateIncidentQueries(queryClient),
+    onSettled: (_data, _error, { incident, values }) =>
+      incident.adminStatus === 'resolved' || values.adminStatus === 'resolved'
+        ? invalidateIncidentQueries(queryClient)
+        : invalidatePrivateIncidentQueries(queryClient),
   });
 }
 
@@ -93,8 +98,29 @@ export function useAdminIncidentStatusMutation() {
       values: IncidentStatusFormValues;
       resendAll: boolean;
     }) => saveAdminIncidentStatus(incident, values, resendAll),
-    onSettled: () => invalidateIncidentQueries(queryClient),
+    onSettled: (_data, _error, { incident, values }) =>
+      incident.adminStatus === 'resolved' || values.adminStatus === 'resolved'
+        ? invalidateIncidentQueries(queryClient)
+        : invalidatePrivateIncidentQueries(queryClient),
   });
+}
+
+function isIncidentResolvedInCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  owner: string,
+  incidentId: string,
+): boolean | null {
+  const queries = queryClient.getQueriesData<InfiniteData<IncidentPage<Incident>>>({
+    queryKey: incidentQueryKeys.admin(owner),
+  });
+  for (const [, data] of queries) {
+    if (data === undefined) continue;
+    for (const page of data.pages) {
+      const match = page.items.find((incident) => incident.id === incidentId);
+      if (match !== undefined) return match.adminStatus === 'resolved';
+    }
+  }
+  return null;
 }
 
 export function useAdminIncidentServiceMutation(owner: string) {
@@ -111,6 +137,9 @@ export function useAdminIncidentServiceMutation(owner: string) {
         service,
       }));
     },
-    onSettled: () => invalidateIncidentQueries(queryClient),
+    onSettled: (_data, _error, { incidentId }) =>
+      isIncidentResolvedInCache(queryClient, owner, incidentId) === false
+        ? invalidatePrivateIncidentQueries(queryClient)
+        : invalidateIncidentQueries(queryClient),
   });
 }

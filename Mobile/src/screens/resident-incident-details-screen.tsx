@@ -33,12 +33,7 @@ export function ResidentIncidentDetailsScreen({ incidentId }: { incidentId: stri
   }
 
   return (
-    <ReadyResidentIncidentDetails
-      incidentId={incidentId}
-      runtime={runtime}
-      session={session}
-      sessionContext={sessionContext}
-    />
+    <ReadyResidentIncidentDetails incidentId={incidentId} runtime={runtime} session={session} />
   );
 }
 
@@ -46,12 +41,10 @@ function ReadyResidentIncidentDetails({
   incidentId,
   runtime,
   session,
-  sessionContext,
 }: {
   incidentId: string;
   runtime: Extract<ReturnType<typeof useRuntimeConfig>, { status: 'ready' }>;
   session: Extract<ReturnType<typeof useSession>['session'], { status: 'authenticated' }>;
-  sessionContext: ReturnType<typeof useSession>;
 }) {
   const { locale } = useLocale();
   const { t } = useTranslation();

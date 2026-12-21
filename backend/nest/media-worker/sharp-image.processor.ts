@@ -51,7 +51,7 @@ export class SharpImageProcessor {
     outputKey: string,
   ): Promise<ProcessedImage> {
     this.validateStoredObject(source, expected);
-    const input = Buffer.from(source.body);
+    const input = Buffer.from(source.body.buffer, source.body.byteOffset, source.body.byteLength);
     const image = sharp(input, {
       autoOrient: true,
       failOn: 'error',

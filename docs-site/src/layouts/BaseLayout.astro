@@ -63,7 +63,7 @@ const llmsUrl = Astro.site
           }
         };
 
-        const resolveMode = () => readPref() ?? 'light';
+        const resolveMode = () => readPref() ?? (media.matches ? 'dark' : 'light');
 
         const applyTheme = () => {
           const root = document.documentElement;

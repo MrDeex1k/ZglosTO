@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form';
 import { isIncidentStatus } from '@zglosto/contracts';
-import { Calendar, CheckCircle2, Image as ImageIcon, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -15,17 +15,14 @@ import { submitClientForm } from '../forms/submit';
 import { getCurrentLocale } from '../i18n';
 import { getIncidentStatusLabel } from '../lib/incident-status';
 import type { Incident } from '../types/incident';
-import { formatPolishDate } from '../utils/dateUtils';
 import { FieldErrors } from './forms/field-errors';
 import { fieldErrorProps } from '../forms/field-a11y';
-import { IncidentAddressDirectionsLink } from './IncidentAddressDirectionsLink';
-import { ServiceTag } from './ServiceTag';
+import { IncidentImages, IncidentInformation } from './IncidentManagementSections';
 import {
   INCIDENT_DIALOG_DIVIDED_SECTION_CLASS_NAME,
   INCIDENT_DIALOG_THREE_SECTION_CLASS_NAME,
   INCIDENT_MANAGEMENT_DIALOG_CONTENT_CLASS_NAME,
 } from './incident-dialog-styles';
-import { StatusTrack } from './StatusTrack';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -40,60 +37,6 @@ interface AdminIncidentDialogProps {
     values: IncidentStatusFormValues,
     resendAll: boolean,
   ) => Promise<void>;
-}
-
-function AdminIncidentInformation({ incident }: Readonly<{ incident: Incident }>) {
-  const { t } = useTranslation();
-  return (
-    <section className="min-w-0 space-y-6 xl:pr-6" aria-labelledby="admin-incident-info">
-      <h3 id="admin-incident-info" className="font-semibold text-foreground">
-        {t(($) => $.incidents.serviceDialog.information)}
-      </h3>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <ServiceTag service={incident.service} withFullName />
-      </div>
-
-      <StatusTrack status={incident.adminStatus} />
-
-      <div className="flex items-start gap-2">
-        <Calendar aria-hidden="true" className="mt-0.5 h-4 w-4 text-muted-foreground" />
-        <div>
-          <div className="text-muted-foreground">{t(($) => $.incidents.details.reportedAt)}</div>
-          <div className="text-foreground">{formatPolishDate(incident.createdAt)}</div>
-        </div>
-      </div>
-
-      {incident.resolvedAt !== null && (
-        <div className="flex items-start gap-2">
-          <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 text-success" />
-          <div>
-            <div className="text-muted-foreground">{t(($) => $.incidents.details.resolvedAt)}</div>
-            <div className="text-foreground">{formatPolishDate(incident.resolvedAt)}</div>
-          </div>
-        </div>
-      )}
-
-      <div>
-        <div className="mb-1 text-muted-foreground">
-          {t(($) => $.incidents.details.descriptionLabel)}
-        </div>
-        <p className="text-foreground">{incident.description}</p>
-      </div>
-
-      <div>
-        <div className="mb-1 text-muted-foreground">{t(($) => $.incidents.details.address)}</div>
-        <IncidentAddressDirectionsLink address={incident.address} />
-      </div>
-
-      <div>
-        <div className="mb-1 text-muted-foreground">
-          {t(($) => $.incidents.serviceDialog.reporterEmail)}
-        </div>
-        <p className="break-all text-foreground">{incident.email}</p>
-      </div>
-    </section>
-  );
 }
 
 interface AdminIncidentAlertProps {
@@ -126,54 +69,6 @@ function AdminIncidentAlert({ type, message, onClose }: Readonly<AdminIncidentAl
         <X aria-hidden="true" className="h-5 w-5" />
       </button>
     </div>
-  );
-}
-
-function AdminIncidentImages({ incident }: Readonly<{ incident: Incident }>) {
-  const { t } = useTranslation();
-  return (
-    <section
-      className={`${INCIDENT_DIALOG_DIVIDED_SECTION_CLASS_NAME} xl:pr-6`}
-      aria-labelledby="admin-incident-images"
-    >
-      <h3 id="admin-incident-images" className="font-semibold text-foreground">
-        {t(($) => $.incidents.details.photos)}
-      </h3>
-
-      {incident.imageUrl === null && incident.resolvedImageUrl === null ? (
-        <p className="text-muted-foreground">{t(($) => $.incidents.details.noPhotos)}</p>
-      ) : (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          {incident.imageUrl !== null && (
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <ImageIcon aria-hidden="true" className="h-4 w-4" />
-                {t(($) => $.incidents.details.reportPhoto)}
-              </div>
-              <img
-                src={incident.imageUrl}
-                alt={t(($) => $.incidents.details.reportPhoto)}
-                className="h-72 w-full rounded-lg border bg-background object-contain"
-              />
-            </div>
-          )}
-
-          {incident.resolvedImageUrl !== null && (
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-success" />
-                {t(($) => $.incidents.details.resolvedPhoto)}
-              </div>
-              <img
-                src={incident.resolvedImageUrl}
-                alt={t(($) => $.incidents.details.resolvedPhotoAlt)}
-                className="h-72 w-full rounded-lg border bg-background object-contain"
-              />
-            </div>
-          )}
-        </div>
-      )}
-    </section>
   );
 }
 
@@ -320,9 +215,9 @@ function AdminIncidentDialogContent({
             />
           )}
 
-          <AdminIncidentInformation incident={incident} />
+          <IncidentInformation incident={incident} headingId="admin-incident-info" />
 
-          <AdminIncidentImages incident={incident} />
+          <IncidentImages incident={incident} headingId="admin-incident-images" />
 
           <section
             className={INCIDENT_DIALOG_DIVIDED_SECTION_CLASS_NAME}

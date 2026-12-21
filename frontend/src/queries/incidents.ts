@@ -175,3 +175,7 @@ export function updateIncidentCache(
 export async function invalidateIncidentQueries(queryClient: QueryClient): Promise<void> {
   await queryClient.invalidateQueries({ queryKey: incidentQueryKeys.all });
 }
+
+export async function invalidatePrivateIncidentQueries(queryClient: QueryClient): Promise<void> {
+  await queryClient.invalidateQueries({ queryKey: incidentQueryKeys.private });
+}

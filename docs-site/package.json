@@ -6,10 +6,10 @@
   "type": "module",
   "scripts": {
     "check": "bun scripts/check.mjs",
-    "dev": "bun scripts/sync-content.mjs && bun run --bun astro dev --host 127.0.0.1 --port 4322",
-    "build": "bun scripts/sync-content.mjs && bun run --bun astro build",
+    "dev": "bun scripts/sync-content.mjs && ASTRO_TELEMETRY_DISABLED=1 bun run --bun astro dev --host 127.0.0.1 --port 4322",
+    "build": "bun scripts/sync-content.mjs && ASTRO_TELEMETRY_DISABLED=1 bun run --bun astro build",
     "preview": "bun run --bun astro preview",
-    "typecheck": "bun scripts/sync-content.mjs && bun run --bun astro sync && bun run typecheck:ts && bun run typecheck:astro",
+    "typecheck": "bun scripts/sync-content.mjs && ASTRO_TELEMETRY_DISABLED=1 bun run --bun astro sync && bun run typecheck:ts && bun run typecheck:astro",
     "typecheck:ts": "bun check --no-script -p tsconfig.json",
     "typecheck:astro": "bun scripts/check-astro.mjs",
     "lint:docs": "bun scripts/sync-content.mjs && bun run --bun nimbus-docs lint",

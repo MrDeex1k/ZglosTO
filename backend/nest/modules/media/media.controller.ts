@@ -67,6 +67,6 @@ export class MediaController {
     const object = await this.media.loadBody(image);
     response.setHeader('Content-Type', image.mimeType);
     response.setHeader('Content-Length', String(object.sizeBytes));
-    response.send(Buffer.from(object.body));
+    response.send(Buffer.from(object.body.buffer, object.body.byteOffset, object.body.byteLength));
   }
 }

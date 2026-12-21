@@ -7,7 +7,7 @@
   "author": "ZgłosTO",
   "main": "dist/main.js",
   "scripts": {
-    "build": "bun run --bun tsc -p tsconfig.json",
+    "build": "rm -rf dist && bun run --bun tsc -p tsconfig.json",
     "typecheck": "bun check --no-script -p tsconfig.json",
     "test": "bun test src",
     "dev": "bun run build && electron .",

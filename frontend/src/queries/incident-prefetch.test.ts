@@ -26,6 +26,7 @@ import {
   adminIncidentsQueryOptions,
   incidentQueryKeys,
   invalidateIncidentQueries,
+  invalidatePrivateIncidentQueries,
   residentIncidentsQueryOptions,
   resolvedIncidentsQueryOptions,
   serviceIncidentsQueryOptions,
@@ -168,6 +169,19 @@ describe('incident route prefetching', () => {
     await invalidateIncidentQueries(queryClient);
 
     expect(queryClient.getQueryState(publicOptions.queryKey)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(privateOptions.queryKey)?.isInvalidated).toBe(true);
+  });
+
+  it('invalidates only private incident caches for private mutations', async () => {
+    const queryClient = new QueryClient();
+    const publicOptions = resolvedIncidentsQueryOptions();
+    const privateOptions = adminIncidentsQueryOptions('admin@example.com');
+
+    await queryClient.ensureQueryData(publicOptions);
+    await queryClient.ensureInfiniteQueryData(privateOptions);
+    await invalidatePrivateIncidentQueries(queryClient);
+
+    expect(queryClient.getQueryState(publicOptions.queryKey)?.isInvalidated).toBe(false);
     expect(queryClient.getQueryState(privateOptions.queryKey)?.isInvalidated).toBe(true);
   });
 });

@@ -1,8 +1,59 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { app, BrowserWindow, dialog, Menu, session, shell } from 'electron';
 import { isGoogleMapsDirections, isOperationsNavigation, operationsURL } from './instance.js';
+
+const DEFAULT_WIDTH = 1280;
+const DEFAULT_HEIGHT = 860;
+const MIN_WIDTH = 720;
+const MIN_HEIGHT = 580;
+
+interface WindowState {
+  width: number;
+  height: number;
+  isMaximized: boolean;
+}
+
+function windowStatePath(): string {
+  return join(app.getPath('userData'), 'window-state.json');
+}
+
+function readWindowState(filePath: string): WindowState {
+  try {
+    const raw: unknown = JSON.parse(readFileSync(filePath, 'utf8'));
+    if (typeof raw !== 'object' || raw === null) {
+      return { width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT, isMaximized: false };
+    }
+    const candidate = raw as { width?: unknown; height?: unknown; isMaximized?: unknown };
+    const width =
+      typeof candidate.width === 'number' && Number.isFinite(candidate.width)
+        ? Math.max(MIN_WIDTH, Math.round(candidate.width))
+        : DEFAULT_WIDTH;
+    const height =
+      typeof candidate.height === 'number' && Number.isFinite(candidate.height)
+        ? Math.max(MIN_HEIGHT, Math.round(candidate.height))
+        : DEFAULT_HEIGHT;
+    return { width, height, isMaximized: candidate.isMaximized === true };
+  } catch {
+    return { width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT, isMaximized: false };
+  }
+}
+
+function writeWindowState(filePath: string, window: BrowserWindow): void {
+  try {
+    const bounds = window.getNormalBounds();
+    const state: WindowState = {
+      width: Math.max(MIN_WIDTH, bounds.width),
+      height: Math.max(MIN_HEIGHT, bounds.height),
+      isMaximized: window.isMaximized(),
+    };
+    mkdirSync(dirname(filePath), { recursive: true });
+    writeFileSync(filePath, JSON.stringify(state), 'utf8');
+  } catch {
+    // Persisting window geometry is best-effort and must not block closing.
+  }
+}
 
 function configuredEntry(): URL {
   if (!app.isPackaged) return operationsURL(process.env.ZGLOSTO_DESKTOP_ORIGIN, true);
@@ -47,11 +98,14 @@ function openOperationsWindow(entry: URL): BrowserWindow {
   profile.setPermissionCheckHandler(() => false);
   profile.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
 
+  const stateFile = windowStatePath();
+  const savedState = readWindowState(stateFile);
   const window = new BrowserWindow({
-    width: 1280,
-    height: 860,
-    minWidth: 720,
-    minHeight: 580,
+    show: false,
+    width: savedState.width,
+    height: savedState.height,
+    minWidth: MIN_WIDTH,
+    minHeight: MIN_HEIGHT,
     title: 'ZgłosTO Desktop',
     webPreferences: {
       session: profile,
@@ -61,6 +115,12 @@ function openOperationsWindow(entry: URL): BrowserWindow {
       devTools: !app.isPackaged,
     },
   });
+
+  window.once('ready-to-show', () => {
+    if (savedState.isMaximized) window.maximize();
+    window.show();
+  });
+  window.on('close', () => writeWindowState(stateFile, window));
 
   const contents = window.webContents;
   contents.setWindowOpenHandler((details) => {
@@ -82,6 +142,7 @@ function openOperationsWindow(entry: URL): BrowserWindow {
   async function showConnectionError() {
     if (showingError || window.isDestroyed()) return;
     showingError = true;
+    if (!window.isVisible()) window.show();
     const { response } = await dialog.showMessageBox(window, {
       type: 'warning',
       message: 'Nie można otworzyć panelu operacyjnego',

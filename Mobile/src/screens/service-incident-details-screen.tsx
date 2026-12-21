@@ -47,7 +47,6 @@ export function ServiceIncidentDetailsScreen({ incidentId }: { incidentId: strin
       runtime={runtime}
       serviceKey={session.serviceKey}
       session={session}
-      sessionContext={sessionContext}
     />
   );
 }
@@ -57,13 +56,11 @@ function ReadyServiceIncidentDetails({
   runtime,
   serviceKey,
   session,
-  sessionContext,
 }: {
   incidentId: string;
   runtime: Extract<ReturnType<typeof useRuntimeConfig>, { status: 'ready' }>;
   serviceKey: string;
   session: Extract<ReturnType<typeof useSession>['session'], { status: 'authenticated' }>;
-  sessionContext: ReturnType<typeof useSession>;
 }) {
   const { locale } = useLocale();
   const { t } = useTranslation();
