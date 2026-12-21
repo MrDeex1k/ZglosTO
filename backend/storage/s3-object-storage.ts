@@ -25,7 +25,7 @@ import type {
   StoredObjectSummary,
 } from './object-storage.ts';
 
-function isNotFound(error: unknown): boolean {
+export function isObjectNotFound(error: unknown): boolean {
   return error instanceof S3ServiceException && error.$metadata.httpStatusCode === 404;
 }
 
@@ -84,7 +84,7 @@ export class S3ObjectStorage implements ObjectStorage {
       await this.checkReadiness();
       return;
     } catch (error) {
-      if (!this.#autoCreateBucket || !isNotFound(error)) {
+      if (!this.#autoCreateBucket || !isObjectNotFound(error)) {
         throw error;
       }
     }
@@ -210,7 +210,7 @@ export class S3ObjectStorage implements ObjectStorage {
       );
       return true;
     } catch (error) {
-      if (isNotFound(error)) {
+      if (isObjectNotFound(error)) {
         return false;
       }
       throw error;

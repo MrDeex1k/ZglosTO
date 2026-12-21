@@ -11,6 +11,7 @@ const { waitForRetry } = vi.hoisted(() => ({
 vi.mock('node:timers/promises', () => ({ setTimeout: waitForRetry }));
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   waitForRetry.mockReset();
 });
@@ -81,4 +82,81 @@ test('backs off requeues for database and retry publication errors, then resets 
   } finally {
     await service.close();
   }
+});
+
+async function subscribeForShutdown(handle: RabbitMqSubscription['handle']) {
+  vi.stubEnv('RABBITMQ_URL', 'amqps://app:secret@rabbitmq:5671/zglosto');
+  vi.stubEnv('RABBITMQ_TLS_CA_PATH', '/tmp/rabbitmq-ca.crt');
+  vi.stubEnv('RABBITMQ_SERVER_NAME', 'rabbitmq');
+  const order: string[] = [];
+  let deliver: (message: AMQPMessage) => void = () => {};
+  const channel = {
+    basicConsume: vi.fn(
+      async (_queue: string, _options: unknown, callback: (message: AMQPMessage) => void) => {
+        deliver = callback;
+        return { cancel: async () => order.push('cancel') };
+      },
+    ),
+    exchangeDeclare: vi.fn(),
+    prefetch: vi.fn(),
+    queueBind: vi.fn(),
+    queueDeclare: vi.fn(),
+  };
+  const warn = vi.fn();
+  const service = new RabbitMqConsumerService(
+    { publishConfirmed: vi.fn() } as unknown as MessageBrokerPublisher,
+    {
+      closeChannel: async () => order.push('close-channel'),
+      createChannel: async () => channel,
+    } as unknown as RabbitMqService,
+    { warn } as unknown as StructuredLogger,
+    { register: vi.fn() } as unknown as GracefulShutdownRegistry,
+  );
+  await service.subscribe({ consumerName: 'test', handle, prefetch: 1, queue: 'process' });
+  const message = {
+    ack: async () => order.push('ack'),
+    nack: vi.fn(),
+    properties: {},
+  } as unknown as AMQPMessage;
+  return { deliver: () => deliver(message), order, service, warn };
+}
+
+test('cancels consumers and acknowledges in-flight work before closing channels', async () => {
+  let finish: () => void = () => {};
+  const handle = vi.fn<RabbitMqSubscription['handle']>(
+    () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ kind: 'ack' });
+      }),
+  );
+  const { deliver, order, service } = await subscribeForShutdown(handle);
+  deliver();
+  await vi.waitFor(() => expect(handle).toHaveBeenCalledOnce());
+
+  const closing = service.close();
+  await vi.waitFor(() => expect(order).toEqual(['cancel']));
+  deliver();
+  finish();
+  await closing;
+
+  expect(order).toEqual(['cancel', 'ack', 'close-channel']);
+  expect(handle).toHaveBeenCalledOnce();
+});
+
+test('closes channels after the drain limit when a delivery hangs', async () => {
+  const handle = vi.fn<RabbitMqSubscription['handle']>(() => new Promise(() => {}));
+  const { deliver, order, service, warn } = await subscribeForShutdown(handle);
+  deliver();
+  await vi.waitFor(() => expect(handle).toHaveBeenCalledOnce());
+  vi.useFakeTimers();
+
+  const closing = service.close();
+  await vi.advanceTimersByTimeAsync(20_000);
+  await closing;
+
+  expect(order).toEqual(['cancel', 'close-channel']);
+  expect(warn).toHaveBeenCalledWith(
+    { event: 'rabbitmq.consumer.drain_timeout', inFlight: 1 },
+    RabbitMqConsumerService.name,
+  );
 });

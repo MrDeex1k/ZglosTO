@@ -42,7 +42,7 @@ export class MediaOriginalCleanupService {
     }
   }
 
-  async cleanupBatch(): Promise<void> {
+  async cleanupBatch(signal: AbortSignal): Promise<void> {
     const images = await this.database.query(
       `SELECT id::text, revision, original_object_key AS object_key
        FROM incident_images
@@ -51,6 +51,7 @@ export class MediaOriginalCleanupService {
        LIMIT 25`,
     );
     for (const raw of images.rows) {
+      if (signal.aborted) return;
       const row = CleanupRowSchema.parse(raw);
       // Cleanup is deliberately sequential to cap pressure on small local Object Storage.
       // oxlint-disable-next-line no-await-in-loop
@@ -65,6 +66,7 @@ export class MediaOriginalCleanupService {
        LIMIT 25`,
     );
     for (const raw of expired.rows) {
+      if (signal.aborted) return;
       const row = ExpiredUploadRowSchema.parse(raw);
       try {
         // The conditional DELETE obtains the row lock before S3 cleanup. If attachment

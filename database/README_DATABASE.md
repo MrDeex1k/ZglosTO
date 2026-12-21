@@ -77,6 +77,11 @@ Kolumny:
 - `created_at` timestamptz NOT NULL DEFAULT now() — data utworzenia sesji
 - `updated_at` timestamptz NOT NULL DEFAULT now() — data ostatniej aktualizacji sesji
 
+Indeksy:
+
+- `idx_session_user_id` — indeks na user_id (sesje użytkownika, kaskadowe usuwanie)
+- `idx_session_expires_at` — indeks na expires_at (usuwanie wygasłych sesji)
+
 #### Tabela: account
 
 Tabela przechowująca konta użytkowników (lokalne hasła i providerzy zewnętrzni) zgodna z Better Auth.
@@ -101,6 +106,10 @@ Constraints:
 
 - UNIQUE (provider_id, account_id) — unikalność kombinacji providera i identyfikatora konta
 
+Indeksy:
+
+- `idx_account_user_id` — indeks na user_id (konta użytkownika, kaskadowe usuwanie)
+
 #### Tabela: verification
 
 Tabela przechowująca wartości weryfikacyjne (reset hasła, potwierdzenie email itp.) zgodna z Better Auth.
@@ -114,6 +123,10 @@ Kolumny:
 - `user_id` text REFERENCES "user"(id) ON DELETE CASCADE — opcjonalna referencja do użytkownika
 - `created_at` timestamptz NOT NULL DEFAULT now() — data utworzenia wartości weryfikacyjnej
 - `updated_at` timestamptz NOT NULL DEFAULT now() — data ostatniej aktualizacji wartości weryfikacyjnej
+
+Indeksy:
+
+- `idx_verification_identifier` — indeks na identifier (wyszukiwanie wartości weryfikacyjnej)
 
 ### Tabele aplikacji
 
@@ -540,3 +553,10 @@ przez `psql -f` jako właściciel schematu, poza blokiem transakcji. Skrypt twor
 indeksy stronicowania i usuwa historyczne daty rozwiązania ze zgłoszeń o innym
 statusie niż `resolved`. Wykonaj korektę po wyłączeniu wcześniejszej wersji
 backendu, która mogła zapisać datę rozwiązania przy otwartej sprawie.
+
+### Aktualizacja istniejącej bazy o indeksy autoryzacji
+
+Skrypt [20261221-auth-indexes.sql](migrations/20261221-auth-indexes.sql) uruchom
+przez `psql -f` jako właściciel schematu, poza blokiem transakcji. Tworzy bez blokowania
+zapisów indeksy tabel `session`, `account` i `verification`, które nowe instalacje
+otrzymują z `02-create-auth.sql`.

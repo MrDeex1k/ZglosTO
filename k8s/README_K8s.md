@@ -217,6 +217,14 @@ Tag `phase9-baseline` służy wyłącznie do renderowania i inwentaryzacji kroku
 ./build-images.sh zglosto-2026-07-18-step9 config/white-label/zglosto.yaml
 ```
 
+- Dla wydania przekaż origin instancji (sitemap i metadane dokumentacji) przez zmienną
+  `PUBLIC_SITE_URL` albo trzeci argument:
+
+```bash
+PUBLIC_SITE_URL=https://twoja-domena.pl \
+  ./build-images.sh zglosto-2026-07-18-step9 config/white-label/zglosto.yaml
+```
+
 - Dla `minikube` przed budową wykonaj (zwróć uwagę na shell):
 
 ```bash

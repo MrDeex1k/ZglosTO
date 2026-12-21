@@ -1,6 +1,6 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import type { LlmGatewayEnvironment } from './environment.ts';
-import { permittedGatewayPath } from './mtls-server.ts';
+import { closeMtlsServer, permittedGatewayPath } from './mtls-server.ts';
 
 const environment = {
   backendIdentity: 'spiffe://zglosto.local/workload/backend',
@@ -21,4 +21,32 @@ test('limits each workload identity to its required gateway paths', () => {
     false,
   );
   expect(permittedGatewayPath(environment.nginxIdentity, '/health', environment)).toBe(true);
+});
+
+test('closes gracefully and stops waiting for a hung connection at the limit', async () => {
+  vi.useFakeTimers();
+  try {
+    let finishClose: () => void = () => {};
+    const server = {
+      close: vi.fn((callback: () => void) => {
+        finishClose = callback;
+      }),
+      closeAllConnections: vi.fn(),
+      closeIdleConnections: vi.fn(),
+    };
+
+    const drained = closeMtlsServer(server, 10_000);
+    expect(server.closeIdleConnections).toHaveBeenCalledOnce();
+    finishClose();
+    await drained;
+    expect(vi.getTimerCount()).toBe(0);
+    expect(server.closeAllConnections).not.toHaveBeenCalled();
+
+    const forced = closeMtlsServer(server, 10_000);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await forced;
+    expect(server.closeAllConnections).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -29,6 +29,7 @@ class MemoryLogSink implements StructuredLogSink {
 const temporaryDirectories: string[] = [];
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   for (const directory of temporaryDirectories.splice(0)) {
     rmSync(directory, { force: true, recursive: true });
@@ -39,6 +40,7 @@ function createRuntime(
   healthFile: string,
   failRabbitMq = false,
 ): {
+  cleanupBatch: ReturnType<typeof vi.fn<(signal: AbortSignal) => Promise<void>>>;
   databaseCheck: ReturnType<typeof vi.fn>;
   loggerSink: MemoryLogSink;
   rabbitMqCheck: ReturnType<typeof vi.fn>;
@@ -60,15 +62,16 @@ function createRuntime(
     parsePlatformEnvironment(process.env),
   );
   const shutdown = new GracefulShutdownRegistry(logger);
+  const cleanupBatch = vi.fn<(signal: AbortSignal) => Promise<void>>(async () => {});
   const runtime = new MediaWorkerRuntime(
     { check: databaseCheck } as never,
     { check: rabbitMqCheck } as never,
     logger,
-    { cleanupBatch: vi.fn(async () => Promise.resolve()) } as never,
+    { cleanupBatch } as never,
     { check: vi.fn(async () => Promise.resolve()) } as never,
     shutdown,
   );
-  return { databaseCheck, loggerSink, rabbitMqCheck, runtime, shutdown };
+  return { cleanupBatch, databaseCheck, loggerSink, rabbitMqCheck, runtime, shutdown };
 }
 
 describe('media_worker standalone runtime', () => {
@@ -145,6 +148,59 @@ describe('media_worker standalone runtime', () => {
         service: 'media_worker',
       }),
     );
+    await shutdown.drain();
+  });
+
+  it('keeps probing during a slow cleanup and awaits it on shutdown', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'zglosto-media-worker-test-'));
+    temporaryDirectories.push(directory);
+    const healthFile = join(directory, 'ready.json');
+    const { cleanupBatch, databaseCheck, runtime, shutdown } = createRuntime(healthFile);
+    let finishCleanup: () => void = () => {};
+    cleanupBatch.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishCleanup = resolve;
+        }),
+    );
+    vi.useFakeTimers();
+
+    await runtime.onApplicationBootstrap();
+    expect(isMediaWorkerHealthy(healthFile, 120_000)).toBe(true);
+    expect(cleanupBatch).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(180_000);
+    expect(cleanupBatch).toHaveBeenCalledOnce();
+    expect(databaseCheck).toHaveBeenCalledTimes(4);
+
+    let drained = false;
+    const drain = shutdown.drain().then(() => {
+      drained = true;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(cleanupBatch.mock.calls[0]?.[0].aborted).toBe(true);
+    expect(drained).toBe(false);
+    finishCleanup();
+    await drain;
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('retries a failed cleanup on the next interval without losing readiness', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'zglosto-media-worker-test-'));
+    temporaryDirectories.push(directory);
+    const healthFile = join(directory, 'ready.json');
+    const { cleanupBatch, loggerSink, runtime, shutdown } = createRuntime(healthFile);
+    cleanupBatch.mockRejectedValueOnce(new Error('query failed'));
+    vi.useFakeTimers();
+
+    await runtime.onApplicationBootstrap();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(loggerSink.records).toContainEqual(
+      expect.objectContaining({ event: 'media_worker.cleanup.failed' }),
+    );
+    expect(isMediaWorkerHealthy(healthFile, 120_000)).toBe(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(cleanupBatch).toHaveBeenCalledTimes(2);
     await shutdown.drain();
   });
 

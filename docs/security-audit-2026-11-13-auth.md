@@ -29,6 +29,7 @@ Metoda: skill `security-best-practices`, referencja `javascript-express-web-serv
 - Naprawa: błąd odczytu licznika odrzuca żądanie, zwracając `retryAfter` zgodny z oknem reguły. Po odzyskaniu Redis kolejna operacja znów używa jego atomowego licznika.
 - Test: `authorization/src/distributed-rate-limit.test.ts` sprawdza odmowę przy awarii, Retry-After 10 i 60 sekund oraz poprawne odzyskanie działania. Istniejący test sprawdza niejawny klucz HMAC i przeliczenie TTL.
 - Skutek operacyjny: awaria Redis blokuje operacje obsługiwane przez ten limiter (w tym logowanie i część odczytów Better Auth), zamiast osłabiać ochronę haseł. `/api/verify-session` nadal odczytuje sesję bez tego middleware. Readiness obecnie pokazuje Redis jako degraded; parent powinien uwzględnić to w monitoringu dostępności logowania.
+- Aktualizacja 2026-12-21: odmowę wszystkich żądań zastąpił limiter w pamięci repliki, który egzekwuje tę samą regułę endpointu (`max`/`window`) na tym samym kluczu HMAC. Awaria Redis nie blokuje już logowania, zgodnie z readiness `degraded`, a limit prób hasła nadal obowiązuje. Ryzyko resztkowe: licznik jest osobny dla każdej repliki i startuje od zera w chwili awarii. Test: „enforces the endpoint limit in local memory when Redis is unavailable”.
 
 ### AUTH-03 — Low, warunkowe — przesuwanie adresów w błędnym łańcuchu proxy
 

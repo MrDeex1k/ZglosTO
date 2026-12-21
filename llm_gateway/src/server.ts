@@ -5,7 +5,7 @@ import { shutdownObservability } from '@zglosto/observability/register';
 import { decodeWorkloadKey, WorkloadReplayCache } from '@zglosto/workload-auth';
 import { createApp } from './app.ts';
 import { validateEnvironment } from './environment.ts';
-import { startMtlsGatewayServer } from './mtls-server.ts';
+import { closeMtlsServer, startMtlsGatewayServer } from './mtls-server.ts';
 import { createRuntime } from './runtime.ts';
 
 const environment = validateEnvironment();
@@ -51,12 +51,18 @@ console.info(
   JSON.stringify({ event: 'llm_gateway.started', port: environment.port, runtime: runtime.name }),
 );
 
-const shutdown = (): void => {
-  server.close(() => {
-    transient.store?.close();
-    void shutdownObservability();
-  });
-};
+// Unref'd backstop below the 30 s container grace period, in case resource cleanup hangs.
+const SHUTDOWN_DEADLINE_MS = 20_000;
+let stopping = false;
+async function shutdown(): Promise<void> {
+  if (stopping) return;
+  stopping = true;
+  setTimeout(() => process.exit(1), SHUTDOWN_DEADLINE_MS).unref();
+  await closeMtlsServer(server);
+  transient.store?.close();
+  const [result] = await Promise.allSettled([shutdownObservability()]);
+  process.exit(result.status === 'rejected' ? 1 : 0);
+}
 
-process.once('SIGINT', shutdown);
-process.once('SIGTERM', shutdown);
+process.once('SIGINT', () => void shutdown());
+process.once('SIGTERM', () => void shutdown());

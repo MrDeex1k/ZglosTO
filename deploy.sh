@@ -234,9 +234,14 @@ check_command "Zastosowanie bazy Kustomize i overlayu Kubernetes"
 echo "Oczekiwanie na gotowość wewnętrznych certyfikatów..."
 for certificate in \
         authorization-server \
+        backend-server \
         backend-client \
+        frontend-server \
+        nginx-server \
         nginx-client \
         authorization-healthcheck-client \
+        llm-gateway-server \
+        llm-gateway-healthcheck-client \
         rabbitmq-server \
         database-server \
         pgbouncer-server; do
@@ -286,11 +291,12 @@ check_command "Warstwy zależne od konfiguracji osiągnęły readiness"
 
 echo "Weryfikowanie checksumy konfiguracji uruchomionych warstw..."
 BACKEND_READINESS=$(kubectl exec deployment/backend -n "$NAMESPACE" -- \
-        bun -e "fetch('http://127.0.0.1:3000/health/ready').then(r => r.text()).then(t => process.stdout.write(t))")
+        bun dist/nest/health/healthcheck.js)
 AUTHORIZATION_READINESS=$(kubectl exec deployment/authorization -n "$NAMESPACE" -- \
-        node dist/src/healthcheck.js)
+        bun dist/src/healthcheck.js)
+# The rollout above already proved the HTTPS probe; /health/ready serves this same static file.
 FRONTEND_READINESS=$(kubectl exec deployment/frontend -n "$NAMESPACE" -- \
-        wget -q -O - http://127.0.0.1:8080/health/ready)
+        cat /usr/share/nginx/html/health/ready.json)
 
 for readiness in "$BACKEND_READINESS" "$AUTHORIZATION_READINESS" "$FRONTEND_READINESS"; do
         case "$readiness" in

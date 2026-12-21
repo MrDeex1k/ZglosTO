@@ -10,6 +10,7 @@ import {
   type IncidentImageKind,
 } from '@zglosto/contracts';
 import type { ObjectStorage } from '../storage/object-storage.ts';
+import { isObjectNotFound } from '../storage/s3-object-storage.ts';
 import type { DatabaseClient } from '../types.ts';
 
 interface ExistingImage {
@@ -97,7 +98,12 @@ export async function verifyIncidentImageUpload(
   ) {
     throw new ImageUploadValidationError('Image upload is invalid, expired or already consumed');
   }
-  const stored = await storage.headObject(objectKey);
+  const stored = await storage.headObject(objectKey).catch((error: unknown) => {
+    if (isObjectNotFound(error)) {
+      throw new ImageUploadValidationError('Uploaded image object was not found');
+    }
+    throw error;
+  });
   if (
     stored.sizeBytes !== sizeBytes ||
     stored.contentType !== mimeType ||

@@ -21,6 +21,9 @@ CREATE TABLE IF NOT EXISTS session (
 	updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE INDEX IF NOT EXISTS idx_session_user_id ON session (user_id);
+CREATE INDEX IF NOT EXISTS idx_session_expires_at ON session (expires_at);
+
 CREATE TABLE IF NOT EXISTS account (
 	id text PRIMARY KEY,
 	user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -39,6 +42,8 @@ CREATE TABLE IF NOT EXISTS account (
 	UNIQUE (provider_id, account_id)
 );
 
+CREATE INDEX IF NOT EXISTS idx_account_user_id ON account (user_id);
+
 CREATE TABLE IF NOT EXISTS verification (
 	id text PRIMARY KEY,
 	identifier text NOT NULL,
@@ -48,6 +53,8 @@ CREATE TABLE IF NOT EXISTS verification (
 	created_at timestamptz NOT NULL DEFAULT now(),
 	updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE INDEX IF NOT EXISTS idx_verification_identifier ON verification (identifier);
 
 -- Trigger aktualizujący updated_at
 CREATE OR REPLACE FUNCTION trigger_set_timestamp()

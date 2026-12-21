@@ -13,7 +13,7 @@ groups:
         annotations:
           summary: ZglosTO HTTP 5xx rate exceeds 5%
       - alert: ZglostoTelemetryMissing
-        expr: absent(up{job="zglosto-application"})
+        expr: absent(up{job="zglosto-application"}) or up{job="zglosto-application"} == 0
         for: 10m
         labels: { severity: warning }
         annotations:
@@ -90,7 +90,7 @@ groups:
       - alert: ZglostoLlmFallbackRate
         expr: |
           (
-            sum(rate(zglosto_llm_backend_requests_total{result!="success"}[5m]))
+            sum(rate(zglosto_llm_backend_requests_total{result!="model"}[5m]))
             /
             clamp_min(sum(rate(zglosto_llm_backend_requests_total[5m])), 0.001)
           ) > 0.25
@@ -103,7 +103,7 @@ groups:
           histogram_quantile(
             0.95,
             sum by (le) (
-              rate(zglosto_http_server_duration_seconds_bucket{http_route="incydenty/glowna"}[5m])
+              rate(zglosto_http_server_duration_seconds_bucket{http_route="/mieszkaniec/incydenty/glowna"}[5m])
             )
           ) > 0.5
         for: 10m

@@ -38,6 +38,17 @@ RabbitMQ używa durable exchange/queues typu quorum, persistent messages i publi
 Warstwa konsumencka wymusza manual ACK i kontrolowany `prefetch`. Przed ACK retry jest
 publikowane z confirm do odpowiedniej kolejki TTL; trwały błąd jest odrzucany do DLQ.
 
+Kolejki główne (media i klasyfikacja LLM) deklarują `x-delivery-limit: 20`; po jego
+przekroczeniu wiadomość trafia do DLQ. RabbitMQ nie zmienia argumentów istniejącej kolejki:
+ponowna deklaracja kończy się `PRECONDITION_FAILED`, a backend i worker nie osiągają
+readiness. Przy aktualizacji brokera z trwałym wolumenem utworzonym przed tą zmianą:
+
+1. zatrzymaj publikowanie (backend) i poczekaj, aż worker opróżni kolejki główne i retry;
+2. zatrzymaj worker i usuń puste kolejki `zglosto.media.process.v1` oraz
+   `zglosto.llm.classify.v1`
+   (`rabbitmqctl delete_queue --vhost <vhost> --if-empty <kolejka>`);
+3. uruchom nową wersję, która odtworzy kolejki i ich powiązania.
+
 ## Stan i idempotencja
 
 `incident_images.revision` rośnie przy każdym ponownym przesłaniu zdjęcia. Każda para

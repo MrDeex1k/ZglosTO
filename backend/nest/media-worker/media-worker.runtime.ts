@@ -12,11 +12,16 @@ import {
 import type { MediaWorkerHealthRecord } from './media-worker.health.ts';
 import { MediaOriginalCleanupService } from './media-original-cleanup.service.ts';
 
+const CLEANUP_INTERVAL_MS = 60_000;
+
 @Injectable()
 export class MediaWorkerRuntime implements OnApplicationBootstrap {
   private readonly environment: MediaWorkerEnvironment;
   private timer: NodeJS.Timeout | null = null;
   private activeProbe: Promise<void> | null = null;
+  private cleanupTimer: NodeJS.Timeout | null = null;
+  private activeCleanup: Promise<void> | null = null;
+  private readonly cleanupAbort = new AbortController();
   private stopping = false;
 
   constructor(
@@ -38,6 +43,7 @@ export class MediaWorkerRuntime implements OnApplicationBootstrap {
       // Readiness remains false and the scheduled probe owns recovery.
     }
     this.scheduleProbe();
+    this.scheduleCleanup();
     this.logger.log(
       {
         event: 'media_worker.started',
@@ -53,14 +59,16 @@ export class MediaWorkerRuntime implements OnApplicationBootstrap {
     this.stopping = true;
     if (this.timer !== null) clearTimeout(this.timer);
     this.timer = null;
-    await this.activeProbe;
+    if (this.cleanupTimer !== null) clearTimeout(this.cleanupTimer);
+    this.cleanupTimer = null;
+    this.cleanupAbort.abort();
+    await Promise.all([this.activeProbe, this.activeCleanup]);
     this.removeHealthFile();
   }
 
   async probeDependencies(): Promise<void> {
     try {
       await Promise.all([this.database.check(), this.rabbitMq.check(), this.storage.check()]);
-      await this.cleanup.cleanupBatch();
       this.writeHealthFile();
     } catch (error: unknown) {
       this.removeHealthFile();
@@ -86,6 +94,30 @@ export class MediaWorkerRuntime implements OnApplicationBootstrap {
           this.scheduleProbe();
         });
     }, this.environment.healthIntervalMs);
+  }
+
+  // Cleanup runs apart from the probe so slow Object Storage deletes cannot make readiness stale.
+  private scheduleCleanup(): void {
+    if (this.stopping) return;
+    this.cleanupTimer = setTimeout(() => {
+      this.cleanupTimer = null;
+      this.activeCleanup = this.cleanup
+        .cleanupBatch(this.cleanupAbort.signal)
+        .catch((error: unknown) => {
+          this.logger.warn(
+            {
+              error: error instanceof Error ? error.message : 'unknown',
+              event: 'media_worker.cleanup.failed',
+            },
+            MediaWorkerRuntime.name,
+          );
+        })
+        .finally(() => {
+          this.activeCleanup = null;
+          this.scheduleCleanup();
+        });
+    }, CLEANUP_INTERVAL_MS);
+    this.cleanupTimer.unref();
   }
 
   private writeHealthFile(): void {

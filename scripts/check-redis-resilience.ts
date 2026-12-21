@@ -87,7 +87,7 @@ for (const fragment of [
 for (const [path, fragment] of [
   [
     'authorization/src/distributed-rate-limit.test.ts',
-    'rejects authentication attempts when Redis cannot enforce the endpoint limit',
+    'enforces the endpoint limit in local memory when Redis is unavailable',
   ],
   [
     'backend/nest/modules/residents/distributed-incident-rate-limiter.test.ts',

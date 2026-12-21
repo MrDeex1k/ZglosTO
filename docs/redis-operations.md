@@ -93,6 +93,8 @@ Awaria wyłącznie Redisa daje HTTP `200` i `status: degraded`. Pod pozostaje w 
 ponieważ:
 
 - zawsze aktywny limiter lokalny nadal chroni endpoint;
+- limity Better Auth (np. 3 próby logowania na 10 s) są egzekwowane w pamięci repliki,
+  więc w trakcie awarii obowiązują osobno dla każdej repliki;
 - publiczna lista przechodzi do PostgreSQL;
 - sesje nadal korzystają z PostgreSQL;
 - zapis zgłoszenia nie zależy od dostępności cache’u.

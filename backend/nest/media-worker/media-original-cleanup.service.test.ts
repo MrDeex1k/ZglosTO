@@ -34,7 +34,7 @@ it.each([true, false])(
       { deleteObject } as never,
     );
 
-    await service.cleanupBatch();
+    await service.cleanupBatch(new AbortController().signal);
 
     expect(deleteUpload).toHaveBeenCalledWith(expect.stringContaining('RETURNING object_key'), [
       uploadId,
@@ -44,3 +44,20 @@ it.each([true, false])(
     expect(logWarning).not.toHaveBeenCalled();
   },
 );
+
+it('stops between items once shutdown aborts the batch', async () => {
+  const abort = new AbortController();
+  const query = vi.fn().mockResolvedValueOnce({
+    rows: [1, 2].map((revision) => ({ id: uploadId, object_key: objectKey, revision })),
+  });
+  const deleteObject = vi.fn(async () => abort.abort());
+  const service = new MediaOriginalCleanupService(
+    { query } as never,
+    { warn: vi.fn() } as never,
+    { deleteObject } as never,
+  );
+
+  await service.cleanupBatch(abort.signal);
+
+  expect(deleteObject).toHaveBeenCalledOnce();
+});
