@@ -157,7 +157,7 @@ function IncidentListView({
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pt-8 pb-6 lg:px-10 lg:py-12">
       <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-foreground">
             {title}
             {total === undefined ? null : (

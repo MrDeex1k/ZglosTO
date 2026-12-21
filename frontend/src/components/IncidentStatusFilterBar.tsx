@@ -37,8 +37,8 @@ export function IncidentStatusFilterBar({
 
   return (
     <LayoutGroup id={groupId}>
-      <search>
-        <fieldset className="grid shrink-0 grid-cols-2 gap-1 rounded-xl bg-secondary p-1 sm:flex sm:w-fit sm:max-w-full sm:flex-wrap">
+      <search className="shrink-0">
+        <fieldset className="grid shrink-0 grid-cols-2 gap-1 rounded-xl bg-secondary p-1 sm:flex sm:w-fit sm:max-w-full sm:flex-nowrap">
           <legend className="sr-only">{t(($) => $.dashboard.filterLabel)}</legend>
           {FILTERS.map((filter) => {
             const count = incidentCount(statistics, filter === 'ALL' ? undefined : filter);
