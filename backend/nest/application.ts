@@ -42,7 +42,7 @@ function createNestOpenApiDocument(application: INestApplication): OpenAPIObject
   const configuration = new DocumentBuilder()
     .setTitle('ZglosTO Backend API')
     .setDescription('Stable HTTP contract for one White-Label city installation.')
-    .setVersion('1.0.0')
+    .setVersion('2.0.0')
     .addCookieAuth('better-auth.session_token', { in: 'cookie', type: 'apiKey' }, 'session')
     .build();
 

@@ -4,7 +4,7 @@
 
 **Faza 9 została zakończona; kroki 1-11 wdrożono 2026-07-24.** Ten dokument opisuje wymagania
 docelowe. Kolejność wdrożenia, bramki i kryteria ukończenia definiuje
-[plan wykonawczy Fazy 9](phase-9-execution-plan.md).
+[plan wykonawczy Fazy 9](archive/phases/phase-9-execution-plan.md).
 
 ## Cel
 
@@ -128,7 +128,7 @@ microcache `30 s`; pojedynczy Compose `disabled` używa Nginx cache `900 s`.
 Awaria Redisa pozostawia lokalny limiter oraz fallback publicznego odczytu do PostgreSQL.
 Readiness raportuje `degraded`, ale nie usuwa zdrowego procesu z routingu wyłącznie z powodu
 braku cache’u. Faza 10 jest zakończona. Pełny kontrakt opisuje
-[Faza 10](phase-10-redis-cache-rate-limiting.md), a działania operatorskie
+[Faza 10](archive/phases/phase-10-redis-cache-rate-limiting.md), a działania operatorskie
 [runbook Redis](redis-operations.md).
 
 ### PgBouncer

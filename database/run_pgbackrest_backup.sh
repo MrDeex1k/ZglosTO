@@ -39,8 +39,17 @@ if [ -n "$target_repo" ]; then
 fi
 
 if [ "${PGBACKREST_REPO2_ENABLED:-0}" = '1' ]; then
-    run_backup 1
-    run_backup 2
+    # A failed repository must not stop the backup of the other one.
+    failed_repos=()
+    for repo in 1 2; do
+        if ! run_backup "$repo"; then
+            printf 'pgBackRest %s backup to repo%s failed\n' "$backup_type" "$repo" >&2
+            failed_repos+=("$repo")
+        fi
+    done
+    if [ "${#failed_repos[@]}" -gt 0 ]; then
+        exit 1
+    fi
 else
     run_backup
 fi

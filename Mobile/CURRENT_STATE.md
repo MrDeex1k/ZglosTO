@@ -55,13 +55,12 @@ Minimalne platformy pozostają bez zmian: iOS/iPadOS 17 oraz Android 12 / API 31
 ## Licencja i zasady repozytorium
 
 Mobile jest częścią jednego produktu i nie ma osobnych zasad prawnych ani procesu
-współtworzenia. Tak samo jak WEB i pozostałe komponenty podlega głównym plikom
-[LICENSE](../LICENSE), [SECURITY.md](../SECURITY.md), [CONTRIBUTING.md](../CONTRIBUTING.md),
-[CLA.md](../CLA.md) oraz konfiguracji `.github/`.
+zgłoszeń. Tak samo jak WEB i pozostałe komponenty podlega głównym plikom
+[LICENSE](../LICENSE), [SECURITY.md](../SECURITY.md), [CONTRIBUTING.md](../CONTRIBUTING.md)
+oraz konfiguracji `.github/`.
 
 Obowiązuje PolyForm Internal Use License 1.0.0, prywatne zgłaszanie podatności, wspólny
-proces Issues/PR, CLA dla zewnętrznego wkładu, Conventional Commits, ujawnianie istotnego
-użycia AI oraz wspólne bramki jakości i zależności. Pomysły i niewrażliwe propozycje są
+proces Issues bez zewnętrznych pull requestów, Conventional Commits, zasady użycia AI oraz wspólne bramki jakości i zależności. Pomysły i niewrażliwe propozycje są
 zgłaszane w GitHub Issues; Mobile nie otrzyma kopii tych dokumentów, aby nie tworzyć
 rozbieżnych źródeł prawdy.
 
@@ -117,7 +116,7 @@ Kroki 7.6, 7.8 i 7.9 zamknęły Fazę 7:
   `mobile:demo:check`, automatyczny build pakietów współdzielonych, typecheck i 132 testy;
 - [CLIENT_HANDOFF.md](CLIENT_HANDOFF.md) opisuje konfigurację, utrzymanie i drogę do
   produkcji;
-- [PHASE_7_CHECKPOINT.md](PHASE_7_CHECKPOINT.md) zapisuje decyzję bez tagu i release'u.
+- [PHASE_7_CHECKPOINT.md](docs/archive/PHASE_7_CHECKPOINT.md) zapisuje decyzję bez tagu i release'u.
 
 GitHub Actions dla buildów Mobile (7.5) oraz osobny binarny artefakt demo (7.7) pozostają
 `NOT REQUIRED`. Klient może dodać własną automatyzację, ale nie jest ona częścią
@@ -178,11 +177,11 @@ podważają bieżącej decyzji `SOURCE READY / CLIENT-BUILT / NOT STORE-PUBLISHE
 
 ## Dokumenty źródłowe
 
-- [PHASE_6_0_ROLE_BOUNDARIES.md](PHASE_6_0_ROLE_BOUNDARIES.md) — decyzja i dowody Fazy 6.0;
-- [PHASE_6_ACCEPTANCE.tsv](PHASE_6_ACCEPTANCE.tsv) — macierz akceptacyjna;
-- [PHASE_7_6_VERIFICATION.md](PHASE_7_6_VERIFICATION.md) — finalna regresja urządzeń;
+- [PHASE_6_0_ROLE_BOUNDARIES.md](docs/archive/PHASE_6_0_ROLE_BOUNDARIES.md) — decyzja i dowody Fazy 6.0;
+- [PHASE_6_ACCEPTANCE.tsv](docs/archive/PHASE_6_ACCEPTANCE.tsv) — macierz akceptacyjna;
+- [PHASE_7_6_VERIFICATION.md](docs/archive/PHASE_7_6_VERIFICATION.md) — finalna regresja urządzeń;
 - [CLIENT_HANDOFF.md](CLIENT_HANDOFF.md) — przekazanie i droga do produkcji;
-- [PHASE_7_CHECKPOINT.md](PHASE_7_CHECKPOINT.md) — końcowa decyzja Fazy 7;
+- [PHASE_7_CHECKPOINT.md](docs/archive/PHASE_7_CHECKPOINT.md) — końcowa decyzja Fazy 7;
 - [ROADMAP.md](ROADMAP.md) — następne fazy;
 - [DEPENDENCIES.tsv](DEPENDENCIES.tsv) — zatwierdzone zależności;
 - [READINESS_CHECKLIST.md](READINESS_CHECKLIST.md) — bramki sprzętowe i wydaniowe;

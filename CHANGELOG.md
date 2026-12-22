@@ -5,18 +5,112 @@ historia zmian jest budowana na podstawie komunikatów zgodnych z Conventional C
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-21
+
+Wydanie obejmuje wszystkie zmiany od `1.1.0`: klienta Desktop, nowy wygląd WEB i Mobile,
+PostgreSQL 19, transport gotowy na kryptografię postkwantową oraz portal dokumentacji.
+Zakres i warunki wydania opisuje [dokument 2.0.0](docs/releases/2.0.0/README.md).
+
+### Zmiany niezgodne z 1.x
+
+- baza działa na PostgreSQL 19, a repozytorium zawiera wyłącznie aktualny schemat startowy;
+  nie ma skryptów migracji z 1.x, instalacja 2.0 zaczyna od pustego wolumenu bazy;
+- główne kolejki RabbitMQ mają limit dostarczeń `x-delivery-limit: 20`; broker z kolejkami
+  z 1.x wymaga ich usunięcia według
+  [kontraktu przetwarzania mediów](docs/media-processing-contract.md);
+- ACL użytkownika Redis musi zawierać `+evalsha` obok `+eval`; pełną listę podają
+  [zmienne środowiskowe](docs/environment-variables.md);
+- listy zgłoszeń pobierane bez stronicowania zwracają najwyżej 500 najnowszych pozycji; lista
+  służb nadal grupuje je według statusu, ale w grupie zaczyna od najnowszych;
+- API wymaga podania obu współrzędnych zgłoszenia albo żadnej;
+- lokalny klasyfikator domyślnie używa modelu Basal Mini Q5 zamiast Gemma 3;
+- polecenie `test:deployment:compose` zastąpiono przez `test:integration`, a
+  `quality:phase1` przez `check:full`.
+
+### Dodano
+
+- ZgłosTO Desktop (Electron) dla służb i administratorów na macOS i Windows, z polskim menu
+  i zapamiętywaniem rozmiaru okna;
+- portal dokumentacji Nimbus pod `/docs` z wyszukiwarką, budowany z plików Markdown
+  repozytorium;
+- stronicowanie list zgłoszeń i klucze idempotencji chroniące przed podwójnym zgłoszeniem;
+- prywatną diagnostykę decyzji klasyfikatora LLM;
+- testy przeglądarkowe Flashwright dla WEB i Desktop oraz regresję e2e Mobile;
+- codzienne usuwanie wygasłych sesji, weryfikacji, wpisów outbox i potwierdzeń zgłoszeń;
+- opcjonalne drugie repozytorium pgBackRest w S3 i nakładkę TLS dla lokalnego Redis;
+- [przewodnik wdrożenia infrastruktury](docs/deployment-infrastructure-guide.md).
+
+### Zmieniono
+
+- przeprojektowano widoki mieszkańca, służb i administratora w WEB i Mobile;
+- przeniesiono Mobile na Expo SDK 58, NativeWind 5 i natywne kontrolki systemowe;
+- publiczne widoki WEB działają także podczas ładowania sesji i awarii autoryzacji;
+- przerwaną edycję zgłoszenia w WEB i wysyłkę w Mobile można bezpiecznie ponowić; poprawiono
+  deep linki i odzyskiwanie weryfikacji e-mail;
+- podzielono widoki aplikacji WEB na osobne moduły i włączono kompresję oraz trwały cache
+  zasobów statycznych;
+- dodano indeksy sesji, kont i list zgłoszeń, usunięto indeksy nadmiarowe;
+- zaktualizowano Bun do `1.5.0`, zależności i obrazy; lint, formatowanie i kontrola typów
+  używają natywnych poleceń Bun;
+- uporządkowano repozytorium: archiwum faz, audyty bezpieczeństwa i dokumenty wydań mają
+  własne katalogi w `docs/`, a wersję wydania skrypty odczytują z głównego `package.json`;
+- projekt przyjmuje tylko zgłoszenia w Issues i prywatne zgłoszenia podatności; usunięto CLA,
+  szablon pull requesta i pozwolenie na forki przygotowujące zewnętrzne zmiany.
+
+### Naprawiono
+
+- zapis zgłoszenia jest atomowy, a liczba ponowień przetwarzania ograniczona;
+- brak obiektu w storage i uszkodzone zdjęcie kończą zadanie trwałym błędem zamiast
+  kolejnych prób;
+- podpisane adresy wysyłki zdjęć nie zawierają już sumy CRC32 pustego pliku, przez którą
+  RustFS 1.1.0 odrzucał wysyłkę;
+- awaria Redis nie blokuje logowania; limity działają wtedy w pamięci repliki;
+- usługi kończą pracę w ograniczonym czasie i domykają bieżące zadania;
+- usługi kończą zbyt długie zapytania do bazy i połączenia ze storage;
+- konsument RabbitMQ anulowany przez broker wznawia pracę na nowym kanale, a healthcheck
+  zgłasza jego brak;
+- formularz zgłoszenia otwarty przed wczytaniem sesji nie traci wpisanych danych;
+- zmiana służby przez administratora zawsze odświeża publiczną listę zgłoszeń;
+- uprawnienia dopasowują adres e-mail bez względu na wielkość liter;
+- Loki, Tempo i OpenTelemetry Collector mają działające healthchecki.
+
+### Bezpieczeństwo i operacje
+
+- połączenia używają TLS 1.3 z hybrydową wymianą kluczy tam, gdzie wspierają ją obie strony;
+  zakres opisuje [dokument transportu](docs/transport-security.md);
+- backupy i repozytorium pgBackRest są szyfrowane, a błąd szyfrowania przerywa operację;
+- awaria jednego repozytorium pgBackRest nie przerywa kopii do drugiego, a skrypt kończy się
+  wtedy błędem; retencja `repo2` musi być większa od zera;
+- odpowiedzi API zależne od sesji mają nagłówek `Cache-Control: private, no-store`;
+- dodano kontrakt szyfrowania wolumenów bazy i mediów oraz próby certyfikatów ML-DSA;
+- wdrożono zalecenia [audytu z 2026-11-13](docs/security/audit-2026-11-13-summary.md),
+  w tym zaostrzone kontrole sesji i osobne role bazy dla usług;
+- podniesiono pośrednie zależności `semver`, `undici` i `fast-uri` do wersji bez znanych
+  podatności;
+- audyt wydaniowy pomija tymczasowo jedno advisory pakietu `plist` z narzędzi budujących
+  Desktop; powód i warunek usunięcia opisuje [polityka zależności](docs/dependency-policy.md).
+
+### Ograniczenia wydania źródłowego
+
+- repozytorium nie zawiera podpisanych buildów Desktop, iOS ani Android;
+- certyfikację konkretnego hosta produkcyjnego (Faza 12) wykonuje się osobno dla każdej
+  instancji.
+
+## [1.1.0] - 2026-09-14
+
 ### Zmieniono
 
 - zakończono migrację menedżera pakietów, usług, buildów i narzędzi na Bun 1.4.2;
   Node pozostaje w toolchainie Expo/Metro, a urządzenia Mobile używają Hermes;
 - dodano kontrolę jednego lockfile, politykę aktualizacji przez Bun/SFW oraz próby
   odbioru Compose, Kubernetes, K3s i rollbacku; otwarte warunki produkcyjne opisuje
-  [raport domknięcia migracji](docs/bun-phase6-results.md).
-
-## [1.1.0] - 2026-09-02
-
-### Zmieniono
-
+  [raport domknięcia migracji](docs/archive/bun/bun-phase6-results.md);
+- wybrana przez mieszkańca służba jest zachowywana niezależnie od dostępności LLM, a WEB i
+  Mobile pokazują wspólne komunikaty przyjęcia zgłoszenia, w tym wskazanie numeru 112;
+- zaostrzono walidację origin i limity żądań autoryzacji oraz poprawiono timeouty,
+  anulowanie żądań i obsługę prywatnych zdjęć w Mobile;
+- poprawiono spójność backupu i restore oraz dodano profile K3s single-node i odtwarzania z
+  Longhorn;
 - zastąpiono NestJS 12 alpha oficjalną macierzą `12.0.1`, usunięto wyjątki prerelease i
   włączono finalną politykę konfliktów oraz specyficzności tras;
 - zaktualizowano zależności całego workspace, w tym Better Auth, TanStack, Expo SDK 57,
@@ -29,7 +123,7 @@ historia zmian jest budowana na podstawie komunikatów zgodnych z Conventional C
 - usunięto nieaktualną akceptację ryzyka `image-size`; audyt wydaniowy wymaga teraz braku
   advisory produkcyjnych.
 
-## [1.0.0] - 2026-08-26
+## [1.0.0] - 2026-08-27
 
 Pierwszy kompletny baseline źródłowy ZgłosTO, przygotowany jako początek nowej historii
 repozytorium zgodnej z Conventional Commits.

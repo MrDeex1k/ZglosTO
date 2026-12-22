@@ -72,7 +72,7 @@ for (const alert of strings(contract.alerts, 'contract.alerts')) {
   if (!clusterRules.includes(`alert: ${alert}`)) fail(`cluster rules lack ${alert}`);
 }
 
-const failureTest = source('scripts/test-phase0-integration.sh');
+const failureTest = source('scripts/test-integration.sh');
 for (const fragment of [
   'compose stop redis',
   'backend degraded down',

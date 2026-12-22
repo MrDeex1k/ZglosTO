@@ -4,7 +4,7 @@ Każdy scenariusz ma dowód dla iOS i Androida: build, urządzenie/system, nagra
 zrzuty, log request ID, wynik i reviewer. Parytet oznacza zgodność zachowania i
 kontraktu, nie identyczne piksele.
 
-Stan Fazy 3 jest zapisany w [PHASE_3_ACCEPTANCE.tsv](PHASE_3_ACCEPTANCE.tsv).
+Stan Fazy 3 jest zapisany w [PHASE_3_ACCEPTANCE.tsv](docs/archive/PHASE_3_ACCEPTANCE.tsv).
 `PASS-CONDITIONAL` zamyka lokalną niewiadomą architektoniczną, ale nie zaznacza
 poniższej kontroli parytetu jako wykonanej. Pozycje wymagające urządzenia fizycznego
 lub iPada pozostają odroczone zgodnie z D-16.

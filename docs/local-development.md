@@ -247,7 +247,7 @@ Domyślny Compose używa RustFS. AWS S3, Cloudflare R2 albo inny S3-compatible p
 wymaga konfiguracji <code>S3_*</code>, wyłączenia lokalnego RustFS i walidacji
 publicznego endpointu. Przed zmianą profilu przeczytaj
 [docs/environment-variables.md](environment-variables.md) oraz
-[kontrakt storage](phase-3-database-object-storage.md).
+[kontrakt storage](database-object-storage.md).
 
 ## 8. Praca nad kodem
 

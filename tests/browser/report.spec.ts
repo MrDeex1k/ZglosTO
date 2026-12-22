@@ -108,6 +108,42 @@ test('submits a report without a photo', async ({ page }) => {
   await expect(page.getByRole('alertdialog')).not.toBeVisible();
 });
 
+test('keeps a report started before the session loads and fills in the account address', async ({
+  page,
+}) => {
+  const accountEmail = 'account@example.test';
+  let releaseSession = () => {};
+  const sessionReleased = new Promise<void>((resolve) => {
+    releaseSession = resolve;
+  });
+  await page.route('**/api/auth/get-session', async (route) => {
+    await sessionReleased;
+    await route.fulfill({
+      json: {
+        session: { id: 'session-1', userId: 'user-1', expiresAt: '2030-01-01T00:00:00.000Z' },
+        user: {
+          id: 'user-1',
+          email: accountEmail,
+          emailVerified: true,
+          name: 'Resident',
+          uprawnienia: 'mieszkaniec',
+          serviceKey: null,
+        },
+      },
+    });
+  });
+  const form = await openEmptyReportForm(page);
+  await form.getByLabel(/^Adres lub miejsce/).fill(address);
+  await form.getByLabel(/^Co się stało/).fill(description);
+
+  releaseSession();
+
+  await expect(form.getByLabel(/^Twój adres e-mail/)).toHaveValue(accountEmail);
+  await expect(form.getByLabel(/^Twój adres e-mail/)).not.toBeEditable();
+  await expect(form.getByLabel(/^Adres lub miejsce/)).toHaveValue(address);
+  await expect(form.getByLabel(/^Co się stało/)).toHaveValue(description);
+});
+
 test('sends a guest to sign in from the confirmation', async ({ page }) => {
   await page.route(`**${reportPath}`, (route) =>
     route.fulfill({ status: 201, json: response('municipal') }),

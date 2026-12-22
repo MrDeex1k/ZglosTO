@@ -120,6 +120,24 @@ describe('NestJS Authorization bridge', () => {
     expect(verifier.verifySession).not.toHaveBeenCalled();
   });
 
+  it('forbids caching of every session-dependent response but not of public ones', async () => {
+    const { application } = await createApplication(async () => verifiedSession('mieszkaniec'));
+    const baseUrl = await application.getUrl();
+    const cacheControl = async (path: string, cookie: string) => {
+      const response = await fetch(`${baseUrl}/__auth-test/${path}`, {
+        headers: { Cookie: cookie },
+      });
+      return [response.status, response.headers.get('cache-control')];
+    };
+    const cookie = 'better-auth.session_token=valid';
+
+    expect(await cacheControl('public', cookie)).toEqual([200, null]);
+    expect(await cacheControl('authenticated', cookie)).toEqual([200, 'private, no-store']);
+    expect(await cacheControl('optional', '')).toEqual([200, 'private, no-store']);
+    expect(await cacheControl('authenticated', '')).toEqual([401, 'private, no-store']);
+    expect(await cacheControl('admin', cookie)).toEqual([403, 'private, no-store']);
+  });
+
   it('rejects form mutations and cross-site JSON while allowing browser and native JSON', async () => {
     const { application } = await createApplication(async () => verifiedSession('mieszkaniec'));
     const target = `${await application.getUrl()}/__auth-test/mutation`;

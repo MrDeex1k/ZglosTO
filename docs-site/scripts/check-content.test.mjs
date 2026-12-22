@@ -93,7 +93,7 @@ test('Mobile sources are explicitly allowed and resolve links from their own dir
   const mobile = { ...page, slug: 'mobile-start', source: 'Mobile/QUICK_START.md' };
   assert.deepEqual(await checkContent(root, [page, mobile]), { pages: 2, links: 1 });
   for (const source of [
-    'Mobile/PHASE_2_VERIFICATION.md',
+    'Mobile/docs/archive/PHASE_2_VERIFICATION.md',
     'Mobile/../docs/start.md',
     '../outside.md',
   ]) {

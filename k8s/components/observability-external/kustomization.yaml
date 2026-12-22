@@ -23,4 +23,4 @@ patches:
         value: {name: OTEL_DEPLOYMENT_ENVIRONMENT, value: "production"}
       - op: add
         path: /spec/template/spec/containers/0/env/-
-        value: {name: OTEL_SERVICE_VERSION, value: "phase9"}
+        value: {name: OTEL_SERVICE_VERSION, value: "2.0.0"}

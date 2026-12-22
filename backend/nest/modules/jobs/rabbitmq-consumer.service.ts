@@ -90,11 +90,21 @@ export class RabbitMqConsumerService {
 
   async check(): Promise<void> {
     if (this.subscriptions.size === 0) throw new Error('No RabbitMQ consumer is registered');
-    for (const { channel, definition } of this.subscriptions.values()) {
-      if (channel === null || channel.closed) {
-        throw new Error(`RabbitMQ consumer is not active: ${definition.consumerName}`);
+    for (const registration of this.subscriptions.values()) {
+      if (!this.isActive(registration)) {
+        throw new Error(`RabbitMQ consumer is not active: ${registration.definition.consumerName}`);
       }
     }
+  }
+
+  /** The broker can cancel a consumer, e.g. when its queue is deleted, and keep the channel open. */
+  private isActive({ channel, consumer }: SubscriptionRegistration): boolean {
+    return (
+      channel !== null &&
+      !channel.closed &&
+      consumer !== null &&
+      channel.consumers.has(consumer.tag)
+    );
   }
 
   private async activate(registration: SubscriptionRegistration): Promise<void> {
@@ -175,9 +185,16 @@ export class RabbitMqConsumerService {
   private async reconcileSubscriptions(): Promise<void> {
     for (const registration of this.subscriptions.values()) {
       if (this.stopping) return;
-      if (registration.channel !== null && !registration.channel.closed) continue;
+      if (this.isActive(registration)) continue;
+      const previousChannel = registration.channel;
       registration.channel = null;
+      registration.consumer = null;
       try {
+        if (previousChannel !== null && !previousChannel.closed) {
+          // Closing the channel returns its unacknowledged deliveries to the queue.
+          // oxlint-disable-next-line no-await-in-loop -- Each durable subscription recovers independently.
+          await this.rabbitMq.closeChannel(previousChannel);
+        }
         // oxlint-disable-next-line no-await-in-loop -- Each durable subscription recovers independently.
         await this.activate(registration);
         this.logger.log(

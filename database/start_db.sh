@@ -67,18 +67,14 @@ if [ -n "${ZGLOSTO_PGBACKREST_REPO2_S3_BUCKET:-}" ]; then
         printf 'ZGLOSTO_PGBACKREST_REPO2_VERIFY_TLS must be y or n\n' >&2
         exit 78
     fi
-    case "$repo2_retention_full" in
-        ''|*[!0-9]*)
-            printf 'ZGLOSTO_PGBACKREST_REPO2_RETENTION_FULL must be a positive integer\n' >&2
-            exit 78
-            ;;
-    esac
-    case "$repo2_retention_diff" in
-        ''|*[!0-9]*)
-            printf 'ZGLOSTO_PGBACKREST_REPO2_RETENTION_DIFF must be a positive integer\n' >&2
-            exit 78
-            ;;
-    esac
+    if ! [[ "$repo2_retention_full" =~ ^[1-9][0-9]*$ ]]; then
+        printf 'ZGLOSTO_PGBACKREST_REPO2_RETENTION_FULL must be a positive integer\n' >&2
+        exit 78
+    fi
+    if ! [[ "$repo2_retention_diff" =~ ^[1-9][0-9]*$ ]]; then
+        printf 'ZGLOSTO_PGBACKREST_REPO2_RETENTION_DIFF must be a positive integer\n' >&2
+        exit 78
+    fi
 
     install -o postgres -g postgres -m 0600 /dev/null /run/postgresql/pgbackrest.d/repo2-s3.conf
     {

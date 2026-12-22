@@ -159,7 +159,7 @@ try {
   writeFileSync(baselineOverride, JSON.stringify({ services: baseline }, null, 2));
   log('Starting isolated integration suite');
   started = true;
-  const integration = run('bash', ['scripts/test-phase0-integration.sh']);
+  const integration = run('bash', ['scripts/test-integration.sh']);
   writeFileSync(join(evidence, 'integration.log'), integration, { mode: 0o600 });
   report.integration = 'passed';
   const candidate: Record<string, unknown> = {};

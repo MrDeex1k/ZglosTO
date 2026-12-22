@@ -18,7 +18,7 @@ import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { useRuntimeConfig } from '@/config/runtime-config';
 import { useLocale } from '@/i18n/i18n-provider';
-import type { ServiceFilter } from '@/features/service-incidents/service-phase5-policy';
+import type { ServiceFilter } from '@/features/service-incidents/service-incident-policy';
 import {
   filterServiceIncidents,
   serviceIncidentCounts,

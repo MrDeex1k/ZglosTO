@@ -10,7 +10,7 @@ Ten plik zawiera pełne, krok po kroku instrukcje uruchomienia aplikacji ZglosTO
 > gatewaya oraz automatyczne testy Kind/Kubernetes i K3d/K3s. Końcowa certyfikacja na
 > docelowej infrastrukturze pozostaje Fazą 12. Faza 11 ujednolici
 > obrazy, a Faza 12 przeprowadzi osobną certyfikację. Docelowe wymagania opisują
-> [plan Fazy 9](../docs/phase-9-execution-plan.md) oraz
+> [plan Fazy 9](../docs/archive/phases/phase-9-execution-plan.md) oraz
 > [modernizacja profili wdrożeniowych](../docs/k8s-k3s-modernization.md).
 
 ## Struktura katalogu
@@ -53,7 +53,7 @@ Maszynowy kontrakt wyborów platformowych znajduje się w
 `deploy/cluster-profiles.json`. K3s single-node nie zapewnia odporności na utratę hosta.
 Rekomendowany wariant HA wymaga minimum trzech serwerów, stałego adresu rejestracji oraz
 replikowanego albo zewnętrznego storage dla danych aplikacji. Szczegóły opisuje
-[krok 3 Fazy 9](../docs/phase-9-step-3-kustomize-profiles.md).
+[krok 3 Fazy 9](../docs/archive/phases/phase-9-step-3-kustomize-profiles.md).
 
 ## Profile Redis
 

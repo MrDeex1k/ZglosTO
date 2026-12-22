@@ -169,7 +169,7 @@ requireText('scripts/phase12-resource-profile.sh', [
   '--exclude-service model_runner_stub',
   '--include-name docker-model-runner',
 ]);
-requireText('docs/release.md', [
+requireText('docs/archive/modernization-plan.md', [
   'Faza 12: Certyfikacja instancji klienta',
   'minimal',
   'recommended',

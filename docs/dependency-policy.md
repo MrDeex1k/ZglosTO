@@ -24,7 +24,22 @@ Nie używamy bezpośrednio `bun add` ani `bun update`. SFW ocenia ryzyko pakietu
 
 ## Audyt wydaniowy
 
-`bun run audit:release` wywołuje `bun audit --prod --json`. Akceptuje wyłącznie poprawny, pusty obiekt i kod wyjścia 0. Każde advisory, błąd rejestru, brak odpowiedzi lub niepoprawny JSON blokuje wydanie. Nie ma wyjątków zależnych od severity. Historyczna akceptacja ryzyka image-size pozostaje wyłącznie zapisem poprzedniego wydania.
+`bun run audit:release` wywołuje `bun audit --prod --json` z jednym jawnym wyjątkiem opisanym niżej. Akceptuje wyłącznie poprawny, pusty obiekt i kod wyjścia 0. Każde inne advisory, błąd rejestru, brak odpowiedzi lub niepoprawny JSON blokuje wydanie. Nie ma wyjątków zależnych od severity. Historyczna akceptacja ryzyka image-size pozostaje wyłącznie zapisem poprzedniego wydania.
+
+### Tymczasowy wyjątek: `plist` (GHSA-rwwr-mcmf-whxp)
+
+Właściciel repozytorium zaakceptował ten wyjątek 2026-12-22 dla wydania 2.0.0.
+
+- `plist` 3.1.1 trafia do grafu przez narzędzia budujące Desktop: `@electron/packager`,
+  `@electron/osx-sign`, `@electron/universal` i `simple-plist`. Serwisy backendowe go nie używają.
+- Advisory dotyczy parsera binarnych plików plist. Wersja 3.1.1 nie ma funkcji `parseBinary`
+  i czyta wyłącznie XML.
+- Poprawione wydanie 5.0.1 nie ma domyślnego eksportu, który importuje `@electron/osx-sign`
+  2.7.2. Wymuszenie go przez override psuje pakowanie Desktop.
+
+Wyjątek trzeba usunąć ze `scripts/check-release-dependency-risk.ts`, gdy narzędzia Electron
+zaczną wspierać poprawioną wersję `plist`. Sprawdzamy to przy każdej ich aktualizacji i przed
+każdym wydaniem.
 
 ## Runtime
 
@@ -82,7 +97,7 @@ Expo SDK 58.0.26 zachowuje macierz natywną Expo. Expo Router ładuje moduł Exp
 Bun zaktualizowano do 1.4.4 razem z digestami builderów. Bezpośrednie pakiety
 i graf tranzytywny odświeżono przez SFW i kontrolę wieku publikacji. Advisory
 `glob`, `minimatch` i `systeminformation` usunięto przez jawne overrides;
-`bun run audit:release` wymaga nadal zera advisory produkcyjnych.
+`bun run audit:release` wymagał wtedy zera advisory produkcyjnych, bez wyjątków.
 
 Mobile zachowuje macierz natywną zainstalowanego Expo SDK 58: React/React DOM
 19.3.0, AsyncStorage 2.2.0, gesture-handler 3.3.0 i worklets 0.13.0. Najnowsze

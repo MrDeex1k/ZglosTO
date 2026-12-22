@@ -1,5 +1,4 @@
-import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import type { IncidentPage } from '@zglosto/contracts';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   incidentQueryKeys,
@@ -105,24 +104,6 @@ export function useAdminIncidentStatusMutation() {
   });
 }
 
-function isIncidentResolvedInCache(
-  queryClient: ReturnType<typeof useQueryClient>,
-  owner: string,
-  incidentId: string,
-): boolean | null {
-  const queries = queryClient.getQueriesData<InfiniteData<IncidentPage<Incident>>>({
-    queryKey: incidentQueryKeys.admin(owner),
-  });
-  for (const [, data] of queries) {
-    if (data === undefined) continue;
-    for (const page of data.pages) {
-      const match = page.items.find((incident) => incident.id === incidentId);
-      if (match !== undefined) return match.adminStatus === 'resolved';
-    }
-  }
-  return null;
-}
-
 export function useAdminIncidentServiceMutation(owner: string) {
   const queryClient = useQueryClient();
 
@@ -137,9 +118,8 @@ export function useAdminIncidentServiceMutation(owner: string) {
         service,
       }));
     },
-    onSettled: (_data, _error, { incidentId }) =>
-      isIncidentResolvedInCache(queryClient, owner, incidentId) === false
-        ? invalidatePrivateIncidentQueries(queryClient)
-        : invalidateIncidentQueries(queryClient),
+    // The public list shows the service of resolved reports, and another administrator could
+    // have resolved this one since it was loaded.
+    onSettled: () => invalidateIncidentQueries(queryClient),
   });
 }

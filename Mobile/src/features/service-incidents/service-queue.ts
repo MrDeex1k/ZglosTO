@@ -4,7 +4,7 @@ import type {
   ServiceIncidentStatisticsItem,
 } from '@zglosto/contracts';
 
-import type { ServiceFilter } from './service-phase5-policy';
+import type { ServiceFilter } from './service-incident-policy';
 
 export type ServiceIncidentCounts = Record<IncidentStatusCode, number> & { all: number };
 

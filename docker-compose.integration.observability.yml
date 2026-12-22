@@ -6,7 +6,7 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
       OTEL_DEPLOYMENT_ENVIRONMENT: integration
-      OTEL_SERVICE_VERSION: bun-phase3
+      OTEL_SERVICE_VERSION: 2.0.0
       OTEL_SERVICE_NAME: authorization
   backend:
     environment:

@@ -1,18 +1,18 @@
 # Audyt stanu obecnego ZglosTO
 
-Runtime i menedżer pakietów zostały zaktualizowane po [domknięciu migracji Bun](bun-phase6-results.md). Node `>=26.8.1` obsługuje Expo/Metro i e2e Mobile oraz może uruchamiać narzędzia pakowania Desktop. Mobile działa na Hermes, Desktop na Electronie.
+Runtime i menedżer pakietów zostały zaktualizowane po [domknięciu migracji Bun](archive/bun/bun-phase6-results.md). Node `>=26.8.1` obsługuje Expo/Metro i e2e Mobile oraz może uruchamiać narzędzia pakowania Desktop. Mobile działa na Hermes, Desktop na Electronie.
 
 ## Cel dokumentu
 
 Ten dokument opisuje aktualny stan architektury, kontraktów i zależności systemu ZglosTO po
-zamknięciu Faz 0-11 z [planu modernizacji](release.md). Aktywnym
+zamknięciu Faz 0-11 z [planu modernizacji](archive/modernization-plan.md). Aktywnym
 backendem jest NestJS z `@nestjs/platform-express`; migracja na `@nestjs/platform-fastify`
 nie jest planowana.
 
 Uwaga: ten dokument jest źródłem prawdy o stanie obecnym repozytorium. Kontrakty API i sesji
 są zamrożone w [baseline kontraktów API](api-contracts-baseline.md), docelowy kierunek opisuje
 [architektura White-Label](target-white-label-architecture.md), kolejność prac definiuje
-[plan modernizacji](release.md), historyczny wspólny kontrakt profili oraz ich aktualne
+[plan modernizacji](archive/modernization-plan.md), historyczny wspólny kontrakt profili oraz ich aktualne
 priorytety opisuje
 [plan modernizacji wdrożeń](k8s-k3s-modernization.md), a status ustaleń zbiera
 [rejestr decyzji](architecture-decisions.md).
@@ -73,16 +73,16 @@ dodał jawny stan `degraded`, metryki, alerty, dashboard i automatyczny test
 oznacza brak Redisa, nie brak lokalnego rate limitingu.
 
 Faza 11 rozpoczęła się 2026-07-26. Krok 1 z 14 zakończył
-[audyt obrazów i kontekstów builda](phase-11-image-audit.md): zmierzono wszystkie lokalne
+[audyt obrazów i kontekstów builda](archive/phases/phase-11-image-audit.md): zmierzono wszystkie lokalne
 obrazy, warstwy i zawartość runtime, sprawdzono użytkowników, entrypointy, healthchecki,
 `.dockerignore`, hardening Compose oraz pipeline. Największy kontrolowalny narzut mają
 obrazy Node, które nadal zawierają źródła i część narzędzi buildowych oraz uruchamiają
 procesy aplikacyjne jako root. W finalnych obrazach nie znaleziono sekretów.
-Krok 2 ustanowił [produkcyjny kontrakt obrazów](phase-11-step-2-image-contract.md),
+Krok 2 ustanowił [produkcyjny kontrakt obrazów](archive/phases/phase-11-step-2-image-contract.md),
 budżety rozmiaru i cold/warm buildów oraz bramki `baseline` i `target`. Statyczna walidacja
 jest częścią `bun run check:source`, a sprawdzenie lokalnych obrazów potwierdziło brak regresji
 większej niż 5% i brak ścieżek sekretów. Kroki 3–8 wdrożyły
-[minimalne obrazy runtime](phase-11-steps-3-8-runtime-images.md), użytkowników nie-root,
+[minimalne obrazy runtime](archive/phases/phase-11-steps-3-8-runtime-images.md), użytkowników nie-root,
 healthchecki, porty nieuprzywilejowane i hardening workloadów. Metadane wydania zapisuje
 manifest lokalnego builda, a etykiety obrazów są odroczone do rzeczywistego CI/CD. Docelowa bramka
 ośmiu obrazów oraz pełny test integracyjny przeszły.
@@ -208,8 +208,8 @@ obsługuje API Astro/Volar dla szablonów. Mobile zachowuje osobny pin TS6.
 Wersje i wyjątki opisuje [polityka zależności](dependency-policy.md).
 
 Migracja lokalnych wrapperów z Radix UI do shadcn/ui `base-nova` na Base UI została
-zakończona w [Fazie 8A](frontend-ui-migration.md). Radix nie występuje już w zależnościach
-ani źródłach, a [kontrakt design systemu](phase-8-design-system.md) i `bun run check:source`
+zakończona w [Fazie 8A](archive/frontend-ui-migration.md). Radix nie występuje już w zależnościach
+ani źródłach, a [kontrakt design systemu](archive/phases/phase-8-design-system.md) i `bun run check:source`
 chronią tę granicę przed regresją.
 
 ### Struktura aplikacji
@@ -240,7 +240,7 @@ Jest to ograniczenie UX i deklaracja aktualnie wspieranego interfejsu, a nie gra
 bezpieczeństwa. Tryb desktopowy lub zmiana sygnałów przeglądarki może ominąć detekcję.
 Backend nadal niezależnie uwierzytelnia sesję i wymaga roli `admin` dla wszystkich endpointów
 `/api/admin/*`. Aplikacja Mobile ma osobny, bardziej restrykcyjny kontrakt roli administratora
-opisany w [granicach ról Mobile 1.0](../Mobile/PHASE_6_0_ROLE_BOUNDARIES.md).
+opisany w [granicach ról Mobile 1.0](../Mobile/docs/archive/PHASE_6_0_ROLE_BOUNDARIES.md).
 
 ### Kontrakty używane przez frontend
 
@@ -613,7 +613,7 @@ integracyjnym.
 
 ### 7. Testy integracyjne i smoke Compose — rozwiazane dla Fazy 0
 
-Repo zawiera izolowany [smoke test startu Compose](compose-smoke-tests.md), ktory sprawdza build, healthchecki, restarty i publiczny routing bez modelu LLM, oraz osobny [zestaw integracyjny Fazy 0](phase-0-integration-tests.md). Zestaw biznesowy pokrywa rejestracje, logowanie, prawdziwy link potwierdzajacy Better Auth, przejecie historii, role, panel admina, izolacje sluzb, statusy, zdjecia i wszystkie zaakceptowane warianty LLM.
+Repo zawiera izolowany [smoke test startu Compose](compose-smoke-tests.md), ktory sprawdza build, healthchecki, restarty i publiczny routing bez modelu LLM, oraz osobny [zestaw integracyjny Fazy 0](archive/phases/phase-0-integration-tests.md). Zestaw biznesowy pokrywa rejestracje, logowanie, prawdziwy link potwierdzajacy Better Auth, przejecie historii, role, panel admina, izolacje sluzb, statusy, zdjecia i wszystkie zaakceptowane warianty LLM.
 
 Oba srodowiska korzystaja z osobnych projektow Compose i danych w `tmpfs`; nie modyfikuja zwyklych wolumenow lokalnych.
 
@@ -659,8 +659,8 @@ integrację, usunięcie zależności Express/CORS z Authorization i końcową sy
 dokumentacji (kroki 1-16). Faza 5 jest zakończona. W Fazie 6 ukończono krok 1: wszystkie 21
 tras backendu Express ma typowany manifest, kontrolę deklaracji źródłowych i probe
 integracyjny przez Nginx. Migracja backendu do NestJS może rozpocząć się od kroku 2 zgodnie z
-[planem Fazy 6](release.md#faza-6-backend-na-nestjs--node-26--typescript), przy zachowaniu
-[zamrożonego kontraktu HTTP](phase-6-backend-http-contract.md). W kroku 2 wdrożono równoległy
+[planem Fazy 6](archive/modernization-plan.md#faza-6-backend-na-nestjs--node-26--typescript), przy zachowaniu
+[zamrożonego kontraktu HTTP](archive/phases/phase-6-backend-http-contract.md). W kroku 2 wdrożono równoległy
 backend NestJS `12.0.1` z `@nestjs/platform-express`, TypeScript 7/TSGO, ESM,
 Vitest, natywnym Zod/Standard Schema, OpenAPI i shutdown hooks. Bramka DI, HTTP, walidacji,
 OpenAPI, build ESM oraz kontrolowanego `SIGTERM` przeszła; fallback do NestJS 11 nie został
@@ -706,5 +706,5 @@ W kroku 15 usunięto ręczny bootstrap Express, routery, middleware, zależnośc
 tymczasowy override rollbacku. Express pozostaje wyłącznie wewnętrznym adapterem
 `@nestjs/platform-express`. Faza 6 jest zakończona po 15 krokach. Bramka wydania stabilnego
 NestJS 12 została przeniesiona po Fazach 7-12 jako bramka wspólnego baseline'u źródłowego:
-[Faza 13](release.md#faza-13-bramka-wspólnego-baselineu-źródłowego--stabilne-nestjs-12).
+[Faza 13](archive/modernization-plan.md#faza-13-bramka-wspólnego-baselineu-źródłowego--stabilne-nestjs-12).
 Późniejsza Faza 14 obejmuje już rozwój asynchronicznej kontroli routingu przez LLM.

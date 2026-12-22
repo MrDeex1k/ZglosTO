@@ -8,7 +8,7 @@ body:
     attributes:
       value: |
         Większe funkcje, zmiany architektury i nowe zależności omawiamy przed implementacją.
-        Sam pomysł nie wymaga CLA, ale kod lub inne chronione materiały w PR już mogą go wymagać.
+        Opisz potrzebę i oczekiwany efekt. Nie przyjmujemy zewnętrznych pull requestów.
   - type: dropdown
     id: area
     attributes:

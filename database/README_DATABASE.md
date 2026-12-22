@@ -16,18 +16,21 @@ database/
 │   ├── 04-setup-backup.sql     # Tworzenie backupu bazy danych
 │   ├── 05-user-provisioning.sql # Atomowe tworzenie roli mieszkańca
 │   ├── 06-runtime-roles.sh    # Uprawnienia i hasła runtime
+│   ├── apply-runtime-roles.txt # Ponowne nałożenie grantów i haseł w działającym kontenerze
 │   └── runtime-role-grants.txt # Aktualny zestaw grantów runtime
 └── README_DATABASE.md             # Ten plik
 ```
 
 ## Struktura bazy danych
 
-Baza danych składa się z czterech głównych części inicjalizowanych w kolejności:
+Baza danych składa się z sześciu części inicjalizowanych w kolejności:
 
 1. **Rozszerzenia i konfiguracja bazy** (`01-init.sql`) - rozszerzenia PostgreSQL; rolę administratora i bazę tworzy oficjalny entrypoint
 2. **Tabele autoryzacji** (`02-create-auth.sql`) - tabele dla systemu Better Auth zgodnie z najnowszymi standardami
 3. **Tabele aplikacji** (`03-create-dbtables.sql`) - tabele biznesowe (incydenty, użytkownicy rozszerzeni)
-4. **Backup bazy danych** (`04-setup-backup.sql`) - automatyczne tworzenie kopii zapasowych
+4. **Backup bazy danych** (`04-setup-backup.sql`) - automatyczne tworzenie kopii zapasowych i codzienne sprzątanie wygasłych rekordów
+5. **Provisioning użytkownika** (`05-user-provisioning.sql`) - trigger nadający rolę mieszkańca
+6. **Role runtime** (`06-runtime-roles.sh`) - granty i hasła trzech ról aplikacyjnych
 
 Poniżej znajduje się opis struktury bazy (PostgreSQL 19) używanej przez aplikację.
 
@@ -226,13 +229,14 @@ Obecnie dostępne skrypty:
 3. **`03-create-dbtables.sql`** - tabele aplikacji biznesowej
    - Definiuje ENUM-y statusów i ról oraz relacyjny katalog `service_types`
    - Tworzy tabele: `incydenty`, `incident_images`, `media_processing_jobs`, `outbox_events`, `consumed_messages`,
-     `uzytkownicy`
+     `incident_creation_receipts` (potwierdzenia `Idempotency-Key`), `uzytkownicy`
    - Dodaje indeksy optymalizacyjne
 
 4. **`04-setup-backup.sql`** - automatyczne tworzenie kopii zapasowych
    - Instaluje rozszerzenie `pg_cron` dla harmonogramu zadań
    - Tworzy kontrolowane funkcje `perform_full_backup()` i `perform_differential_backup()`
    - Konfiguruje pełny backup w niedzielę o 02:00 i różnicowy codziennie o 03:00
+   - Codziennie o 04:00 usuwa wygasłe sesje i weryfikacje, stare wpisy outbox, ledgeru konsumenta i potwierdzeń zgłoszeń
    - Używa wrappera pgBackRest z dynamiczną rolą i portem PostgreSQL
 
 5. **`05-user-provisioning.sql`** - atomowe nadanie roli mieszkańca przy utworzeniu konta
@@ -294,29 +298,6 @@ docker compose exec database psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"
 ```
 
 Lokalny klient bazodanowy może łączyć się przez port PostgreSQL opublikowany wyłącznie dla środowiska developerskiego. W środowisku produkcyjnym należy używać kontrolowanego tunelu i konta read-only.
-
-### Migracja z PostgreSQL 18 do 19
-
-1. Na PostgreSQL 18 upewnij się, że zastosowano aktualny schemat, w tym
-   [tabelę potwierdzeń zgłoszeń](init-scripts/07-incident-creation-receipts.sql). Zatrzymaj
-   procesy zapisujące przed uruchomieniem skryptu backupu, aby skrypt nie wznowił ich po
-   eksporcie. Utwórz spójną kopię bazy i Object Storage według
-   [runbooka](../docs/backup-restore.md). Zachowaj wolumen danych i repozytorium pgBackRest
-   PostgreSQL 18 do końca migracji.
-2. Uruchom nowy obraz na pustym wolumenie PostgreSQL i pustym repozytorium pgBackRest,
-   z tymi samymi sekretami, nazwą bazy i konfiguracją instancji. Procesy zapisujące
-   pozostają zatrzymane. PostgreSQL 19 używa
-   `/var/lib/postgresql/19/docker`. Zmiana tagu obrazu nie konwertuje fizycznych danych wersji 18.
-3. Odtwórz backup logiczny zgodnie z runbookiem. Jeśli aktualizowana instalacja nie miała jeszcze
-   indeksów paginacji z audytu backendu, zastosuj
-   [migrację 20261124-backend-audit.sql](migrations/20261124-backend-audit.sql) jako właściciel bazy.
-   Uruchom `ANALYZE` po odtworzeniu, aby odświeżyć statystyki planera.
-4. Sprawdź logowanie, odczyty i zapisy przez PgBouncer, działanie zadań `pg_cron` oraz
-   wykonaj i przetestuj pełny backup pgBackRest **po odtworzeniu danych**. Włącz zapisy po
-   walidacji. Do momentu włączenia zapisów możesz wrócić do zachowanego klastra PostgreSQL 18.
-
-Alternatywnie można zaplanować migrację fizyczną przez `pg_upgrade` z binariami obu wersji
-i zgodnymi rozszerzeniami. Opis metod zawiera [dokumentacja PostgreSQL 19](https://www.postgresql.org/docs/19/upgrading.html).
 
 ### Backup i przywracanie
 
@@ -448,10 +429,6 @@ nadaje wyłącznie `mieszkaniec`; jego bezpośrednie EXECUTE jest odebrane runti
 Granty nie otwierają automatycznie przyszłych tabel ani funkcji. Zmiana aktualnego
 schematu musi uwzględniać jawne uprawnienia w `init-scripts/runtime-role-grants.txt`.
 
-Przed wdrożeniem API przyjmującego `Idempotency-Key` uruchom jako właściciel bazy
-`init-scripts/07-incident-creation-receipts.sql` na istniejącej bazie. Na świeżej
-bazie skrypt uruchamia się automatycznie po utworzeniu ról.
-
 PgBouncer nie zawiera `user=` ani hasła w wpisie upstream;
 łączy się z PostgreSQL jako uwierzytelniona rola klienta. Trzy hasła są w prywatnym pliku
 userlist na tmpfs w produkcji/Kubernetes, potrzebnym do SCRAM obu odcinków.
@@ -545,18 +522,3 @@ Uruchamia osobny, jednorazowy PostgreSQL z pustym katalogiem danych i skryptami
 `05-user-provisioning.sql` i `06-runtime-roles.sh` wykonywanymi przez oficjalny
 entrypoint wraz z aktualnymi grantami, bez migracji schematu. Bez sieci i portów hosta; wymaga lokalnie
 obrazu `postgres:19.0-alpine3.25` (test nie pobiera go automatycznie).
-
-### Aktualizacja istniejącej bazy po audycie backendu
-
-Skrypt [20261124-backend-audit.sql](migrations/20261124-backend-audit.sql) uruchom
-przez `psql -f` jako właściciel schematu, poza blokiem transakcji. Skrypt tworzy
-indeksy stronicowania i usuwa historyczne daty rozwiązania ze zgłoszeń o innym
-statusie niż `resolved`. Wykonaj korektę po wyłączeniu wcześniejszej wersji
-backendu, która mogła zapisać datę rozwiązania przy otwartej sprawie.
-
-### Aktualizacja istniejącej bazy o indeksy autoryzacji
-
-Skrypt [20261221-auth-indexes.sql](migrations/20261221-auth-indexes.sql) uruchom
-przez `psql -f` jako właściciel schematu, poza blokiem transakcji. Tworzy bez blokowania
-zapisów indeksy tabel `session`, `account` i `verification`, które nowe instalacje
-otrzymują z `02-create-auth.sql`.

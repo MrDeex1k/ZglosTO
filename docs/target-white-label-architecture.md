@@ -2,7 +2,7 @@
 
 ## Cel
 
-Ten dokument jest źródłem prawdy o docelowym kierunku architektury opisanym w [planie modernizacji](release.md). Nie zastępuje [audytu stanu obecnego](current-architecture-audit.md), który opisuje to, co repo robi dzisiaj. Status zaakceptowanych i otwartych ustaleń znajduje się w [rejestrze decyzji](architecture-decisions.md).
+Ten dokument jest źródłem prawdy o docelowym kierunku architektury opisanym w [planie modernizacji](archive/modernization-plan.md). Nie zastępuje [audytu stanu obecnego](current-architecture-audit.md), który opisuje to, co repo robi dzisiaj. Status zaakceptowanych i otwartych ustaleń znajduje się w [rejestrze decyzji](architecture-decisions.md).
 
 Kontrakty obecnego API, sesji, rol, statusow, zdjec i LLM sa zamrozone w [baseline kontraktów API](api-contracts-baseline.md). Ten dokument docelowy powinien byc z nim zgodny albo jawnie wskazywac migracje kontraktu.
 
@@ -288,7 +288,7 @@ pojedynczego hosta. Autoskalowanie i scale-to-zero są funkcjami Kubernetes/K3s.
 Bieżące pliki Compose i manifesty są stanem przejściowym, nie certyfikowanymi
 deploymentami produkcyjnymi. Szczegóły opisuje
 [plan modernizacji profili](k8s-k3s-modernization.md), a kolejność wykonawcza
-[plan Fazy 9](phase-9-execution-plan.md).
+[plan Fazy 9](archive/phases/phase-9-execution-plan.md).
 
 `llm_gateway` używa scale-to-zero w profilach Kubernetes/K3s, ponieważ:
 
@@ -330,7 +330,7 @@ publiczny endpoint w Nginx przez `900 s`.
 Awaria Redisa nie blokuje sesji, przyjęcia zgłoszenia ani publicznego odczytu: lokalny
 limiter pozostaje aktywny, odczyt wraca do PostgreSQL, a readiness raportuje stan
 `degraded`. Szczegóły opisuje
-[kontrakt Fazy 10](phase-10-redis-cache-rate-limiting.md).
+[kontrakt Fazy 10](archive/phases/phase-10-redis-cache-rate-limiting.md).
 
 ## Kolejnosc zaleznosci
 

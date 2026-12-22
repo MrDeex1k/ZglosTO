@@ -196,6 +196,17 @@ CREATE TABLE IF NOT EXISTS consumed_messages (
 	PRIMARY KEY (consumer_name, message_id)
 );
 
+CREATE TABLE IF NOT EXISTS incident_creation_receipts (
+	scope text NOT NULL,
+	key uuid NOT NULL,
+	fingerprint text NOT NULL,
+	incident_id uuid UNIQUE REFERENCES incydenty (id_zgloszenia) ON DELETE CASCADE,
+	response jsonb,
+	created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	PRIMARY KEY (scope, key),
+	CHECK ((incident_id IS NULL) = (response IS NULL))
+);
+
 CREATE OR REPLACE VIEW incident_image_api_refs AS
 SELECT
 	incident_id,
@@ -261,6 +272,8 @@ CREATE INDEX IF NOT EXISTS idx_media_processing_jobs_incident_id ON media_proces
 CREATE INDEX IF NOT EXISTS idx_outbox_events_dispatch ON outbox_events (status, available_at, created_at);
 CREATE INDEX IF NOT EXISTS idx_outbox_events_job_id ON outbox_events (job_id);
 CREATE INDEX IF NOT EXISTS idx_outbox_events_recovery ON outbox_events (status, locked_at) WHERE status = 'publishing';
+CREATE INDEX IF NOT EXISTS idx_incident_creation_receipts_created_at
+	ON incident_creation_receipts (created_at);
 CREATE INDEX IF NOT EXISTS idx_uzytkownicy_service_key ON uzytkownicy (service_key);
 
 CREATE OR REPLACE FUNCTION ensure_active_service_assignment()

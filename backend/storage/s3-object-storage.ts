@@ -82,6 +82,8 @@ export class S3ObjectStorage implements ObjectStorage {
       endpoint: configuration.publicEndpoint,
       forcePathStyle: configuration.forcePathStyle,
       region: configuration.region,
+      // The default signs a CRC32 of the empty body, so storage would reject the real upload.
+      requestChecksumCalculation: 'WHEN_REQUIRED',
     });
   }
 

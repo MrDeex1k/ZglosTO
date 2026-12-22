@@ -12,7 +12,7 @@ Pixel 9 Android Emulator. Screenshoty wykonano 2026-08-25 przy użyciu `agent-de
 | Android   | profesjonalnie wypełniony formularz ze zdjęciem | [report-with-photo.png](android/report-with-photo.png) |
 | iOS       | szczegóły publicznego zgłoszenia                | [incident-details.png](ios/incident-details.png)       |
 | iOS       | historia syntetycznej mieszkanki                | [resident-dashboard.png](ios/resident-dashboard.png)   |
-| iOS       | granica roli administratora Mobile 1.0          | [admin-boundary.png](ios/admin-boundary.png)           |
+| iOS       | granica roli administratora Mobile              | [admin-boundary.png](ios/admin-boundary.png)           |
 
 ## Zasady publikacji
 

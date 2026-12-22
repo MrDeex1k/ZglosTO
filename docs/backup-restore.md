@@ -244,7 +244,7 @@ Kod `0` oznacza pełną zgodność, `2` — braki lub osierocone obiekty, a `1` 
 
 ## Automatyczna weryfikacja
 
-`scripts/test-phase0-integration.sh` wykonuje pełny drill na izolowanych wolumenach:
+`scripts/test-integration.sh` wykonuje pełny drill na izolowanych wolumenach:
 
 1. tworzy zgłoszenia i obiekty;
 2. wykonuje wspólny backup;

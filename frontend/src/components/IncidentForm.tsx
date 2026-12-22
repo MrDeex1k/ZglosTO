@@ -145,6 +145,14 @@ export function IncidentForm({
     },
   });
 
+  // The session can resolve after the resident started typing. A touched form ignores new default
+  // values, and the account address is read-only, so it has to be filled in here.
+  useEffect(() => {
+    if (reporterEmail !== null) {
+      form.setFieldValue('email', reporterEmail, { dontUpdateMeta: true });
+    }
+  }, [form, reporterEmail]);
+
   const hasDraft = useStore(form.store, (state) => hasIncidentDraft(state.values, defaultEmail));
   useEffect(() => {
     onDraftChange?.(hasDraft);

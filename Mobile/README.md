@@ -3,7 +3,7 @@
 Ten katalog zawiera uruchamialną aplikację natywną ZgłosTO dla iOS i Androida oraz
 dokumentację jej wdrożenia. Aplikacja korzysta z Expo SDK 58, React Native 0.88,
 Expo Router i lokalnych development buildów. Obsługuje publiczny feed, mieszkańca,
-służbę terenową oraz jawną blokadę roli administratora w Mobile 1.0.
+służbę terenową oraz jawną blokadę roli administratora w Mobile.
 
 [Aktualizacja SDK 58, NativeWind 5 i natywnego interfejsu](SDK_58_MIGRATION.md)
 opisuje wersje, reguły anti-slop, wdrożone elementy i wyniki weryfikacji.
@@ -21,10 +21,10 @@ opisuje wersje, reguły anti-slop, wdrożone elementy i wyniki weryfikacji.
 - [pełna galeria i zasady prywatności screenshotów](docs/screenshots/README.md);
 - [krótki scenariusz prezentacyjny](SHOWCASE_DEMO.md);
 - [powtarzalny Quick Start](QUICK_START.md);
-- [wynik kroku 7.4](PHASE_7_4_VERIFICATION.md);
-- [regresja Android/iOS](PHASE_7_6_VERIFICATION.md);
+- [wynik kroku 7.4](docs/archive/PHASE_7_4_VERIFICATION.md);
+- [regresja Android/iOS](docs/archive/PHASE_7_6_VERIFICATION.md);
 - [przekazanie klientowi](CLIENT_HANDOFF.md);
-- [checkpoint Fazy 7](PHASE_7_CHECKPOINT.md).
+- [checkpoint Fazy 7](docs/archive/PHASE_7_CHECKPOINT.md).
 
 Wszystkie widoczne konta, incydenty, adresy i współrzędne są syntetyczne. Materiały nie
 oznaczają gotowości do sklepów ani wdrożenia produkcyjnego.
@@ -64,16 +64,14 @@ Nie należy współdzielić:
 Szczegółowe uzasadnienie znajduje się w [MIGRATION.md](MIGRATION.md), a docelowy
 podział kodu w [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Licencja, bezpieczeństwo i współtworzenie
+## Licencja, bezpieczeństwo i zgłoszenia
 
 Mobile jest częścią monorepo ZgłosTO i podlega tym samym zasadom co WEB, backend oraz
 infrastruktura. Jedynymi źródłami prawdy są dokumenty w katalogu głównym:
 
 - [LICENSE](../LICENSE) — PolyForm Internal Use License 1.0.0;
 - [SECURITY.md](../SECURITY.md) — prywatne zgłaszanie podatności i wspierane wersje;
-- [CONTRIBUTING.md](../CONTRIBUTING.md) — Issues, pomysły, PR, jakość i zasady danych;
-- [CLA.md](../CLA.md) — warunki przyjmowania zewnętrznego wkładu;
-- [szablon pull requesta](../.github/pull_request_template.md) — wspólna checklista zmian.
+- [CONTRIBUTING.md](../CONTRIBUTING.md) — Issues, pomysły, jakość i zasady danych.
 
 Nie tworzymy kopii tych plików w `Mobile/`. Niewrażliwe błędy i pomysły są zgłaszane przez
 GitHub Issues, większe zmiany najpierw omawiane w issue, a podatności wyłącznie prywatnym
@@ -118,7 +116,7 @@ Bieżący wynik, aktywne ograniczenia i następny etap są zapisane w
    co web. Podział na kroki można rozważyć dopiero po teście użyteczności.
 4. UI jest implementowane natywnie. Dialogi webowe stają się ekranami stosu,
    modalami lub form sheetami, a długie listy używają wirtualizacji.
-5. Role są rozłączne w Mobile 1.0: mieszkaniec i służba mają wyłącznie własne części,
+5. Role są rozłączne w Mobile: mieszkaniec i służba mają wyłącznie własne części,
    a administrator widzi komunikat o wymaganym komputerze oraz wylogowanie, bez linku WEB.
 6. Push, geokodowanie, pełny tryb offline i edycja konfiguracji miasta nie należą do
    pierwszego wydania, dopóki backend i wymagania produktowe ich nie zdefiniują.
@@ -179,55 +177,55 @@ bun run check
 Po uruchomieniu demo i Metro można wykonać [regresję E2E Mobile](#regresja-e2e-mobile).
 
 Wyniki wdrożenia i smoke testów Fazy 2 znajdują się w
-[PHASE_2_VERIFICATION.md](PHASE_2_VERIFICATION.md).
+[PHASE_2_VERIFICATION.md](docs/archive/PHASE_2_VERIFICATION.md).
 
 Wyniki bramki HTTPS i testów urządzeń Fazy 3.0 znajdują się w
-[PHASE_3_0_VERIFICATION.md](PHASE_3_0_VERIFICATION.md).
+[PHASE_3_0_VERIFICATION.md](docs/archive/PHASE_3_0_VERIFICATION.md).
 
 Implementacja publicznego feedu i szczegółów z kroku 3.1 jest opisana w
-[PHASE_3_1_VERIFICATION.md](PHASE_3_1_VERIFICATION.md).
+[PHASE_3_1_VERIFICATION.md](docs/archive/PHASE_3_1_VERIFICATION.md).
 
 Implementacja sesji Better Auth, logowania mieszkańca i wylogowania z kroku 3.2
-jest opisana w [PHASE_3_2_VERIFICATION.md](PHASE_3_2_VERIFICATION.md).
+jest opisana w [PHASE_3_2_VERIFICATION.md](docs/archive/PHASE_3_2_VERIFICATION.md).
 
 Implementacja prywatnej historii zgłoszeń mieszkańca z kroku 3.3 jest opisana w
-[PHASE_3_3_VERIFICATION.md](PHASE_3_3_VERIFICATION.md).
+[PHASE_3_3_VERIFICATION.md](docs/archive/PHASE_3_3_VERIFICATION.md).
 
 Implementacja utworzenia zgłoszenia bez zdjęcia z kroku 3.4 jest opisana w
-[PHASE_3_4_VERIFICATION.md](PHASE_3_4_VERIFICATION.md).
+[PHASE_3_4_VERIFICATION.md](docs/archive/PHASE_3_4_VERIFICATION.md).
 
 Implementacja wyboru zdjęcia, checksum i presigned uploadu z kroku 3.5 jest opisana
-w [PHASE_3_5_VERIFICATION.md](PHASE_3_5_VERIFICATION.md).
+w [PHASE_3_5_VERIFICATION.md](docs/archive/PHASE_3_5_VERIFICATION.md).
 
 Implementacja prywatnych obrazów i kontrolowanego cache z kroku 3.6 jest opisana w
-[PHASE_3_6_VERIFICATION.md](PHASE_3_6_VERIFICATION.md).
+[PHASE_3_6_VERIFICATION.md](docs/archive/PHASE_3_6_VERIFICATION.md).
 
 Implementacja kolejki, mutacji i zdjęcia rozwiązania służb z kroku 3.7 jest opisana
-w [PHASE_3_7_VERIFICATION.md](PHASE_3_7_VERIFICATION.md).
+w [PHASE_3_7_VERIFICATION.md](docs/archive/PHASE_3_7_VERIFICATION.md).
 
 Bezpieczne custom deep linki i kontrakt Universal/App Links z kroku 3.8 opisuje
-[PHASE_3_8_VERIFICATION.md](PHASE_3_8_VERIFICATION.md), a pełny kontrakt aktywacji
+[PHASE_3_8_VERIFICATION.md](docs/archive/PHASE_3_8_VERIFICATION.md), a pełny kontrakt aktywacji
 domeny znajduje się w [APP_LINK_CONTRACT.md](APP_LINK_CONTRACT.md).
 
 Checkpoint Fazy 3 zakończył się decyzją **CONTINUE**. Macierz i przeniesione bramki
-beta/release opisują [PHASE_3_9_VERIFICATION.md](PHASE_3_9_VERIFICATION.md) oraz
-[PHASE_3_ACCEPTANCE.tsv](PHASE_3_ACCEPTANCE.tsv).
+beta/release opisują [PHASE_3_9_VERIFICATION.md](docs/archive/PHASE_3_9_VERIFICATION.md) oraz
+[PHASE_3_ACCEPTANCE.tsv](docs/archive/PHASE_3_ACCEPTANCE.tsv).
 
 Zakres i kontrakt akceptacyjny rozpoczęcia MVP mieszkańca opisuje
-[PHASE_4_0_BASELINE.md](PHASE_4_0_BASELINE.md). Lokalny przepływ weryfikacji e-mail
+[PHASE_4_0_BASELINE.md](docs/archive/PHASE_4_0_BASELINE.md). Lokalny przepływ weryfikacji e-mail
 używa nakładki `docker-compose.phase4.local.yml`; nie wysyła prawdziwych wiadomości.
 Implementację i dowody rejestracji, resend oraz callbacku zawiera
-[PHASE_4_1_VERIFICATION.md](PHASE_4_1_VERIFICATION.md).
-Konto i język opisuje [PHASE_4_2_VERIFICATION.md](PHASE_4_2_VERIFICATION.md), a
-kontakt i informacje prawne [PHASE_4_3_VERIFICATION.md](PHASE_4_3_VERIFICATION.md).
+[PHASE_4_1_VERIFICATION.md](docs/archive/PHASE_4_1_VERIFICATION.md).
+Konto i język opisuje [PHASE_4_2_VERIFICATION.md](docs/archive/PHASE_4_2_VERIFICATION.md), a
+kontakt i informacje prawne [PHASE_4_3_VERIFICATION.md](docs/archive/PHASE_4_3_VERIFICATION.md).
 Końcowy wynik MVP mieszkańca opisują
-[PHASE_4_CHECKPOINT.md](PHASE_4_CHECKPOINT.md) i
-[PHASE_4_ACCEPTANCE.tsv](PHASE_4_ACCEPTANCE.tsv).
+[PHASE_4_CHECKPOINT.md](docs/archive/PHASE_4_CHECKPOINT.md) i
+[PHASE_4_ACCEPTANCE.tsv](docs/archive/PHASE_4_ACCEPTANCE.tsv).
 Baseline rozpoczęcia MVP służb znajduje się w
-[PHASE_5_0_BASELINE.md](PHASE_5_0_BASELINE.md), a jego dane i macierz w
-[PHASE_5_TEST_DATA.tsv](PHASE_5_TEST_DATA.tsv) oraz
-[PHASE_5_ACCEPTANCE.tsv](PHASE_5_ACCEPTANCE.tsv). Wynik routingu służby i kolejki
-opisuje [PHASE_5_1_2_VERIFICATION.md](PHASE_5_1_2_VERIFICATION.md).
+[PHASE_5_0_BASELINE.md](docs/archive/PHASE_5_0_BASELINE.md), a jego dane i macierz w
+[PHASE_5_TEST_DATA.tsv](docs/archive/PHASE_5_TEST_DATA.tsv) oraz
+[PHASE_5_ACCEPTANCE.tsv](docs/archive/PHASE_5_ACCEPTANCE.tsv). Wynik routingu służby i kolejki
+opisuje [PHASE_5_1_2_VERIFICATION.md](docs/archive/PHASE_5_1_2_VERIFICATION.md).
 
 ## Status
 
@@ -292,11 +290,11 @@ opisuje [PHASE_5_1_2_VERIFICATION.md](PHASE_5_1_2_VERIFICATION.md).
 - Faza 5.7–5.9: dostępność i ergonomia, pomiar fixture LOAD-A oraz pełny przepływ
   terenowy zakończone decyzją **PASS / CONTINUE**; pozostaje `FlatList`, a testy
   fizycznych urządzeń i ręczny odsłuch screen readerów są bramkami przed betą —
-  [PHASE_5_7_9_VERIFICATION.md](PHASE_5_7_9_VERIFICATION.md);
+  [PHASE_5_7_9_VERIFICATION.md](docs/archive/PHASE_5_7_9_VERIFICATION.md);
 - Faza 6.0: wersja 1.0 otrzymała rozłączne granice ról; służba korzysta wyłącznie
   ze swojego panelu, a administrator widzi w Mobile tylko komunikat o wymaganym
   komputerze i wylogowanie, bez linku WEB —
-  [PHASE_6_0_ROLE_BOUNDARIES.md](PHASE_6_0_ROLE_BOUNDARIES.md);
+  [PHASE_6_0_ROLE_BOUNDARIES.md](docs/archive/PHASE_6_0_ROLE_BOUNDARIES.md);
 - integracja z Bun/Turborepo: gotowa; `build`, `test` i `typecheck` obejmują Mobile;
 - minimalne systemy: iOS/iPadOS 17.0 oraz Android 12 / API 31;
 - zakres pierwszego wydania: panel mieszkańca i panel służb; admin poza v1;
@@ -307,13 +305,13 @@ opisuje [PHASE_5_1_2_VERIFICATION.md](PHASE_5_1_2_VERIFICATION.md).
 - weryfikacja Fazy 2: działający ekran na iPhone 17, iPad Pro 11″ i Pixel 9;
   cold start z cache oraz rewalidacja `304` sprawdzone; Expo Doctor 21/21,
   React Doctor 0 błędów i pełne `bun run check` zaliczone 2026-08-19;
-- wersja workspace: `1.0.0`, wspólna z bazowym wydaniem repozytorium; nie oznacza to
+- wersja workspace: `2.0.0`, wspólna dla całego repozytorium; nie oznacza to
   opublikowania aplikacji w App Store ani Google Play;
 - gotowość konkretnego hosta jest weryfikowana osobno dla instancji klienta;
 - decyzja checkpointu: Faza 7 jest zamknięta ze statusem
   `SOURCE READY / CLIENT-BUILT / NOT STORE-PUBLISHED`;
-- wspólna licencja, SECURITY, CONTRIBUTING, CLA i proces zmian obejmują cały produkt;
+- wspólna licencja, SECURITY, CONTRIBUTING i proces zmian obejmują cały produkt;
   hosting, signing i ewentualna dystrybucja sklepowa należą do klienta.
 - Faza 7.4: profesjonalny seed demo, scenariusz prezentacyjny, zanonimizowany asset oraz
   sześć screenshotów iOS/Android przygotowane; główny README przebudowany jako materiał
-  produktowo-techniczny — [PHASE_7_4_VERIFICATION.md](PHASE_7_4_VERIFICATION.md).
+  produktowo-techniczny — [PHASE_7_4_VERIFICATION.md](docs/archive/PHASE_7_4_VERIFICATION.md).

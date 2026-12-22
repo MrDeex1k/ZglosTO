@@ -171,10 +171,10 @@ receivers:
 receivers:
   - name: ops-email
     email_configs:
-      - to: 'ops@example.gov.pl'
-        from: 'alerts@zglosto.example.gov.pl'
+      - to: 'ops@miasto.example'
+        from: 'alerts@zglosto.example'
         smarthost: 'smtp.example.gov.pl:587'
-        auth_username: 'alerts@zglosto.example.gov.pl'
+        auth_username: 'alerts@zglosto.example'
         auth_password_file: /run/secrets/alertmanager/smtp_password
         require_tls: true
         send_resolved: true
@@ -237,6 +237,9 @@ Gdy `ZGLOSTO_PGBACKREST_REPO2_S3_BUCKET` jest puste, baza korzysta wyłącznie z
    - pełny backup (np. raz w tygodniu): `/usr/local/bin/run_pgbackrest_backup.sh full`
    - różnicowy (np. codziennie): `/usr/local/bin/run_pgbackrest_backup.sh diff`
    - (opcjonalnie tylko dla `repo2`): `/usr/local/bin/run_pgbackrest_backup.sh full 2`
+
+   Awaria jednego repozytorium nie przerywa kopii do drugiego. Skrypt wypisuje wtedy numer
+   repozytorium na stderr i kończy się kodem `1`, więc harmonogram powinien zgłaszać alert.
 
 ### Weryfikacja Modułu 3
 

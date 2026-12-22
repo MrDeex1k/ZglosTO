@@ -199,7 +199,7 @@ export class PostgresIncidentAdapter extends IncidentDomainPort {
     await this.ready();
     const result = await this.database.query(
       `${INCIDENT_LIST_SELECT}
-       ORDER BY i.data_zgloszenia DESC, i.godzina_zgloszenia DESC
+       ORDER BY i.data_zgloszenia DESC, i.godzina_zgloszenia DESC, i.id_zgloszenia DESC
        LIMIT 500`,
     );
     return result.rows.map((row, index) => parseIncidentListRow(row, `adminIncidents[${index}]`));
@@ -223,7 +223,7 @@ export class PostgresIncidentAdapter extends IncidentDomainPort {
     const result = await this.database.query(
       `${INCIDENT_LIST_SELECT}
        WHERE i.reporter_user_id = $1
-       ORDER BY i.data_zgloszenia DESC, i.godzina_zgloszenia DESC
+       ORDER BY i.data_zgloszenia DESC, i.godzina_zgloszenia DESC, i.id_zgloszenia DESC
        LIMIT 500`,
       [userId],
     );
@@ -272,7 +272,8 @@ export class PostgresIncidentAdapter extends IncidentDomainPort {
     const result = await this.database.query(
       `${INCIDENT_LIST_SELECT}
        WHERE i.service_key = $1
-       ORDER BY i.status_incydentu, i.data_zgloszenia
+       ORDER BY i.status_incydentu, i.data_zgloszenia DESC,
+                i.godzina_zgloszenia DESC, i.id_zgloszenia DESC
        LIMIT 500`,
       [serviceKey],
     );

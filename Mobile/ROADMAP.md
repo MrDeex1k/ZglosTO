@@ -1,6 +1,6 @@
 # Plan wdrożenia aplikacji mobilnej
 
-Po migracji Bun aktualne wymagania narzędziowe opisuje [Quick Start](QUICK_START.md), a granice weryfikacji — [raport migracji](../docs/bun-phase6-results.md). Dawne wyniki pnpm/Expo Doctor poniżej dotyczą historycznych checkpointów.
+Po migracji Bun aktualne wymagania narzędziowe opisuje [Quick Start](QUICK_START.md), a granice weryfikacji — [raport migracji](../docs/archive/bun/bun-phase6-results.md). Dawne wyniki pnpm/Expo Doctor poniżej dotyczą historycznych checkpointów.
 
 > **Status dokumentu:** archiwum wykonawcze Faz 0–7 i backlog po `1.0.0`. Bieżącym
 > źródłem prawdy jest [CURRENT_STATE.md](CURRENT_STATE.md), a ścieżkę klienta opisuje
@@ -62,7 +62,7 @@ gotowe; `pnpm check`, Expo Doctor 21/21 oraz React Doctor bez błędów przechod
 Smoke test zaliczono na iPhone 17, iPad Pro 11″ i Pixel 9, łącznie z cache offline
 i rewalidacją ETag/`304`. Formalne zamknięcie pełnej bramy urządzeniowej wymaga
 jeszcze ręcznego przejścia VoiceOver/TalkBack, dużego tekstu, iPad resize/landscape
-oraz fizycznego iPhone'a. Dowody: [PHASE_2_VERIFICATION.md](PHASE_2_VERIFICATION.md).
+oraz fizycznego iPhone'a. Dowody: [PHASE_2_VERIFICATION.md](docs/archive/PHASE_2_VERIFICATION.md).
 
 ### Cel
 
@@ -348,28 +348,28 @@ Zakres ogólny:
 Stan 2026-08-20: krok 3.1, czyli publiczny feed i szczegóły incydentu, został
 zaimplementowany. Lista działa na iPhone Simulator i Android Emulator, a szczegóły
 przeszły przez deep link na Androidzie. Dowody i ograniczenie jednorazowego dialogu
-custom scheme na iOS opisuje [PHASE_3_1_VERIFICATION.md](PHASE_3_1_VERIFICATION.md).
+custom scheme na iOS opisuje [PHASE_3_1_VERIFICATION.md](docs/archive/PHASE_3_1_VERIFICATION.md).
 
 Krok 3.2 jest zaimplementowany: Authorization używa pluginu Expo, klient przechowuje
 cookie sesji w SecureStore, jawnie dołącza je do chronionych requestów i centralnie
 obsługuje `401`, `403` oraz wylogowanie. Android przeszedł logowanie, cold restart,
 odtworzenie sesji i wylogowanie. Na iOS potwierdzono build, połączenie z lokalnym API
 i ekran logowania; automatyczne wypełnienie formularza w iPhone Simulator pozostaje
-otwartym testem ręcznym. Szczegóły: [PHASE_3_2_VERIFICATION.md](PHASE_3_2_VERIFICATION.md).
+otwartym testem ręcznym. Szczegóły: [PHASE_3_2_VERIFICATION.md](docs/archive/PHASE_3_2_VERIFICATION.md).
 
 Krok 3.3 jest zaimplementowany: panel mieszkańca pobiera przez autoryzowany klient
 wyłącznie zgłoszenia powiązane z `user.id`, waliduje odpowiedź wspólnym kontraktem i
 przechowuje ją tylko w prywatnej przestrzeni TanStack Query. Android przeszedł
 logowanie, listę, cold restart, ponowne pobranie i wylogowanie. Na iOS potwierdzono
 aktualny bundle i komunikację z API; pełne logowanie pozostaje testem ręcznym.
-Szczegóły: [PHASE_3_3_VERIFICATION.md](PHASE_3_3_VERIFICATION.md).
+Szczegóły: [PHASE_3_3_VERIFICATION.md](docs/archive/PHASE_3_3_VERIFICATION.md).
 
 Krok 3.4 jest zaimplementowany: anonimowy użytkownik lub zalogowany mieszkaniec może
 utworzyć zgłoszenie bez zdjęcia. Formularz korzysta z aktywnej konfiguracji służb,
 waliduje request i response wspólnymi kontraktami, obsługuje `429` oraz błędy sieci,
 a po sukcesie invaliduje publiczny feed i prywatną historię mieszkańca. Pełny zapis
 `201` przeszedł na Androidzie, a aktualny formularz i bundle zweryfikowano na iOS.
-Szczegóły: [PHASE_3_4_VERIFICATION.md](PHASE_3_4_VERIFICATION.md).
+Szczegóły: [PHASE_3_4_VERIFICATION.md](docs/archive/PHASE_3_4_VERIFICATION.md).
 
 Krok 3.5 jest zaimplementowany: formularz przyjmuje jedno zdjęcie z biblioteki lub
 aparatu, waliduje MIME i limit 5 MiB, liczy SHA-256 bez base64, wykonuje presigned
@@ -377,21 +377,21 @@ PUT z postępem i anulowaniem, a dopiero po sukcesie tworzy zgłoszenie z `uploa
 Android przeszedł pełny przepływ wraz z retry i przetworzeniem obrazu przez worker.
 iPhone Simulator przeszedł finalny build, instalację, aktualny bundle oraz kontrolę
 opisów uprawnień; interakcja z pickerem i aparat pozostają testem ręcznym/sprzętowym.
-Szczegóły: [PHASE_3_5_VERIFICATION.md](PHASE_3_5_VERIFICATION.md).
+Szczegóły: [PHASE_3_5_VERIFICATION.md](docs/archive/PHASE_3_5_VERIFICATION.md).
 
 Krok 3.6 jest zaimplementowany: prywatne szczegóły mieszkańca pobierają obrazy
 przez autoryzowany klient do kontrolowanego katalogu użytkownika, nie przekazują
 cookie w URL i wyłączają wtórny cache `expo-image`. Android przeszedł renderowanie
 zdjęcia zgłoszenia i rozwiązania oraz potwierdzenie usunięcia katalogu po
 wylogowaniu. iOS przeszedł aktualny build; pełny scenariusz pozostaje ręczny.
-Szczegóły: [PHASE_3_6_VERIFICATION.md](PHASE_3_6_VERIFICATION.md).
+Szczegóły: [PHASE_3_6_VERIFICATION.md](docs/archive/PHASE_3_6_VERIFICATION.md).
 
 Krok 3.7 jest zaimplementowany: służba otrzymuje przypisaną kolejkę, statystyki,
 filtry i szczegóły oraz może zmienić status, weryfikację i dodać zdjęcie rozwiązania
 przez presigned upload. Android przeszedł pełny interfejs obu ról, a sekwencje
 mutacji i uploadu potwierdzono także przez API, storage i media workera. iOS
 przeszedł aktualny build; pełny panel służb pozostaje testem ręcznym.
-Szczegóły: [PHASE_3_7_VERIFICATION.md](PHASE_3_7_VERIFICATION.md).
+Szczegóły: [PHASE_3_7_VERIFICATION.md](docs/archive/PHASE_3_7_VERIFICATION.md).
 
 Krok 3.8 jest zaimplementowany: publiczne i prywatne wejścia do incydentu korzystają
 z walidowanego UUID, zamkniętej allowlisty targetów i bezpiecznego intentu logowania.
@@ -399,13 +399,13 @@ Callback weryfikacji e-maila ufa wyłącznie odświeżonej sesji i serwerowej fl
 `emailVerified`. Custom scheme przeszedł na Android Emulator i iPhone Simulator.
 Konfiguracja Universal/App Links pozostaje nieaktywna bez własnej domeny, ale ma
 gotowy kontrakt i wzorce `.well-known`. Szczegóły:
-[PHASE_3_8_VERIFICATION.md](PHASE_3_8_VERIFICATION.md).
+[PHASE_3_8_VERIFICATION.md](docs/archive/PHASE_3_8_VERIFICATION.md).
 
 Krok 3.9 zakończył checkpoint decyzją **CONTINUE**. Fundament nadaje się do wejścia
 w Fazę 4; nie oznacza to gotowości do bety ani release. Ręczne prywatne przepływy
 na iOS oraz domena/fallback web zostały przeniesione do jawnych bramek, zamiast
-uznane za wykonane. Szczegóły: [PHASE_3_9_VERIFICATION.md](PHASE_3_9_VERIFICATION.md)
-i [PHASE_3_ACCEPTANCE.tsv](PHASE_3_ACCEPTANCE.tsv).
+uznane za wykonane. Szczegóły: [PHASE_3_9_VERIFICATION.md](docs/archive/PHASE_3_9_VERIFICATION.md)
+i [PHASE_3_ACCEPTANCE.tsv](docs/archive/PHASE_3_ACCEPTANCE.tsv).
 
 Brama:
 
@@ -420,8 +420,8 @@ Brama:
 Cel: dostarczyć kompletną ścieżkę anonimową i mieszkańca.
 
 Status: **zakończona lokalnie** — decyzja **CONTINUE** i dowody znajdują się w
-[PHASE_4_CHECKPOINT.md](PHASE_4_CHECKPOINT.md) oraz
-[PHASE_4_ACCEPTANCE.tsv](PHASE_4_ACCEPTANCE.tsv).
+[PHASE_4_CHECKPOINT.md](docs/archive/PHASE_4_CHECKPOINT.md) oraz
+[PHASE_4_ACCEPTANCE.tsv](docs/archive/PHASE_4_ACCEPTANCE.tsv).
 
 ### 4.0 — baseline i kontrakt akceptacyjny
 
@@ -430,7 +430,7 @@ Status: **zakończona lokalnie** — decyzja **CONTINUE** i dowody znajdują si�
 - ustalić scenariusz E2E oraz granice urządzeń i środowisk;
 - zapisać odroczone bramki przed betą.
 
-Status: **zrealizowane** — [PHASE_4_0_BASELINE.md](PHASE_4_0_BASELINE.md).
+Status: **zrealizowane** — [PHASE_4_0_BASELINE.md](docs/archive/PHASE_4_0_BASELINE.md).
 
 ### 4.1 — rejestracja i weryfikacja e-maila
 
@@ -440,7 +440,7 @@ Status: **zrealizowane** — [PHASE_4_0_BASELINE.md](PHASE_4_0_BASELINE.md).
 - kontrolowany lokalny outbox oraz callback aplikacji;
 - testy kontraktu, proxy i przepływu na iOS/Android.
 
-Status: **zrealizowane** — [PHASE_4_1_VERIFICATION.md](PHASE_4_1_VERIFICATION.md).
+Status: **zrealizowane** — [PHASE_4_1_VERIFICATION.md](docs/archive/PHASE_4_1_VERIFICATION.md).
 
 ### 4.2 — konto mieszkańca i ustawienia języka
 
@@ -449,7 +449,7 @@ Status: **zrealizowane** — [PHASE_4_1_VERIFICATION.md](PHASE_4_1_VERIFICATION.
 - wylogowanie z istniejącym czyszczeniem prywatnych danych;
 - dedykowana trasa języka z natychmiastową zmianą i trwałym zapisem PL/EN.
 
-Status: **zrealizowane** — [PHASE_4_2_VERIFICATION.md](PHASE_4_2_VERIFICATION.md).
+Status: **zrealizowane** — [PHASE_4_2_VERIFICATION.md](docs/archive/PHASE_4_2_VERIFICATION.md).
 
 ### 4.3 — kontakt i informacje prawne
 
@@ -458,7 +458,7 @@ Status: **zrealizowane** — [PHASE_4_2_VERIFICATION.md](PHASE_4_2_VERIFICATION.
 - lokalizowany komunikat prawny miasta;
 - jawna bramka dla brakującego regulaminu i polityki prywatności.
 
-Status: **zrealizowane** — [PHASE_4_3_VERIFICATION.md](PHASE_4_3_VERIFICATION.md).
+Status: **zrealizowane** — [PHASE_4_3_VERIFICATION.md](docs/archive/PHASE_4_3_VERIFICATION.md).
 
 ### 4.4 — stany danych, offline i reconnect
 
@@ -468,7 +468,7 @@ Status: **zrealizowane** — [PHASE_4_3_VERIFICATION.md](PHASE_4_3_VERIFICATION.
 - formularz zachowuje pola w pamięci bez niejawnego kolejkowania mutacji;
 - kontrolowany stan prywatnego zdjęcia bez nieskończonego ładowania offline.
 
-Status: **zrealizowane** — [PHASE_4_4_VERIFICATION.md](PHASE_4_4_VERIFICATION.md).
+Status: **zrealizowane** — [PHASE_4_4_VERIFICATION.md](docs/archive/PHASE_4_4_VERIFICATION.md).
 
 ### 4.5 — dostępność i regresja MVP mieszkańca
 
@@ -478,7 +478,7 @@ Status: **zrealizowane** — [PHASE_4_4_VERIFICATION.md](PHASE_4_4_VERIFICATION.
 - kontrola accessibility tree, TalkBack i regresji ścieżki mieszkańca;
 - jawna bramka ręcznego odsłuchu VoiceOver/TalkBack przed betą.
 
-Status: **zrealizowane** — [PHASE_4_5_VERIFICATION.md](PHASE_4_5_VERIFICATION.md).
+Status: **zrealizowane** — [PHASE_4_5_VERIFICATION.md](docs/archive/PHASE_4_5_VERIFICATION.md).
 
 Zakres ogólny:
 
@@ -514,9 +514,9 @@ Cel: umożliwić bezpieczną i odporną na słabą sieć pracę służby w teren
 - zapisać scenariusz E2E oraz aktywną macierz urządzeń;
 - ujawnić brak backendowego kontraktu `409` dla równoczesnej edycji.
 
-Status: **zrealizowane** — [PHASE_5_0_BASELINE.md](PHASE_5_0_BASELINE.md),
-[PHASE_5_TEST_DATA.tsv](PHASE_5_TEST_DATA.tsv) i
-[PHASE_5_ACCEPTANCE.tsv](PHASE_5_ACCEPTANCE.tsv).
+Status: **zrealizowane** — [PHASE_5_0_BASELINE.md](docs/archive/PHASE_5_0_BASELINE.md),
+[PHASE_5_TEST_DATA.tsv](docs/archive/PHASE_5_TEST_DATA.tsv) i
+[PHASE_5_ACCEPTANCE.tsv](docs/archive/PHASE_5_ACCEPTANCE.tsv).
 
 ### 5.1 — routing, sesja i granice służby
 
@@ -540,7 +540,7 @@ dostępu do kolejki.
 - odświeżać kolejkę i statystyki razem;
 - zapewnić radiową semantykę filtrów oraz live region liczby wyników.
 
-Status: **zrealizowane** — [PHASE_5_1_2_VERIFICATION.md](PHASE_5_1_2_VERIFICATION.md).
+Status: **zrealizowane** — [PHASE_5_1_2_VERIFICATION.md](docs/archive/PHASE_5_1_2_VERIFICATION.md).
 
 ### 5.3 — szczegóły i mutacje
 
@@ -550,7 +550,7 @@ Status: **zrealizowane** — [PHASE_5_1_2_VERIFICATION.md](PHASE_5_1_2_VERIFICAT
 - po sukcesie odświeżać kolejkę i statystyki oraz pokazywać dostępne potwierdzenie;
 - zachować świadomą, ręczną decyzję operatora po błędzie lub konflikcie.
 
-Status: **zrealizowane** — [PHASE_5_3_4_VERIFICATION.md](PHASE_5_3_4_VERIFICATION.md).
+Status: **zrealizowane** — [PHASE_5_3_4_VERIFICATION.md](docs/archive/PHASE_5_3_4_VERIFICATION.md).
 
 ### 5.4 — zdjęcie rozwiązania
 
@@ -560,7 +560,7 @@ Status: **zrealizowane** — [PHASE_5_3_4_VERIFICATION.md](PHASE_5_3_4_VERIFICAT
 - umożliwić anulowanie i czyścić roboczy plik po sukcesie, usunięciu lub unmount;
 - testować pełny przepływ na referencyjnym Androidzie oraz najnowszym iOS.
 
-Status: **zrealizowane** — [PHASE_5_3_4_VERIFICATION.md](PHASE_5_3_4_VERIFICATION.md).
+Status: **zrealizowane** — [PHASE_5_3_4_VERIFICATION.md](docs/archive/PHASE_5_3_4_VERIFICATION.md).
 
 ### 5.5 — konflikty i słaba sieć
 
@@ -572,7 +572,7 @@ Status: **zrealizowane** — [PHASE_5_3_4_VERIFICATION.md](PHASE_5_3_4_VERIFICAT
 - klient po `409` odświeża rekord, ale nie ponawia mutacji bez nowej decyzji;
 - mutacje nie mają automatycznego retry ani trwałej kolejki offline.
 
-Status: **zrealizowane** — [PHASE_5_5_6_VERIFICATION.md](PHASE_5_5_6_VERIFICATION.md).
+Status: **zrealizowane** — [PHASE_5_5_6_VERIFICATION.md](docs/archive/PHASE_5_5_6_VERIFICATION.md).
 
 ### 5.6 — bezpieczeństwo i prywatność
 
@@ -583,7 +583,7 @@ Status: **zrealizowane** — [PHASE_5_5_6_VERIFICATION.md](PHASE_5_5_6_VERIFICAT
 - allowlista loggera odrzuca cookie, e-mail, identyfikatory, `serviceKey` i body;
 - negatywny test dwóch kont potwierdza rozdzielenie `roads` oraz `other`.
 
-Status: **zrealizowane** — [PHASE_5_5_6_VERIFICATION.md](PHASE_5_5_6_VERIFICATION.md).
+Status: **zrealizowane** — [PHASE_5_5_6_VERIFICATION.md](docs/archive/PHASE_5_5_6_VERIFICATION.md).
 
 ### 5.7 — dostępność i ergonomia
 
@@ -611,7 +611,7 @@ fizycznych urządzeń i buildów Release są bramką Fazy 7.
 - potwierdzić izolację zakresów, mutacje, upload zdjęcia i cleanup po wylogowaniu;
 - usunąć syntetyczne fixture po teście i zapisać decyzję checkpointu.
 
-Status: **zrealizowane** — [PHASE_5_7_9_VERIFICATION.md](PHASE_5_7_9_VERIFICATION.md).
+Status: **zrealizowane** — [PHASE_5_7_9_VERIFICATION.md](docs/archive/PHASE_5_7_9_VERIFICATION.md).
 Decyzja Fazy 5: **PASS / CONTINUE**.
 
 ## Faza 6 — decyzja o administratorze Mobile
@@ -627,8 +627,8 @@ Decyzja Fazy 5: **PASS / CONTINUE**.
 - przejść test sesji, cold startu i nawigacji na aktywnej macierzy urządzeń.
 
 Status: **zrealizowane — PASS / CONTINUE (2026-08-25)** —
-[PHASE_6_0_ROLE_BOUNDARIES.md](PHASE_6_0_ROLE_BOUNDARIES.md) i
-[PHASE_6_ACCEPTANCE.tsv](PHASE_6_ACCEPTANCE.tsv).
+[PHASE_6_0_ROLE_BOUNDARIES.md](docs/archive/PHASE_6_0_ROLE_BOUNDARIES.md) i
+[PHASE_6_ACCEPTANCE.tsv](docs/archive/PHASE_6_ACCEPTANCE.tsv).
 
 ### 6.1–6.9 — mobilny Panel Administratora
 
@@ -644,7 +644,7 @@ lub Google Play.
 
 Mobile podlega dokładnie tej samej licencji i zasadom co WEB oraz pozostałe komponenty.
 Jedynymi źródłami prawdy są główne [LICENSE](../LICENSE), [SECURITY.md](../SECURITY.md),
-[CONTRIBUTING.md](../CONTRIBUTING.md), [CLA.md](../CLA.md) i pliki `.github/`. Nie tworzymy
+[CONTRIBUTING.md](../CONTRIBUTING.md) i pliki `.github/`. Nie tworzymy
 ich kopii w `Mobile/`. Pomysły i niewrażliwe propozycje trafiają do GitHub Issues, większe
 zmiany są najpierw omawiane w issue, a podatności wyłącznie kanałem prywatnym opisanym w
 `SECURITY.md`.
@@ -654,14 +654,14 @@ zmiany są najpierw omawiane w issue, a podatności wyłącznie kanałem prywatn
 - zamrozić zakres funkcjonalny Mobile 1.0 oraz jawnie wypisać elementy poza zakresem;
 - utworzyć macierz akceptacyjną Fazy 7 z bramką
   `SOURCE READY / CLIENT-BUILT / NOT STORE-PUBLISHED`;
-- potwierdzić dziedziczenie wspólnych zasad licencji, SECURITY, CONTRIBUTING, CLA, PR,
+- potwierdzić dziedziczenie wspólnych zasad licencji, SECURITY, CONTRIBUTING,
   Conventional Commits, SFW, karencji zależności i użycia AI;
 - rozdzielić wykonywaną teraz Fazę 7 od odroczonego wdrożenia produkcyjnego/sklepowego;
 - zapisać podział narzędzi: agent-device do pracy interaktywnej i diagnostyki, Maestro do
   deterministycznej regresji E2E.
 
 Status: **zrealizowane — PASS (2026-08-25)** —
-[PHASE_7_0_BASELINE.md](PHASE_7_0_BASELINE.md).
+[PHASE_7_0_BASELINE.md](docs/archive/PHASE_7_0_BASELINE.md).
 
 ### 7.1 — bezpieczeństwo publikacji na GitHubie
 
@@ -709,16 +709,16 @@ cleanup zweryfikowano; próba na świeżym klonie pozostaje końcową bramką 7.
 
 Status: **zrealizowane — PASS (2026-08-25)** — główny README, profesjonalny seed,
 scenariusz demo, zanonimizowany asset i sześć screenshotów iOS/Android opisuje
-[PHASE_7_4_VERIFICATION.md](PHASE_7_4_VERIFICATION.md).
+[PHASE_7_4_VERIFICATION.md](docs/archive/PHASE_7_4_VERIFICATION.md).
 
 ### 7.5 — automatyczne bramki GitHub
 
 - uruchamiać instalację z lockfile, polityki źródeł, format, lint, TypeScript, testy,
   White-Label builds, Expo Doctor i build/export Mobile;
 - dodać kontrolę sekretów, zależności i spójności przykładowych konfiguracji;
-- utrzymać szybkie bramki na PR, a kosztowne E2E emulatorów uruchamiać ręcznie, okresowo
+- utrzymać szybkie bramki dla każdej zmiany, a kosztowne E2E emulatorów uruchamiać ręcznie, okresowo
   lub przed tagiem wydania;
-- nie wymagać płatnych usług ani prywatnych credentiali do podstawowej walidacji PR.
+- nie wymagać płatnych usług ani prywatnych credentiali do podstawowej walidacji zmian.
 
 Status: **NOT REQUIRED** — referencyjny model dostarcza źródła, a każdy klient buduje
 własny wariant lokalnie. Klient może wdrożyć własne CI, ale centralne buildy GitHub Actions
@@ -735,7 +735,7 @@ nie są warunkiem gotowości Mobile.
 
 Status: **zrealizowane — PASS (2026-08-25)** — końcowy smoke ról i deep linków ma 3/3
 PASS na Pixel 9 oraz iPhone 17 Pro / iOS 26.5; pozostałe obszary mają skumulowane dowody
-fazowe opisane w [PHASE_7_6_VERIFICATION.md](PHASE_7_6_VERIFICATION.md).
+fazowe opisane w [PHASE_7_6_VERIFICATION.md](docs/archive/PHASE_7_6_VERIFICATION.md).
 
 ### 7.7 — lokalny build demonstracyjny
 
@@ -769,7 +769,7 @@ Status: **zrealizowane — PASS (2026-08-25)** —
 
 Status: **zrealizowane — SOURCE READY / CLIENT-BUILT / NOT STORE-PUBLISHED (2026-08-25)** — nie
 utworzono tagu ani release'u; decyzję i odroczone bramki opisuje
-[PHASE_7_CHECKPOINT.md](PHASE_7_CHECKPOINT.md).
+[PHASE_7_CHECKPOINT.md](docs/archive/PHASE_7_CHECKPOINT.md).
 
 ### Wdrożenie i dystrybucja konkretnego klienta
 

@@ -64,7 +64,7 @@
 | D-22 | Faza 5 zamknięta decyzją PASS / CONTINUE           | zakres służb przeszedł checkpoint na iOS i Androidzie                                                           |
 | D-23 | Admin poza Mobile 1.0                              | widzi tylko komunikat o komputerze i wylogowanie, bez linku WEB                                                 |
 | D-24 | Faza 6.0 zamknięta decyzją PASS / CONTINUE         | rozłączne granice ról przeszły E2E na aktywnej macierzy urządzeń                                                |
-| D-25 | Jedno governance dla całego monorepo               | Mobile dziedziczy główne LICENSE, SECURITY, CONTRIBUTING, CLA i `.github/`; brak kopii ogranicza drift          |
+| D-25 | Jedno governance dla całego monorepo               | Mobile dziedziczy główne LICENSE, SECURITY, CONTRIBUTING i `.github/`; brak kopii ogranicza drift               |
 | D-26 | Faza 7 kończy się jako Source Ready / Client-Built | gotowy kod nie wymaga centralnych kont sklepów ani wspólnych binariów                                           |
 | D-27 | Agent-device uzupełnia, a nie usuwa Maestro        | agent-device służy eksploracji i diagnostyce, a wersjonowane YAML-e Maestro pozostają deterministyczną regresją |
 | D-28 | Brak osobnego release'u Mobile                     | tag, changelog i GitHub Release powstaną wspólnie dla całego produktu po audycie codebase'u i historii Git      |

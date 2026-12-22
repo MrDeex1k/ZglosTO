@@ -130,7 +130,7 @@ run_profile() {
 
   INTEGRATION_KEEP_RUNNING=1 \
     INTEGRATION_REDIS_MODE=local \
-    "$ROOT_DIR/scripts/test-phase0-integration.sh"
+    "$ROOT_DIR/scripts/test-integration.sh"
 
   PHASE12_BASE_URL="http://127.0.0.1:$HTTP_PORT" \
     PHASE12_LOAD_SCENARIO=public-read \

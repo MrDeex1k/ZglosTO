@@ -39,7 +39,7 @@ Produkcyjny Compose składa moduły przez cztery jawne zmienne:
 Object Storage nie ma trybu `disabled`. Wartości obrazów ZgłosTO nie znajdują się
 w produkcyjnym ENV: pochodzą wyłącznie z prywatnego `images.env` wygenerowanego przez
 `bun run build:production`. Szczegóły opisuje
-[Faza 11 / krok 10](phase-11-step-10-production-compose-modules.md).
+[Faza 11 / krok 10](archive/phases/phase-11-step-10-production-compose-modules.md).
 
 W Kubernetes/K3s publiczny runtime ENV jest źródłowo zapisany w
 `k8s/base/config/runtime.env`, a Kustomize tworzy immutable ConfigMap z hashem treści.
@@ -134,7 +134,7 @@ Redis, a w `external` operator podaje adres przez Secret. Kod używa lokalnego l
 odpytuje PostgreSQL po cache miss podczas awarii Redis. Authorization i backend raportują
 wtedy `200` + `status: degraded`; metryki i alerty rozróżniają usługę oraz tryb. Szczegółowy
 kontrakt znajduje się w
-[planie Fazy 10](phase-10-redis-cache-rate-limiting.md).
+[planie Fazy 10](archive/phases/phase-10-redis-cache-rate-limiting.md).
 Procedury wdrożenia, diagnozy i odzyskania opisuje [runbook Redis](redis-operations.md).
 
 Profile Compose używają osobnych override’ów:
@@ -150,6 +150,10 @@ a healthcheck Redis uwierzytelnia się adresem odczytanym z tego samego pliku Se
 aplikacje. Profil zewnętrzny wymaga `rediss://`; połączenie weryfikuje
 hostname, SNI i zamontowany CA. Hasło Redis oraz klucz HMAC muszą być niezależnymi,
 losowymi sekretami.
+
+Użytkownik aplikacji potrzebuje uprawnień `+@connection +@read +@write +eval +evalsha`.
+Bez `+evalsha` `llm_gateway` nie osiąga gotowości, a limity działają tylko w pamięci
+repliki. Wzór pliku zawiera `tests/fixtures/redis/users.acl`.
 
 Kubernetes/K3s oczekują od zewnętrznego mechanizmu sekretów:
 
@@ -448,7 +452,7 @@ Są to ścieżki same-origin, a nie adresy usług wewnętrznych. Każda zmienna 
 
 ## Izolowane testy
 
-`tests/integration/integration.env` zawiera wyłącznie deterministyczne, nieprodukcyjne wartości dla jednorazowej bazy w `tmpfs`. Skrypt `scripts/test-phase0-integration.sh` nadpisuje nimi konfigurację usług, uruchamia testy i usuwa kontenery. Tych wartości nie wolno używać poza środowiskiem testowym.
+`tests/integration/integration.env` zawiera wyłącznie deterministyczne, nieprodukcyjne wartości dla jednorazowej bazy w `tmpfs`. Skrypt `scripts/test-integration.sh` nadpisuje nimi konfigurację usług, uruchamia testy i usuwa kontenery. Tych wartości nie wolno używać poza środowiskiem testowym.
 
 ### Rozdzielone sekrety DB
 

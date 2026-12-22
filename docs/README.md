@@ -1,8 +1,7 @@
 # Indeks dokumentacji ZgłosTO
 
 Dokumentacja jest podzielona według roli. Dokument historyczny nie jest źródłem prawdy o
-bieżącym runtime, nawet jeżeli pozostaje w pierwotnej ścieżce wymaganej przez ADR, test lub
-release gate.
+bieżącym runtime; zakończone fazy i migracje znajdują się w `archive/`.
 
 ## A. Bieżące źródła prawdy
 
@@ -17,14 +16,10 @@ stronami; archiwum faz pozostaje w repozytorium.
 - [audyt bieżącej architektury](current-architecture-audit.md) — wdrożony runtime i granice;
 - [rejestr decyzji architektonicznych](architecture-decisions.md) — obowiązujące ADR-y;
 - [baseline kontraktów API](api-contracts-baseline.md) — HTTP, role, sesje i błędy;
-- [roadmapa produktu](roadmap-overview.md) — status faz i prace po `1.0.0`;
-- [wydanie 1.0.0](release-1.0.0.md),
-  [raport weryfikacji](release-1.0.0-verification.md),
-  [manifest pierwszego commita](release-1.0.0-file-manifest.txt) i
-  [procedura wydania](release-1.0-cleanup-plan.md);
+- [roadmapa produktu](roadmap-overview.md) — status faz i dalsze prace;
+- [lista zmian](../CHANGELOG.md) i [wydanie 2.0.0](releases/2.0.0/README.md);
 - [polityka zależności](dependency-policy.md) i [zmienne środowiskowe](environment-variables.md);
-- [akceptacja ryzyka `image-size`](security-risk-acceptance-image-size.md) — dokładny,
-  wygasający wyjątek build-time dla Mobile;
+- [audyt bezpieczeństwa z 2026-11-13](security/audit-2026-11-13-summary.md) — podsumowanie i raporty szczegółowe w `security/`;
 - [stan Mobile](../Mobile/CURRENT_STATE.md) i [architektura Mobile](../Mobile/ARCHITECTURE.md).
 
 ## B. Instrukcje klienta
@@ -57,7 +52,7 @@ opcjonalnym procesem klienta, nie częścią źródłowego wydania.
   [backup/restore](backup-restore.md),
   [przewodnik infrastruktury wdrożeniowej (runbook dla agenta)](deployment-infrastructure-guide.md)
   i [obrazy kontenerowe](container-images.md);
-- [TLS/mTLS](transport-security.md), [Object Storage i baza](phase-3-database-object-storage.md),
+- [TLS/mTLS](transport-security.md), [Object Storage i baza](database-object-storage.md),
   [Redis](redis-operations.md), [observability](observability.md) i
   [media worker](media-processing-contract.md);
 - [granice frontendu i API](frontend-domain-boundary.md) oraz
@@ -65,38 +60,30 @@ opcjonalnym procesem klienta, nie częścią źródłowego wydania.
 - [runbook certyfikacji per klient](phase-12-operations-runbook.md) i
   [plan certyfikacji](phase-12-certification-plan.md).
 
-## D. Migracja na Bun
+## D. Archiwum
 
-- [Plan migracji na Bun](bun-migration-plan.md) — historia etapów i decyzji;
-  migracja jest wdrożona. Bieżące zasady opisuje [polityka zależności](dependency-policy.md),
-  a wyniki [raport fazy 6](bun-phase6-results.md). Node pozostaje w toolchainie Expo/Metro, e2e Mobile i Electron.
+Dokumenty w `archive/` opisują zakończone prace. Ich statusy, wersje i komendy dotyczą
+momentu wykonania i nie zastępują dokumentów z grup A–C.
 
-## E. Archiwum zakończonych faz
-
-Pliki `phase-0-*` … `phase-11-*` w tym katalogu oraz `Mobile/PHASE_*` są wersjonowanym
-archiwum decyzji, odbiorów i dowodów. Zachowują pierwotne ścieżki, ponieważ odwołują się do
-nich ADR-y, testy kontraktowe i skrypty. Ich statusy, wersje i sformułowania opisują moment
-wykonania danej fazy i nie zastępują dokumentów z grupy A.
-
-[Plan modernizacji](release.md) jest skonsolidowanym rejestrem historyczno-planistycznym:
-Fazy 0–11 są zamknięte, Faza 12 jest wykonywana osobno dla instancji klienta, Faza 13
-pozostaje po wydaniu, a Faza 14 opisuje późniejszy rozwój produktu.
+- `archive/phases/` — decyzje, odbiory i dowody Faz 0–11;
+- `archive/bun/` — [plan migracji na Bun](archive/bun/bun-migration-plan.md) i wyniki
+  [etapu 1](archive/bun/bun-phase1-results.md), [2](archive/bun/bun-phase2-results.md),
+  [3](archive/bun/bun-phase3-results.md), [4](archive/bun/bun-phase4-results.md),
+  [5](archive/bun/bun-phase5-results.md) i [6](archive/bun/bun-phase6-results.md);
+  bieżąca procedura odbioru i rollbacku to [runbook Bun](bun-deployment-runbook.md);
+- [plan modernizacji](archive/modernization-plan.md) — rejestr Faz 0–14; Faza 12 jest
+  nadal wykonywana osobno dla każdej instancji klienta, dlatego dokumenty `phase-12-*`
+  pozostają w katalogu głównym;
+- [migracja UI do Base UI](archive/frontend-ui-migration.md) i wygasła
+  [akceptacja ryzyka `image-size`](archive/security-risk-acceptance-image-size.md);
+- [`Mobile/docs/archive/`](../Mobile/docs/archive/PHASE_7_CHECKPOINT.md) — odbiory faz Mobile;
+- [wydanie 1.0.0](releases/1.0.0/README.md) — opis, [weryfikacja](releases/1.0.0/verification.md),
+  [manifest](releases/1.0.0/file-manifest.txt) i [procedura](releases/1.0.0/cleanup-plan.md).
 
 ## Decyzja o Trivy i SBOM
 
 Od 2026-08-26 projekt nie używa Trivy ani nie wymaga generowania SBOM jako bramki wydania,
 artefaktu publikacji lub obowiązku klienta. Wzmianki o tych narzędziach w dokumentach faz
 historycznych opisują stan z chwili realizacji i nie są bieżącym wymaganiem. Kontrole kodu,
-zależności, sekretów, obrazów, Compose i runtime pozostają obowiązkowe zgodnie z procedurą
-wydania 1.0.0.
-
-- [Bun — wdrożenie i wyniki fazy 2](bun-phase2-results.md).
-
-- [Bun — runtime usług i wyniki fazy 3](bun-phase3-results.md).
-
-- [Bun — narzędzia, buildy i wyniki fazy 4](bun-phase4-results.md).
-
-- [Bun — odbiór wdrożenia i wyniki fazy 5](bun-phase5-results.md).
-- [Bun — procedura odbioru i rollbacku](bun-deployment-runbook.md).
-
-- [Bun — domknięcie migracji, faza 6](bun-phase6-results.md).
+zależności, sekretów, obrazów, Compose i runtime pozostają obowiązkowe zgodnie z
+[opisem wydania](releases/2.0.0/README.md).

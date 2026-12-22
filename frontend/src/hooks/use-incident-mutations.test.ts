@@ -1,12 +1,25 @@
 import type { CurrentDatabaseIncidentDto } from '@zglosto/contracts';
 import { afterEach, expect, it, vi } from 'vitest';
 
+const { queryClient } = vi.hoisted(() => ({
+  queryClient: { invalidateQueries: vi.fn(async () => {}) },
+}));
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-query')>()),
+  useMutation: (options: unknown) => options,
+  useQueryClient: () => queryClient,
+}));
 vi.mock('../config/services', () => ({ normalizeServiceKey: (key: string) => key }));
 vi.mock('../lib/incident-status', () => ({ toIncidentDisplayStatus: (status: string) => status }));
 
+import { incidentQueryKeys } from '../queries/incidents';
 import { fetchServiceIncidents, updateUserPermissions } from '../services/api';
 import type { ServiceIncident } from '../types/incident';
-import { saveAdminIncidentStatus, saveServiceIncident } from './use-incident-mutations';
+import {
+  saveAdminIncidentStatus,
+  saveServiceIncident,
+  useAdminIncidentServiceMutation,
+} from './use-incident-mutations';
 
 const incident: ServiceIncident = {
   id: 'report-1',
@@ -242,4 +255,17 @@ it('saves the service role and its service key in one request', async () => {
       body: JSON.stringify({ email: incident.email, uprawnienia: 'sluzby', serviceKey: 'roads' }),
     }),
   );
+});
+
+it('refreshes the public list after every service change, whatever the cached status', async () => {
+  // SAFETY: the mocked useMutation returns its options.
+  const { onSettled } = useAdminIncidentServiceMutation('admin@example.test') as unknown as {
+    onSettled: () => Promise<void>;
+  };
+
+  await onSettled();
+
+  expect(queryClient.invalidateQueries).toHaveBeenCalledExactlyOnceWith({
+    queryKey: incidentQueryKeys.all,
+  });
 });

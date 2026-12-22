@@ -145,7 +145,7 @@ Root Stack:
 
 W wersji 1.0 role są rozłączne. Służba ani administrator nie dziedziczą dostępu
 mieszkańca. Szczegóły decyzji zawiera
-[PHASE_6_0_ROLE_BOUNDARIES.md](PHASE_6_0_ROLE_BOUNDARIES.md).
+[PHASE_6_0_ROLE_BOUNDARIES.md](docs/archive/PHASE_6_0_ROLE_BOUNDARIES.md).
 
 Nawigacja nie ufa lokalnej roli jako mechanizmowi bezpieczeństwa. Jest wygodą UI;
 każdy endpoint nadal egzekwuje role.

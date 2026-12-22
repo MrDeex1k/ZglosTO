@@ -1,6 +1,6 @@
 {
   "name": "backend-zglosto",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Backend dla aplikacji ZglosTO",
   "license": "SEE LICENSE IN ../LICENSE",

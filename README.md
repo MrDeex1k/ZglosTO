@@ -115,7 +115,7 @@ jedno miasto i ma własny branding, katalog służb, bazę danych, storage, sekr
 | **Operator / miasto** | Branding, języki, kontakt, teksty prawne i katalog usług z jednego kontraktu YAML.    |
 
 Role są rozdzielone po stronie routingu klienta i backendu. Konto służby widzi wyłącznie
-zakres przypisanej służby, a administrator w Mobile 1.0 otrzymuje jasny komunikat
+zakres przypisanej służby, a administrator w Mobile otrzymuje jasny komunikat
 o konieczności skorzystania z WEB lub Desktop na komputerze.
 
 ## Produkt w praktyce
@@ -302,25 +302,29 @@ backend/                  główne API domenowe NestJS
 authorization/            Better Auth, sesje i role
 llm_gateway/              cienki adapter opcjonalnego modelu
 packages/                 kontrakty, i18n, White-Label, storage transient i auth workload
-database/                 PostgreSQL, migracje i backup/restore
+database/                 PostgreSQL, schemat startowy i backup/restore
 pgbouncer/                pooling połączeń PostgreSQL
 rabbitmq/                 konfiguracja brokera, kolejek i TLS
 nginx/                    publiczny reverse proxy i routing same-origin
 config/white-label/       wersjonowana konfiguracja miasta
 k8s/                      manifesty Kubernetes / K3s
 observability/            OpenTelemetry, Prometheus, Grafana, Loki, Tempo, Alertmanager
-docs/                     dokumentacja operacyjna, architektura i release
+docs/                     dokumentacja operacyjna, bezpieczeństwo, wydania i archiwum
 docs-site/                portal dokumentacji Astro publikowany pod /docs
+deploy/                   kontrakty obrazów, Compose i certyfikacji
+scripts/                  kontrole, testy, buildy i operacje
+tests/                    testy integracyjne i WEB
 ```
 
 ## Stan projektu i licencja
 
-Wersja workspace to <code>1.0.0</code>. Zakres pierwszego wydania obejmuje przepływy
-mieszkańca i służb; panel administratora działa w WEB i Desktop, natomiast Mobile zachowuje granicę
+Wersja workspace to <code>2.0.0</code> ([lista zmian](CHANGELOG.md),
+[opis wydania](docs/releases/2.0.0/README.md)). Wydanie obejmuje przepływy mieszkańca i służb; panel administratora działa w WEB i Desktop, natomiast Mobile zachowuje granicę
 roli administratora. Konkretna instancja produkcyjna wymaga osobnej walidacji domeny HTTPS,
 sekretów, backupów, monitoringu, signingów Mobile i procedury rollbacku.
 
 ZgłosTO jest projektem source-available na warunkach
-[PolyForm Internal Use License 1.0.0](LICENSE). Zasady współtworzenia i zgłaszania
-podatności opisują [CONTRIBUTING.md](CONTRIBUTING.md), [CLA.md](CLA.md) oraz
+[PolyForm Internal Use License 1.0.0](LICENSE). Błędy i pomysły przyjmujemy przez
+GitHub Issues, a podatności prywatnie w zakładce Security; nie przyjmujemy zewnętrznych
+pull requestów. Zasady opisują [CONTRIBUTING.md](CONTRIBUTING.md) i
 [SECURITY.md](SECURITY.md).

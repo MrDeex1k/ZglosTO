@@ -208,6 +208,110 @@ function maintenanceFixture() {
   return { directory, state, log, run };
 }
 
+test('a failed pgBackRest repository does not stop the backup of the other one', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'zglosto-pgbackrest-'));
+  try {
+    const log = join(directory, 'repos.log');
+    const runtimeEnvironment = join(directory, 'runtime.env');
+    const script = join(directory, 'backup.sh');
+    const source = readFileSync(join(root, 'database/run_pgbackrest_backup.sh'), 'utf8');
+    assert.ok(source.includes('/run/pgbackrest-runtime.env'));
+    writeFileSync(script, source.replace('/run/pgbackrest-runtime.env', runtimeEnvironment));
+    writeFileSync(
+      join(directory, 'pgbackrest'),
+      `#!/usr/bin/env bash
+for argument in "$@"; do
+  case "$argument" in
+    --repo=*)
+      printf '%s\\n' "\${argument#--repo=}" >> "$MOCK_LOG"
+      [ "\${argument#--repo=}" != "$MOCK_FAILED_REPO" ] || exit 47
+      ;;
+  esac
+done
+`,
+      { mode: 0o755 },
+    );
+    writeFileSync(
+      runtimeEnvironment,
+      'PGBACKREST_PG_PORT=5432\nPGBACKREST_PG_USER=postgres\nPGBACKREST_REPO2_ENABLED=1\n',
+    );
+    for (const failedRepo of ['none', '1', '2']) {
+      writeFileSync(log, '');
+      const result = spawnSync('bash', [script, 'full'], {
+        env: {
+          ...process.env,
+          PATH: `${directory}:${process.env.PATH}`,
+          MOCK_FAILED_REPO: failedRepo,
+          MOCK_LOG: log,
+        },
+        encoding: 'utf8',
+      });
+      assert.equal(readFileSync(log, 'utf8'), '1\n2\n', result.stderr);
+      assert.equal(result.status, failedRepo === 'none' ? 0 : 1);
+      assert.equal(
+        result.stderr,
+        failedRepo === 'none' ? '' : `pgBackRest full backup to repo${failedRepo} failed\n`,
+      );
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('database startup accepts only positive repo2 retention', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'zglosto-start-db-'));
+  try {
+    const script = join(directory, 'start_db.sh');
+    writeFileSync(
+      script,
+      readFileSync(join(root, 'database/start_db.sh'), 'utf8')
+        .replaceAll('/run/', `${directory}/run/`)
+        .replaceAll('/var/lib/', `${directory}/lib/`),
+    );
+    const secret = join(directory, 'secret');
+    writeFileSync(secret, 'value');
+    // Only root in the container can install files as postgres, so the fake keeps the paths.
+    writeFileSync(
+      join(directory, 'install'),
+      `#!/usr/bin/env bash
+if [ "$1" = '-d' ]; then mkdir -p "\${@: -1}"; else : > "\${@: -1}"; fi
+`,
+      { mode: 0o755 },
+    );
+    // Ends the script right after it writes the repo2 configuration.
+    writeFileSync(join(directory, 'chown'), '#!/usr/bin/env bash\nexit 42\n', { mode: 0o755 });
+    const start = (full: string, diff: string) =>
+      spawnSync('bash', [script, 'postgres'], {
+        env: {
+          PATH: `${directory}:${process.env.PATH}`,
+          ZGLOSTO_PGBACKREST_REPO2_S3_BUCKET: 'backup',
+          ZGLOSTO_PGBACKREST_REPO2_S3_ENDPOINT: 's3.example.test',
+          ZGLOSTO_PGBACKREST_REPO2_S3_KEY_FILE: secret,
+          ZGLOSTO_PGBACKREST_REPO2_S3_KEY_SECRET_FILE: secret,
+          ZGLOSTO_PGBACKREST_REPO2_RETENTION_FULL: full,
+          ZGLOSTO_PGBACKREST_REPO2_RETENTION_DIFF: diff,
+        },
+        encoding: 'utf8',
+      });
+    for (const invalid of ['0', '00', '-1', '1x']) {
+      const full = start(invalid, '14');
+      assert.equal(full.status, 78, full.stderr);
+      assert.match(full.stderr, /RETENTION_FULL must be a positive integer/);
+      const diff = start('4', invalid);
+      assert.equal(diff.status, 78, diff.stderr);
+      assert.match(diff.stderr, /RETENTION_DIFF must be a positive integer/);
+    }
+    const valid = start('10', '1');
+    assert.equal(valid.status, 42, valid.stderr);
+    assert.match(
+      readFileSync(join(directory, 'run/postgresql/pgbackrest.d/repo2-s3.conf'), 'utf8'),
+      /repo2-retention-full=10\nrepo2-retention-diff=1\n/,
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test('backup/restore quiesce all writers, preserve replicas and verify before serving traffic', () => {
   const fixture = maintenanceFixture();
   try {

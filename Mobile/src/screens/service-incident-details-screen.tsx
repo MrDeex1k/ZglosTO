@@ -29,7 +29,7 @@ import { useRuntimeConfig } from '@/config/runtime-config';
 import {
   serviceMutationFailureAction,
   type ServiceMutationFailureAction,
-} from '@/features/service-incidents/service-phase5-policy';
+} from '@/features/service-incidents/service-incident-policy';
 import { useLocale } from '@/i18n/i18n-provider';
 import { useNetworkAvailability } from '@/queries/network-state';
 import { logger } from '@/observability/logger';

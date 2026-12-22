@@ -2,7 +2,7 @@
 
 ## Cel
 
-Smoke test potwierdza, ze pelny zestaw uslug Compose buduje sie, uruchamia bez restartow, osiaga wymagane healthchecki i realizuje publiczny routing same-origin. Przeplywy biznesowe pokrywa osobny [zestaw integracyjny Fazy 0](phase-0-integration-tests.md).
+Smoke test potwierdza, ze pelny zestaw uslug Compose buduje sie, uruchamia bez restartow, osiaga wymagane healthchecki i realizuje publiczny routing same-origin. Przeplywy biznesowe pokrywa osobny [zestaw integracyjny Fazy 0](archive/phases/phase-0-integration-tests.md).
 
 ## Pierwsza diagnoza działającej instancji
 
@@ -126,4 +126,4 @@ konkretnej instancji klienta. Dokumentację `/docs` sprawdzaj dodatkowo zgodnie 
 
 ## Granica
 
-Smoke test tworzy tylko jedno anonimowe zgloszenie w izolowanej bazie. Rejestracja, logowanie, potwierdzenie e-maila, przejecie anonimowej historii, role, zdjecia, zmiany statusu i wszystkie warianty odpowiedzi LLM sa celowo weryfikowane przez `scripts/test-phase0-integration.sh`.
+Smoke test tworzy tylko jedno anonimowe zgloszenie w izolowanej bazie. Rejestracja, logowanie, potwierdzenie e-maila, przejecie anonimowej historii, role, zdjecia, zmiany statusu i wszystkie warianty odpowiedzi LLM sa celowo weryfikowane przez `scripts/test-integration.sh`.

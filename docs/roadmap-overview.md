@@ -1,6 +1,6 @@
 # Roadmapa projektu ZgłosTO — przegląd faz
 
-Aktualizacja runtime: [migracja Bun zakończona](bun-phase6-results.md). Wzmianki o PNPM i Node w zakończonych fazach poniżej opisują ich historyczny stan.
+Aktualizacja runtime: [migracja Bun zakończona](archive/bun/bun-phase6-results.md). Wzmianki o PNPM i Node w zakończonych fazach poniżej opisują ich historyczny stan.
 
 ## Historyczny stan na 2026-08-25
 
@@ -103,7 +103,7 @@ dotyczy produktu, bezpieczeństwa i danych; Compose pozostaje profilem pojedyncz
 automatycznego KEDA i odporności na utratę hosta. Równolegle wdrażany jest fundament logów,
 metryk i śladów. Fazę zamyka wspólna bramka testowa Compose, Kind/Kubernetes i K3d/K3s,
 walidująca 12 overlayów, polityki workloadów, CRD oraz podstawowe scenariusze odtworzeniowe.
-Szczegółowy plan znajduje się w [planie wykonawczym Fazy 9](phase-9-execution-plan.md).
+Szczegółowy plan znajduje się w [planie wykonawczym Fazy 9](archive/phases/phase-9-execution-plan.md).
 
 ### Faza 10 — stan krótkotrwały
 
@@ -122,7 +122,7 @@ pozostaje brokerem zadań. Readiness zachowuje kod `200` przy awarii wyłącznie
 raportuje `degraded`; metryki, alerty i test awarii obejmują przejście do fallbacku oraz
 ponowne połączenie. Faza jest zakończona; procedury wdrożenia i reakcji na awarię opisuje
 [runbook Redis](redis-operations.md).
-Szczegóły zawiera [plan Fazy 10](phase-10-redis-cache-rate-limiting.md).
+Szczegóły zawiera [plan Fazy 10](archive/phases/phase-10-redis-cache-rate-limiting.md).
 
 ### Faza 11 — optymalizacja dostarczania
 
@@ -130,17 +130,17 @@ Po stabilizacji usług wykonano odchudzenie i utwardzenie obrazów oraz dostarcz
 produkcyjnego Compose budowanego bezpośrednio ze źródeł na serwerze instalacji: secrets,
 limits, HTTPS, automatyzacja hostowa, backup, update i rollback. Nie wymagamy własnego
 registry ani runnera GitHub-hosted. Faza nie zmieniła kontraktów domenowych. Jest
-zakończona 14/14: kroki 1–10 dostarczyły [audyt obrazów](phase-11-image-audit.md),
-[kontrakt i budżety](phase-11-step-2-image-contract.md) oraz
-[migrację obrazów runtime](phase-11-steps-3-8-runtime-images.md) oraz
-[natywny build źródłowy](phase-11-step-9-source-build-plan.md) oraz
-[modułowy produkcyjny Compose](phase-11-step-10-production-compose-modules.md). Wszystkie
+zakończona 14/14: kroki 1–10 dostarczyły [audyt obrazów](archive/phases/phase-11-image-audit.md),
+[kontrakt i budżety](archive/phases/phase-11-step-2-image-contract.md) oraz
+[migrację obrazów runtime](archive/phases/phase-11-steps-3-8-runtime-images.md) oraz
+[natywny build źródłowy](archive/phases/phase-11-step-9-source-build-plan.md) oraz
+[modułowy produkcyjny Compose](archive/phases/phase-11-step-10-production-compose-modules.md). Wszystkie
 osiem artefaktów przechodzi docelową bramkę obrazów. Historyczne skany Trivy i SBOM zostały
 porzucone decyzją właściciela 2026-08-26 i nie należą do bieżącego procesu. Compose używa obrazów bez
 registry, domyślnie uruchamia RustFS i waliduje 54 kombinacje Object Storage, Redis,
 observability oraz LLM. Kroki 11–14 dodały hardening opcjonalnych kontenerów i hosta,
 transakcyjny workflow wdrożenia, bramki wydania, runbook Compose i handoff do K3s.
-Dowody zbiera [podsumowanie Fazy 11](phase-11-completion.md).
+Dowody zbiera [podsumowanie Fazy 11](archive/phases/phase-11-completion.md).
 
 ### Faza 12 — gotowość produkcyjna instancji klienta
 

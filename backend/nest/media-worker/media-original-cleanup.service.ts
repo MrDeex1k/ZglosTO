@@ -48,8 +48,7 @@ export class MediaOriginalCleanupService {
        FROM incident_images
        WHERE status = 'ready' AND original_deleted_at IS NULL
        ORDER BY updated_at
-       LIMIT 25
-       FOR UPDATE SKIP LOCKED`,
+       LIMIT 25`,
     );
     for (const raw of images.rows) {
       if (signal.aborted) return;

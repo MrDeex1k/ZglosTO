@@ -98,26 +98,26 @@ bramki wydania.
 
 Audyt otwierający Fazę 11 wraz z pomiarami rozmiarów, oceną zawartości runtime,
 hardeningu i pipeline'u znajduje się w
-[phase-11-image-audit.md](phase-11-image-audit.md). Krok 1 z 14 został wykonany
+[phase-11-image-audit.md](archive/phases/phase-11-image-audit.md). Krok 1 z 14 został wykonany
 2026-07-26.
 
-Krok 2 zapisał wspólny [kontrakt i budżety obrazów](phase-11-step-2-image-contract.md).
+Krok 2 zapisał wspólny [kontrakt i budżety obrazów](archive/phases/phase-11-step-2-image-contract.md).
 Maszynowym źródłem prawdy jest `deploy/image-production-contract.json`, a
 `bun run check:image-contract` blokuje niespójność kontraktu i snapshotu. Lokalny
 `bun run check:images:local` sprawdza rzeczywiste obrazy z bieżącym limitem regresji,
 natomiast `bun run check:images:target` jest końcową bramką odchudzenia i hardeningu.
 
-Kroki 3–8 wdrożyły [docelowe obrazy runtime](phase-11-steps-3-8-runtime-images.md).
+Kroki 3–8 wdrożyły [docelowe obrazy runtime](archive/phases/phase-11-steps-3-8-runtime-images.md).
 Wszystkie osiem artefaktów przechodzi `bun run check:images:target`; usługi używają
 minimalnego Alpine z Bun, frontend i edge Nginx działają bez root na portach
 nieuprzywilejowanych, a PgBouncer stale jako UID 70.
 
-Krok 9 wdrożył [produkcyjny build ze źródeł](phase-11-step-9-source-build-plan.md).
+Krok 9 wdrożył [produkcyjny build ze źródeł](archive/phases/phase-11-step-9-source-build-plan.md).
 Docelowy kontrakt po porządku technicznym ma egzekwować natywną architekturę, domyślny
 RustFS, brak registry, retencję tylko aktywnego wydania i kontrole obrazów bez Trivy/SBOM.
 
 Krok 10 podłączył lokalne referencje z `images.env` do
-[modułowego produkcyjnego Compose](phase-11-step-10-production-compose-modules.md).
+[modułowego produkcyjnego Compose](archive/phases/phase-11-step-10-production-compose-modules.md).
 Własne obrazy mają `pull_policy: never`; polecenie `pull` dotyczy wyłącznie przypiętych
 komponentów zewnętrznych wybranych przez operatora.
 
@@ -127,7 +127,7 @@ wymaga sieci. Po udanej promocji `production-compose.sh` usuwa nieaktywne lokaln
 ZgłosTO i pozostawia dokładnie zestaw z `current.images.env`. Nie usuwa aktywnego obrazu
 ani danych wolumenów. Procedury i dowody opisują
 [runbook Compose](production-compose-runbook.md) oraz
-[podsumowanie Fazy 11](phase-11-completion.md).
+[podsumowanie Fazy 11](archive/phases/phase-11-completion.md).
 
 ## Aktualizacja 2026-11-13: region lokalnego storage
 

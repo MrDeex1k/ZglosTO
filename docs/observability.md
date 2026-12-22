@@ -99,7 +99,7 @@ i logami Loki powiązanymi przez `traceId` albo `correlationId`.
 ### Faza 9 — wdrożony fundament
 
 Kolejność wdrożenia i test nieblokującej awarii opisuje
-[plan wykonawczy Fazy 9](phase-9-execution-plan.md).
+[plan wykonawczy Fazy 9](archive/phases/phase-9-execution-plan.md).
 
 Wdrożono współdzielony pakiet `@zglosto/observability`, inicjalizowany przed modułami
 aplikacji w `authorization`, `backend`, `media_worker` i `llm_gateway`. Zapewnia on
@@ -154,7 +154,7 @@ Maszynowym źródłem prawdy jest `deploy/observability-contract.json`, a
 `bun run check:observability` renderuje wszystkie wspierane warianty Compose/Kubernetes/K3s,
 także połączenia z RustFS, odrzuca `both` oraz sprawdza nieblokującą awarię Collectora.
 Szczegółowy wynik wdrożenia opisuje
-[Faza 9 / krok 8](phase-9-step-8-observability.md).
+[Faza 9 / krok 8](archive/phases/phase-9-step-8-observability.md).
 
 ### Faza 12 — bramka produkcyjna
 

@@ -3,7 +3,7 @@
 ## Status produktu
 
 Kod ma status **SOURCE READY / CLIENT-BUILT / NOT STORE-PUBLISHED**. Funkcjonalny zakres
-Mobile 1.0 jest zaimplementowany. ZgłosTO przekazuje repozytorium źródłowe; każdy
+Mobile jest zaimplementowany. ZgłosTO przekazuje repozytorium źródłowe; każdy
 licencjonowany klient konfiguruje, buduje, podpisuje, wdraża i utrzymuje własny wariant
 połączony wyłącznie z jego własną instancją systemu.
 
@@ -11,10 +11,10 @@ połączony wyłącznie z jego własną instancją systemu.
 
 - aplikację Expo/React Native dla iOS, iPadOS i Androida;
 - publiczny feed i szczegóły, część mieszkańca oraz część przypisanej służby;
-- blokadę administratora na Mobile 1.0 — komunikat o wymaganym komputerze i wylogowanie;
+- blokadę administratora na Mobile — komunikat o wymaganym komputerze i wylogowanie;
 - jeden kontrakt White-Label konsumowany także przez WEB/backend;
 - syntetyczne demo, wersjonowane testy i dokumentację architektury;
-- wspólne zasady bezpieczeństwa, współtworzenia i licencjonowania monorepo.
+- wspólne zasady bezpieczeństwa, zgłoszeń i licencjonowania monorepo.
 
 Punkty wejścia: [QUICK_START.md](QUICK_START.md),
 [CLIENT_CONFIGURATION.md](CLIENT_CONFIGURATION.md), [ARCHITECTURE.md](ARCHITECTURE.md),
@@ -66,8 +66,8 @@ Właściciel wdrożenia musi przed produkcją ustalić:
 
 ## Licencja i bezpieczeństwo
 
-Mobile podlega głównym [LICENSE](../LICENSE), [SECURITY.md](../SECURITY.md),
-[CONTRIBUTING.md](../CONTRIBUTING.md) i [CLA.md](../CLA.md). PolyForm Internal Use License
+Mobile podlega głównym [LICENSE](../LICENSE), [SECURITY.md](../SECURITY.md) i
+[CONTRIBUTING.md](../CONTRIBUTING.md). PolyForm Internal Use License
 1.0.0 jest licencją source-available, nie klasyczną licencją open source. Użycie wykraczające
 poza jej warunki, w tym uzgodnienia komercyjne, wymaga osobnego porozumienia z
 licencjodawcą. Podatności należy zgłaszać wyłącznie prywatnym kanałem z `SECURITY.md`.
@@ -105,7 +105,7 @@ Przed betą lub wdrożeniem należy:
 ## Checklista odbioru repozytorium
 
 - [ ] Quick Start działa na maszynie odbiorcy z syntetycznymi danymi;
-- [ ] odbiorca rozumie rozłączne role Mobile 1.0;
+- [ ] odbiorca rozumie rozłączne role Mobile;
 - [ ] wybrany wariant White-Label przechodzi obie bramki konfiguracji;
 - [ ] nie użyto credentials ani danych demonstracyjnych jako produkcyjnych;
 - [ ] zaakceptowano licencję source-available i kanał security;

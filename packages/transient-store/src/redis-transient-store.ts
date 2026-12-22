@@ -297,10 +297,7 @@ export class RedisTransientStore implements TransientStore {
       timer = scheduledTimer;
     });
     try {
-      const commandPromise = command(controller.signal);
-      // Prevent an unhandled rejection if the command rejects after the timeout wins the race.
-      commandPromise.catch(() => {});
-      const result = await Promise.race([commandPromise, timeout]);
+      const result = await Promise.race([command(controller.signal), timeout]);
       outcome = 'success';
       return result;
     } catch (error: unknown) {

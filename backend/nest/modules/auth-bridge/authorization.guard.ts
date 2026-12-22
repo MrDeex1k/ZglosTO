@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { UserRole } from '@zglosto/contracts';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { CorrelationContext } from '../../platform/correlation-context.ts';
 import {
   AUTH_ACCESS_METADATA,
@@ -66,6 +66,10 @@ export class AuthorizationGuard implements CanActivate {
       requireSafeMutationRequest(request);
       return true;
     }
+
+    // Session-dependent data must not stay in a client or proxy cache after sign-out.
+    // A handler that serves public content, such as an incident image, can override this.
+    context.switchToHttp().getResponse<Response>().setHeader('Cache-Control', 'private, no-store');
 
     const cookie = request.get('cookie') ?? '';
     if (!containsBetterAuthSessionCookie(cookie)) {

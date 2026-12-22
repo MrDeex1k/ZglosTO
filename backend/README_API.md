@@ -91,6 +91,16 @@ przekaż `nextCursor` jako `cursor` i użyj tych samych filtrów. Wartość `nul
 ostatnią stronę. Strony są sortowane od najnowszego zgłoszenia, a identyfikator
 rozstrzyga remisy daty i godziny. Każde żądanie stosuje bieżący zakres uprawnień.
 
+Tablica bez stronicowania zawiera najwyżej 500 zgłoszeń, od najnowszego. Lista służb jest
+najpierw uporządkowana według statusu (`reported`, `in_progress`, `resolved`), więc limit
+pomija najpierw najstarsze rozwiązane zgłoszenia. Pełną historię zwraca stronicowanie.
+
+### Cache odpowiedzi prywatnych
+
+Odpowiedzi endpointów wymagających sesji lub przyjmujących ją opcjonalnie mają nagłówek
+`Cache-Control: private, no-store`. Endpoint obrazów ustawia własny nagłówek zależnie od
+widoczności zdjęcia, a endpointy publiczne nie dostają tej wartości.
+
 ### Publiczna konfiguracja miasta
 
 **Endpoint:** `GET /config/public`
