@@ -73,6 +73,15 @@ Druga operacja kończy się błędem bez zmian. Po przerwaniu procesu blokada mo
 usuń ten katalog dopiero po potwierdzeniu, że wrapper i procesy instalatora już nie działają.
 Kontrola ręcznych zmian manifestów przed zapisem nadal obowiązuje.
 
+## Aktualizacja 2026-12-22
+
+`domutils` jest przypięty w `overrides` do 4.1.2 z powodu sześciu advisory obejmujących wersje
+do 4.0.2, m.in. GHSA-42h4-gpjh-8xhf i GHSA-67qx-9g9r-35qr. Pakiet trafia do grafu tylko przez
+dokumentację (`svgo` i `css-select` 6). Przypięcie można usunąć, gdy `svgo` przejdzie na
+`css-select` 7, który sam wymaga `domutils` 4.
+
+Mobile wrócił do TypeScript 6.0.3 po aktualizacji z 2026-12-21, która podniosła go do 7.1.2.
+
 ## Aktualizacja 2026-12-14
 
 Do narzędzi Node przypinamy 26.15.0. Expo 58.1.3 zachowuje zgodne wersje React 19.3.0,

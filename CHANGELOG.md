@@ -85,8 +85,8 @@ Zakres i warunki wydania opisuje [dokument 2.0.0](docs/releases/2.0.0/README.md)
 - dodano kontrakt szyfrowania wolumenów bazy i mediów oraz próby certyfikatów ML-DSA;
 - wdrożono zalecenia [audytu z 2026-11-13](docs/security/audit-2026-11-13-summary.md),
   w tym zaostrzone kontrole sesji i osobne role bazy dla usług;
-- podniesiono pośrednie zależności `semver`, `undici` i `fast-uri` do wersji bez znanych
-  podatności;
+- podniesiono pośrednie zależności `semver`, `undici`, `fast-uri` i `domutils` do wersji bez
+  znanych podatności;
 - audyt wydaniowy pomija tymczasowo jedno advisory pakietu `plist` z narzędzi budujących
   Desktop; powód i warunek usunięcia opisuje [polityka zależności](docs/dependency-policy.md).
 
