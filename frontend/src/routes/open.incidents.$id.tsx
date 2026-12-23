@@ -3,6 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
+import { incidentQueryKeys } from '../queries/incidents';
 import { fetchPublicResolvedIncident } from '../services/api';
 import { formatPolishDate } from '../utils/dateUtils';
 
@@ -56,7 +57,7 @@ function IncidentLinkFallback() {
 function PublicIncidentDetail({ id }: Readonly<{ id: string }>) {
   const { t } = useTranslation();
   const incident = useQuery({
-    queryKey: ['public', 'resolved-incident', id],
+    queryKey: incidentQueryKeys.resolvedDetail(id),
     queryFn: ({ signal }) => fetchPublicResolvedIncident(id, signal),
   });
 

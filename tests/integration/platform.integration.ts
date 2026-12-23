@@ -809,6 +809,31 @@ async function run(): Promise<void> {
     new Set(['reported', 'resolved']),
   );
 
+  const adminPage = expectRecord(
+    (await request('/api/admin/incydenty?limit=10', { jar: adminJar })).payload,
+    'admin page',
+  );
+  const target = parseIncidentList(adminPage.items).find(
+    (item) => item.id_zgloszenia === fallbackIncident.id_zgloszenia,
+  );
+  assert.ok(target && target.revision !== null);
+  const adminStatusPath = `/api/admin/incydenty/${target.id_zgloszenia}/status`;
+  const edit = {
+    expectedRevision: target.revision,
+    status_incydentu: 'in_progress',
+    sprawdzenie_incydentu: true,
+  };
+  const saved = await request(adminStatusPath, { method: 'PATCH', jar: adminJar, body: edit });
+  const updated = expectRecord(expectRecord(saved.payload, 'admin edit').incydent, 'updated');
+  assert.equal(updated.status_incydentu, edit.status_incydentu);
+  assert.equal(updated.sprawdzenie_incydentu, true);
+  await request(adminStatusPath, {
+    method: 'PATCH',
+    jar: adminJar,
+    body: { ...edit, sprawdzenie_incydentu: false },
+    expected: 409,
+  });
+
   console.log('[integration] PASS: all Phase 0 business contracts are covered');
 }
 

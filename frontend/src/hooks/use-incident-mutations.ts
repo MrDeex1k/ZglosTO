@@ -10,14 +10,13 @@ import {
   attachResolvedImageService,
   createIncident,
   updateIncidentService,
-  updateIncidentStatus,
+  updateAdminIncidentState,
   updateIncidentStatusService,
-  updateIncidentVerification,
   updateIncidentVerificationService,
   stageResolvedImageService,
 } from '../services/api';
 import type { IncidentStatusFormValues, ServiceIncidentFormValues } from '../forms/schemas';
-import type { Incident, ServiceIncident } from '../types/incident';
+import type { ServiceIncident, VersionedIncident } from '../types/incident';
 
 interface IncidentServiceMutation {
   incidentId: string;
@@ -54,16 +53,11 @@ export async function saveServiceIncident(
 }
 
 export async function saveAdminIncidentStatus(
-  incident: Incident,
+  incident: VersionedIncident,
   { checked, adminStatus }: IncidentStatusFormValues,
-  resendAll = false,
 ): Promise<void> {
-  if (resendAll || adminStatus !== incident.adminStatus) {
-    await updateIncidentStatus(incident.id, adminStatus);
-  }
-  if (resendAll || checked !== incident.checked) {
-    await updateIncidentVerification(incident.id, checked);
-  }
+  if (checked === incident.checked && adminStatus === incident.adminStatus) return;
+  await updateAdminIncidentState(incident.id, adminStatus, checked, incident.revision);
 }
 
 export function useServiceIncidentMutation() {
@@ -77,8 +71,8 @@ export function useServiceIncidentMutation() {
       incident: ServiceIncident;
       values: ServiceIncidentFormValues;
     }) => saveServiceIncident(incident, values),
-    onSettled: (_data, _error, { incident, values }) =>
-      incident.adminStatus === 'resolved' || values.adminStatus === 'resolved'
+    onSettled: (_data, error, { incident, values }) =>
+      error !== null || incident.adminStatus === 'resolved' || values.adminStatus === 'resolved'
         ? invalidateIncidentQueries(queryClient)
         : invalidatePrivateIncidentQueries(queryClient),
   });
@@ -91,16 +85,11 @@ export function useAdminIncidentStatusMutation() {
     mutationFn: ({
       incident,
       values,
-      resendAll,
     }: {
-      incident: Incident;
+      incident: VersionedIncident;
       values: IncidentStatusFormValues;
-      resendAll: boolean;
-    }) => saveAdminIncidentStatus(incident, values, resendAll),
-    onSettled: (_data, _error, { incident, values }) =>
-      incident.adminStatus === 'resolved' || values.adminStatus === 'resolved'
-        ? invalidateIncidentQueries(queryClient)
-        : invalidatePrivateIncidentQueries(queryClient),
+    }) => saveAdminIncidentStatus(incident, values),
+    onSettled: () => invalidateIncidentQueries(queryClient),
   });
 }
 

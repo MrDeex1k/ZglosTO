@@ -14,7 +14,8 @@ import {
 import { submitClientForm } from '../forms/submit';
 import { getCurrentLocale } from '../i18n';
 import { getIncidentStatusLabel } from '../lib/incident-status';
-import type { Incident } from '../types/incident';
+import { ApiResponseError } from '../services/api';
+import type { VersionedIncident } from '../types/incident';
 import { FieldErrors } from './forms/field-errors';
 import { fieldErrorProps } from '../forms/field-a11y';
 import { IncidentImages, IncidentInformation } from './IncidentManagementSections';
@@ -28,15 +29,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 interface AdminIncidentDialogProps {
-  incident: Incident | null;
+  incident: VersionedIncident | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUpdateService: (incidentId: string, newService: string) => Promise<void>;
-  onUpdate: (
-    incident: Incident,
-    values: IncidentStatusFormValues,
-    resendAll: boolean,
-  ) => Promise<void>;
+  onUpdate: (incident: VersionedIncident, values: IncidentStatusFormValues) => Promise<void>;
 }
 
 interface AdminIncidentAlertProps {
@@ -99,7 +96,7 @@ function AdminIncidentDialogContent({
   onOpenChange,
   onUpdateService,
   onUpdate,
-}: Omit<AdminIncidentDialogProps, 'incident'> & { incident: Incident }) {
+}: Omit<AdminIncidentDialogProps, 'incident'> & { incident: VersionedIncident }) {
   const { t } = useTranslation();
   const saving = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -149,10 +146,7 @@ function AdminIncidentDialogContent({
       setIsSaving(false);
     },
   });
-  const [statusSaveFailed, setStatusSaveFailed] = useState(false);
-  // After a failed save the server may hold only some of the changes, so `incident`
-  // is no longer a reliable baseline and the next attempt resends every field.
-  const saveUnconfirmed = useRef(false);
+  const [saveError, setSaveError] = useState<'conflict' | 'unconfirmed' | null>(null);
   const statusDefaultValues: IncidentStatusFormValues = {
     checked: incident.checked,
     adminStatus: incident.adminStatus,
@@ -167,13 +161,14 @@ function AdminIncidentDialogContent({
       const status = incidentStatusFormSchema.parse(value);
       saving.current = true;
       setIsSaving(true);
-      setStatusSaveFailed(false);
+      setSaveError(null);
       try {
-        await onUpdate(incident, status, saveUnconfirmed.current);
+        await onUpdate(incident, status);
         onOpenChange(false);
-      } catch {
-        saveUnconfirmed.current = true;
-        setStatusSaveFailed(true);
+      } catch (error) {
+        setSaveError(
+          error instanceof ApiResponseError && error.status === 409 ? 'conflict' : 'unconfirmed',
+        );
       }
       saving.current = false;
       setIsSaving(false);
@@ -317,7 +312,6 @@ function AdminIncidentDialogContent({
                         variant={field.state.value ? 'default' : 'outline'}
                         className={field.state.value ? 'bg-success hover:bg-success/90' : ''}
                         onClick={() => {
-                          setStatusSaveFailed(false);
                           field.handleChange(true);
                         }}
                       >
@@ -329,7 +323,6 @@ function AdminIncidentDialogContent({
                         variant={!field.state.value ? 'default' : 'outline'}
                         className={!field.state.value ? 'bg-foreground hover:bg-foreground/85' : ''}
                         onClick={() => {
-                          setStatusSaveFailed(false);
                           field.handleChange(false);
                         }}
                       >
@@ -354,7 +347,6 @@ function AdminIncidentDialogContent({
                       value={field.state.value}
                       onValueChange={(value) => {
                         if (!isIncidentStatus(value)) return;
-                        setStatusSaveFailed(false);
                         field.handleChange(value);
                       }}
                     >
@@ -379,9 +371,11 @@ function AdminIncidentDialogContent({
                 )}
               </statusForm.Field>
 
-              {statusSaveFailed && (
+              {saveError !== null && (
                 <p role="alert" className="text-sm text-destructive">
-                  {t(($) => $.incidents.management.saveUnconfirmed)}
+                  {saveError === 'conflict'
+                    ? t(($) => $.incidents.management.adminConflict)
+                    : t(($) => $.incidents.management.saveUnconfirmed)}
                 </p>
               )}
               <statusForm.Subscribe
@@ -391,7 +385,7 @@ function AdminIncidentDialogContent({
                   <Button
                     type="submit"
                     className="w-full bg-brand-primary hover:bg-brand-primary/90"
-                    disabled={!canSubmit || isSubmitting || isSaving}
+                    disabled={!canSubmit || isSubmitting || isSaving || saveError !== null}
                   >
                     {t(($) => $.admin.incidentDialog.saveStatus)}
                   </Button>

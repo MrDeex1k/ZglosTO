@@ -94,7 +94,7 @@ describe('PostgresIncidentAdapter lists without pagination', () => {
     [
       'service',
       (adapter: PostgresIncidentAdapter) => adapter.listServiceIncidents('roads'),
-      `ORDER BY i.status_incydentu, ${newestFirst}`,
+      `ORDER BY ${newestFirst} )`,
     ],
   ])('keeps the newest reports within the %s limit', async (_list, load, expectedOrder) => {
     const { adapter, query } = adapterWithRecordedQueries();

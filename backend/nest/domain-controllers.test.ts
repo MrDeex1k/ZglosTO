@@ -534,6 +534,21 @@ describe('NestJS domain controllers', () => {
     expect(publicResolvedIncidentCache.invalidate).toHaveBeenCalledTimes(2);
   });
 
+  it('rejects stale atomic admin edits without falling back to separate writes', async () => {
+    const update = vi
+      .spyOn(port, 'updateAdminIncidentState')
+      .mockResolvedValue({ kind: 'conflict' });
+    const response = await apiRequest(baseUrl, '/admin/incydenty/incident-1/status', {
+      body: { status_incydentu: 'resolved', sprawdzenie_incydentu: true, expectedRevision: 7 },
+      cookie: cookie('admin'),
+      method: 'PATCH',
+    });
+    expect(response.status).toBe(409);
+    expect(update).toHaveBeenCalledWith('incident-1', 'resolved', true, 7);
+    expect(port.updateAdminIncidentStatus).not.toHaveBeenCalled();
+    expect(port.updateAdminIncidentVerification).not.toHaveBeenCalled();
+  });
+
   it('maps invalid input, missing resources and an unbound infrastructure port safely', async () => {
     const invalid = await apiRequest(baseUrl, '/sluzby/incydenty/incident-1/status', {
       body: { status_incydentu: 'legacy' },

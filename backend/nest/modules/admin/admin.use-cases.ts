@@ -2,14 +2,15 @@ import type {
   AdminIncidentStatisticsItem,
   CurrentDatabaseIncidentDto,
   CurrentIncidentListItemDto,
+  ServiceIncidentListItemDto,
   IncidentPage,
   UpdateIncidentServiceRequest,
-  UpdateIncidentStatusRequest,
+  AdminIncidentStatusRequest,
   UpdateIncidentVerificationRequest,
   UpdateUserPermissionsRequest,
   UpdateUserPermissionsResponse,
 } from '@zglosto/contracts';
-import { notFound } from '../../application-error.ts';
+import { conflict, notFound } from '../../application-error.ts';
 import {
   IncidentDomainPort,
   type IncidentMutationResponse,
@@ -27,7 +28,7 @@ export class AdminUseCases {
 
   list(
     page: IncidentPageRequest | null = null,
-  ): Promise<readonly CurrentIncidentListItemDto[] | IncidentPage<CurrentIncidentListItemDto>> {
+  ): Promise<readonly CurrentIncidentListItemDto[] | IncidentPage<ServiceIncidentListItemDto>> {
     return page === null
       ? this.incidents.listAdminIncidents()
       : this.incidents.pageAdminIncidents(page);
@@ -39,11 +40,23 @@ export class AdminUseCases {
 
   async updateStatus(
     incidentId: string,
-    request: UpdateIncidentStatusRequest,
+    request: AdminIncidentStatusRequest,
   ): Promise<IncidentMutationResponse> {
-    const response = this.mutationResult(
-      await this.incidents.updateAdminIncidentStatus(incidentId, request.status_incydentu),
-    );
+    let response: IncidentMutationResponse;
+    if ('expectedRevision' in request) {
+      const result = await this.incidents.updateAdminIncidentState(
+        incidentId,
+        request.status_incydentu,
+        request.sprawdzenie_incydentu,
+        request.expectedRevision,
+      );
+      if (result.kind === 'conflict') throw conflict('Incident has changed');
+      response = this.mutationResult(result.kind === 'updated' ? result.value.incident : null);
+    } else {
+      response = this.mutationResult(
+        await this.incidents.updateAdminIncidentStatus(incidentId, request.status_incydentu),
+      );
+    }
     await this.publicResolvedIncidentCache.invalidate();
     return response;
   }

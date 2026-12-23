@@ -29,7 +29,7 @@ import {
   incidentQueryKeys,
 } from '../queries/incidents';
 import { updateUserPermissions } from '../services/api';
-import type { Incident } from '../types/incident';
+import type { VersionedIncident } from '../types/incident';
 import { AdminIncidentDialog } from './AdminIncidentDialog';
 import { FieldErrors } from './forms/field-errors';
 import { fieldErrorProps } from '../forms/field-a11y';
@@ -120,20 +120,16 @@ function AdminNavigation({
 interface IncidentListViewProps {
   title: string;
   description: string;
-  incidents: Incident[];
-  selectedIncident: Incident | null;
+  incidents: VersionedIncident[];
+  selectedIncident: VersionedIncident | null;
   showStatusFilters: boolean;
   statusFilter: 'ALL' | IncidentStatusCode;
   statistics: readonly ServiceIncidentStatisticsItem[] | undefined;
   pagination: IncidentPagination;
-  onSelect: (incident: Incident | null) => void;
+  onSelect: (incident: VersionedIncident | null) => void;
   onFilterChange: (filter: 'ALL' | IncidentStatusCode) => void;
   onUpdateService: (incidentId: string, service: string) => Promise<void>;
-  onUpdate: (
-    incident: Incident,
-    values: IncidentStatusFormValues,
-    resendAll: boolean,
-  ) => Promise<void>;
+  onUpdate: (incident: VersionedIncident, values: IncidentStatusFormValues) => Promise<void>;
 }
 
 function IncidentListView({
@@ -386,7 +382,7 @@ function PermissionsView() {
 export function AdminPanel({ owner }: { owner: string }) {
   const { t } = useTranslation();
   const [view, setView] = useState<AdminView>('all');
-  const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
+  const [selectedIncident, setSelectedIncident] = useState<VersionedIncident | null>(null);
   const [statusFilter, setStatusFilter] = useState<'ALL' | IncidentStatusCode>('ALL');
   const statusMutation = useAdminIncidentStatusMutation();
   const serviceMutation = useAdminIncidentServiceMutation(owner);
@@ -407,12 +403,8 @@ export function AdminPanel({ owner }: { owner: string }) {
     setStatusFilter('ALL');
     setSelectedIncident(null);
   };
-  const updateIncident = async (
-    incident: Incident,
-    values: IncidentStatusFormValues,
-    resendAll: boolean,
-  ) => {
-    await statusMutation.mutateAsync({ incident, values, resendAll });
+  const updateIncident = async (incident: VersionedIncident, values: IncidentStatusFormValues) => {
+    await statusMutation.mutateAsync({ incident, values });
   };
   const updateService = async (incidentId: string, service: string) => {
     await serviceMutation.mutateAsync({ incidentId, service });

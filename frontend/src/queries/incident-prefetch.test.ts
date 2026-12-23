@@ -166,7 +166,10 @@ describe('incident route prefetching', () => {
 
     await queryClient.ensureQueryData(publicOptions);
     await queryClient.ensureInfiniteQueryData(privateOptions);
+    const detailKey = incidentQueryKeys.resolvedDetail('incident-public');
+    queryClient.setQueryData(detailKey, resolvedIncident);
     await invalidateIncidentQueries(queryClient);
+    expect(queryClient.getQueryState(detailKey)?.isInvalidated).toBe(true);
 
     expect(queryClient.getQueryState(publicOptions.queryKey)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(privateOptions.queryKey)?.isInvalidated).toBe(true);

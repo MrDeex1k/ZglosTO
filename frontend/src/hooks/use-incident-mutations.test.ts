@@ -209,36 +209,32 @@ it('uploads the photo to staging before changing status or verification', async 
   );
 });
 
-it.each(['admin', 'sluzby'])(
-  'skips status PATCH for verification-only edits in %s',
-  async (panel) => {
-    const fetch = stubFetch().mockResolvedValueOnce(
-      Response.json({ success: true, incydent: updatedIncident, revision: 8 }),
-    );
-    const resolved = { ...incident, adminStatus: 'resolved' } as const;
-    const save = panel === 'admin' ? saveAdminIncidentStatus : saveServiceIncident;
-
-    await save(resolved, changes);
-
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch).toHaveBeenCalledWith(
-      `/api/${panel}/incydenty/report-1/sprawdzenie`,
-      expect.objectContaining({ body: '{"sprawdzenie_incydentu":true}' }),
-    );
-  },
-);
-
-it('resends an unchanged admin status after an unconfirmed save', async () => {
-  const fetch = stubFetch().mockImplementation(async () =>
+it('skips status PATCH for verification-only service edits', async () => {
+  const fetch = stubFetch().mockResolvedValueOnce(
     Response.json({ success: true, incydent: updatedIncident, revision: 8 }),
   );
+  await saveServiceIncident({ ...incident, adminStatus: 'resolved' }, changes);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch).toHaveBeenCalledWith(
+    '/api/sluzby/incydenty/report-1/sprawdzenie',
+    expect.objectContaining({ body: '{"sprawdzenie_incydentu":true}' }),
+  );
+});
 
-  await saveAdminIncidentStatus(incident, { checked: false, adminStatus: 'reported' }, true);
-
-  expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+it('sends one versioned admin update and propagates a stale revision', async () => {
+  const fetch = stubFetch().mockResolvedValueOnce(new Response(null, { status: 409 }));
+  await expect(saveAdminIncidentStatus(incident, changes)).rejects.toMatchObject({ status: 409 });
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch).toHaveBeenCalledWith(
     '/api/admin/incydenty/report-1/status',
-    '/api/admin/incydenty/report-1/sprawdzenie',
-  ]);
+    expect.objectContaining({
+      body: JSON.stringify({
+        status_incydentu: 'resolved',
+        sprawdzenie_incydentu: true,
+        expectedRevision: 7,
+      }),
+    }),
+  );
 });
 
 it('saves the service role and its service key in one request', async () => {

@@ -30,6 +30,7 @@ import type { Incident, ServiceIncident } from '../types/incident';
 export const incidentQueryKeys = {
   all: ['incidents'] as const,
   public: ['incidents', 'public'] as const,
+  resolvedDetail: (id: string) => ['incidents', 'public', 'resolved', id] as const,
   resolved: () => ['incidents', 'public', 'resolved'] as const,
   private: ['incidents', 'private'] as const,
   resident: (owner: string) => ['incidents', 'private', 'resident', owner] as const,
@@ -112,7 +113,7 @@ export const adminIncidentsQueryOptions = (owner: string, filters?: IncidentFilt
   privateIncidentQueryOptions(
     incidentQueryKeys.admin(owner),
     fetchAllIncidents,
-    mapIncident,
+    mapServiceIncident,
     filters,
   );
 

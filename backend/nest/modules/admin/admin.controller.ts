@@ -3,22 +3,23 @@ import {
   IncidentIdParamsSchema,
   AdminIncidentStatisticsItemSchema,
   CurrentIncidentListItemSchema,
-  CurrentIncidentPageSchema,
+  ServiceIncidentPageSchema,
   INCIDENT_STATUSES,
   IncidentListQuerySchema,
   type IncidentListQuery,
   type IncidentPage,
   IncidentMutationResponseSchema,
   UpdateIncidentServiceRequestSchema,
-  UpdateIncidentStatusRequestSchema,
+  AdminIncidentStatusRequestSchema,
   UpdateIncidentVerificationRequestSchema,
   UpdateUserPermissionsRequestSchema,
   UpdateUserPermissionsResponseSchema,
   type AdminIncidentStatisticsItem,
   type CurrentIncidentListItemDto,
+  type ServiceIncidentListItemDto,
   type IncidentIdParams,
   type UpdateIncidentServiceRequest,
-  type UpdateIncidentStatusRequest,
+  type AdminIncidentStatusRequest,
   type UpdateIncidentVerificationRequest,
   type UpdateUserPermissionsRequest,
   type UpdateUserPermissionsResponse,
@@ -62,12 +63,12 @@ export class AdminController {
   @ApiContract({
     authenticated: true,
     errorStatuses: [400, 401, 403, 500, 503],
-    serializationSchema: z.union([CurrentIncidentListItemSchema, CurrentIncidentPageSchema]),
-    successSchema: z.union([z.array(CurrentIncidentListItemSchema), CurrentIncidentPageSchema]),
+    serializationSchema: z.union([CurrentIncidentListItemSchema, ServiceIncidentPageSchema]),
+    successSchema: z.union([z.array(CurrentIncidentListItemSchema), ServiceIncidentPageSchema]),
   })
   list(
     @Query({ schema: IncidentListQuerySchema }) query: IncidentListQuery,
-  ): Promise<readonly CurrentIncidentListItemDto[] | IncidentPage<CurrentIncidentListItemDto>> {
+  ): Promise<readonly CurrentIncidentListItemDto[] | IncidentPage<ServiceIncidentListItemDto>> {
     return this.useCases.list(incidentPageRequest(query));
   }
 
@@ -104,12 +105,12 @@ export class AdminController {
   @ApiOperation({ summary: 'Update incident status' })
   @ApiContract({
     authenticated: true,
-    errorStatuses: [400, 401, 403, 404, 500, 503],
+    errorStatuses: [400, 401, 403, 404, 409, 500, 503],
     successSchema: IncidentMutationResponseSchema,
   })
   updateStatus(
     @Param({ schema: IncidentIdParamsSchema }) params: IncidentIdParams,
-    @Body({ schema: UpdateIncidentStatusRequestSchema }) body: UpdateIncidentStatusRequest,
+    @Body({ schema: AdminIncidentStatusRequestSchema }) body: AdminIncidentStatusRequest,
   ): Promise<IncidentMutationResponse> {
     return this.useCases.updateStatus(params.id, body);
   }

@@ -74,6 +74,7 @@ test('shows the administrator incident dialog in English', async ({ page }) => {
         items: [
           {
             id_zgloszenia: '6f1c1b56-2a8e-4d0f-9d0e-5f4f3d1f0a11',
+            revision: 1,
             opis_zgloszenia: 'Broken bench in the park',
             mail_zglaszajacego: 'resident@example.test',
             adres_zgloszenia: 'Skaryszewski Park',

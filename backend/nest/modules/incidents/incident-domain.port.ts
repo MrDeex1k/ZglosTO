@@ -72,7 +72,7 @@ export abstract class IncidentDomainPort {
   ): Promise<readonly ServiceIncidentStatisticsItem[]>;
   abstract pageAdminIncidents(
     page: IncidentPageRequest,
-  ): Promise<IncidentPage<CurrentIncidentListItemDto>>;
+  ): Promise<IncidentPage<ServiceIncidentListItemDto>>;
   abstract pageResidentIncidents(
     userId: string,
     page: IncidentPageRequest,
@@ -85,6 +85,12 @@ export abstract class IncidentDomainPort {
     incidentId: string,
     serviceKey: string,
   ): Promise<CurrentDatabaseIncidentDto | null>;
+  abstract updateAdminIncidentState(
+    incidentId: string,
+    status: IncidentStatusCode,
+    verified: boolean,
+    expectedRevision: number,
+  ): Promise<ServiceIncidentMutationResult>;
   abstract updateAdminIncidentStatus(
     incidentId: string,
     status: IncidentStatusCode,
@@ -174,7 +180,7 @@ export class PendingIncidentInfrastructureAdapter extends IncidentDomainPort {
 
   pageAdminIncidents(
     _page: IncidentPageRequest,
-  ): Promise<IncidentPage<CurrentIncidentListItemDto>> {
+  ): Promise<IncidentPage<ServiceIncidentListItemDto>> {
     return this.pending();
   }
 
@@ -196,6 +202,15 @@ export class PendingIncidentInfrastructureAdapter extends IncidentDomainPort {
     _incidentId: string,
     _serviceKey: string,
   ): Promise<CurrentDatabaseIncidentDto | null> {
+    return this.pending();
+  }
+
+  updateAdminIncidentState(
+    _incidentId: string,
+    _status: IncidentStatusCode,
+    _verified: boolean,
+    _expectedRevision: number,
+  ): Promise<ServiceIncidentMutationResult> {
     return this.pending();
   }
 

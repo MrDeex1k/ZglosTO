@@ -365,6 +365,15 @@ export const UpdateIncidentStatusRequestSchema = z
   .object({ status_incydentu: z.enum(INCIDENT_STATUSES) })
   .strict();
 
+export const AdminIncidentStatusRequestSchema = z.union([
+  UpdateIncidentStatusRequestSchema,
+  UpdateIncidentStatusRequestSchema.extend({
+    sprawdzenie_incydentu: z.boolean(),
+    expectedRevision: z.number().int().positive(),
+  }),
+]);
+export type AdminIncidentStatusRequest = z.infer<typeof AdminIncidentStatusRequestSchema>;
+
 export const UpdateIncidentVerificationRequestSchema = z
   .object({ sprawdzenie_incydentu: z.boolean() })
   .strict();

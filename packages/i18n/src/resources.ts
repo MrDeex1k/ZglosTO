@@ -144,6 +144,8 @@ export const plPLTranslation = {
     management: {
       conflict:
         'Zgłoszenie zmieniło się w trakcie edycji. Pobierz aktualne dane, aby sprawdzić swoje zmiany przed ponownym zapisem.',
+      adminConflict:
+        'Zgłoszenie zmieniło się w trakcie edycji. Zamknij okno i otwórz zgłoszenie ponownie, aby sprawdzić aktualne dane.',
       serviceSaveUnconfirmed:
         'Zapis nie został potwierdzony. Pobierz aktualne dane, aby sprawdzić, które zmiany zapisano.',
       reloadReport: 'Pobierz aktualne dane',
@@ -153,7 +155,7 @@ export const plPLTranslation = {
       verified: 'sprawdzone',
       unverified: 'niesprawdzone',
       saveUnconfirmed:
-        'Zapis nie został potwierdzony. Część zmian mogła zostać zapisana. Sprawdź pola i zapisz ponownie.',
+        'Nie udało się potwierdzić zapisu. Zamknij okno i otwórz zgłoszenie ponownie, aby sprawdzić aktualne dane.',
       loadFailed: 'Nie udało się pobrać aktualnej listy zgłoszeń.',
       openDetails: 'Otwórz szczegóły zgłoszenia {{description}}',
     },
@@ -813,6 +815,8 @@ export const enTranslation = {
     management: {
       conflict:
         'The report changed while you were editing it. Reload the current data to review your changes before trying again.',
+      adminConflict:
+        'The report changed while you were editing it. Close this window and reopen the report to check the latest data.',
       serviceSaveUnconfirmed:
         'The save could not be confirmed. Reload the current data to see which changes were saved.',
       reloadReport: 'Reload current data',
@@ -822,7 +826,7 @@ export const enTranslation = {
       verified: 'verified',
       unverified: 'unverified',
       saveUnconfirmed:
-        'The save could not be confirmed. Some changes may already be saved. Check the fields and save again.',
+        'The save could not be confirmed. Close this window and reopen the report to check the latest data.',
       loadFailed: 'Could not load the latest reports.',
       openDetails: 'Open report details for {{description}}',
     },
