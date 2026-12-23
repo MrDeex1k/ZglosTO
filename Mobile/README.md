@@ -31,7 +31,17 @@ oznaczają gotowości do sklepów ani wdrożenia produkcyjnego.
 
 ## Regresja E2E Mobile
 
-[e2e](https://github.com/e2e-inc/e2e) uruchamia development build na wybranym symulatorze lub emulatorze przez agent-device. Scenariusze sprawdzają publiczne zgłoszenie i jego deep link, historię mieszkańca, kolejkę służby oraz odmowę wejścia administratorowi. Test korzysta z lokalnych kont syntetycznych, jawnych selektorów i śladów e2e. Do uruchomienia nie jest potrzebny klucz usługi AI.
+[e2e](https://github.com/e2e-inc/e2e) uruchamia development build na wybranym symulatorze lub emulatorze przez agent-device. Scenariusze sprawdzają:
+
+- publiczne zgłoszenie, jego deep link i historię zgłoszeń mieszkańca;
+- granicę roli służby, także przy publicznym linku;
+- odmowę wejścia administratorowi;
+- walidację rejestracji, wymagane zgody i utworzenie konta mieszkańca;
+- zmianę języka oraz ekrany informacji prawnych i kontaktu;
+- liczniki i filtry statusów w kolejce służby;
+- zachowanie sesji po ponownym uruchomieniu aplikacji i jej brak po wylogowaniu.
+
+Test korzysta z lokalnych kont syntetycznych, jawnych selektorów i śladów e2e. Do uruchomienia nie jest potrzebny klucz usługi AI.
 
 Uruchom izolowane demo i development build zgodnie z [Quick Start](QUICK_START.md). Ustaw `IOS_SIMULATOR_UDID` na identyfikator wybranego symulatora iOS lub użyj identyfikatora emulatora Androida. Uruchom polecenie z katalogu głównego repozytorium.
 
@@ -40,7 +50,7 @@ AGENT_DEVICE_PLATFORM=ios AGENT_DEVICE_DEVICE="$IOS_SIMULATOR_UDID" bun run mobi
 AGENT_DEVICE_PLATFORM=android AGENT_DEVICE_DEVICE=emulator-5554 bun run mobile:regression
 ```
 
-Skrypt czyta konta syntetyczne z `.state/mobile-demo/credentials.env`. Plik można wskazać przez `PHASE7_CREDENTIALS_FILE`, a URL development clienta przez `EXPO_DEV_CLIENT_URL`. Ślady i zrzuty trafiają do `Mobile/.e2e/ios/` i `Mobile/.e2e/android/`. Runner ma jedną automatyczną ponowną próbę na scenariusz. Na świeżych buildach zestaw przeszedł 3/3 na Androidzie i 3/3 na iOS.
+Skrypt czyta konta syntetyczne z `.state/mobile-demo/credentials.env`. Plik można wskazać przez `PHASE7_CREDENTIALS_FILE`, a URL development clienta przez `EXPO_DEV_CLIENT_URL`. Ślady i zrzuty trafiają do `Mobile/.e2e/ios/` i `Mobile/.e2e/android/`. Runner ma jedną automatyczną ponowną próbę na scenariusz. Scenariusz rejestracji tworzy konto `e2e.resident.<czas>@example.test`; usuwa je kolejne `bun run mobile:demo:seed`. Zestaw przeszedł 7/7 na Androidzie i 7/7 na iOS.
 
 ## Architektura rozwiązania
 

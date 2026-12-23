@@ -1,5 +1,5 @@
 import { beforeEach, test, type Device } from '@e2e-dev/mobile';
-import { credentials, expect, type Screen } from 'e2e';
+import { credentials, expect, type Locator, type Screen } from 'e2e';
 
 const expoURL =
   process.env.EXPO_DEV_CLIENT_URL ??
@@ -30,7 +30,7 @@ async function logoutAndCheckPublicFeed(screen: Screen) {
   await expect(screen.getByText(publicIncident)).toBeVisible({ timeout: 30_000 });
 }
 
-async function fillLoginField(fill: () => Promise<unknown>) {
+async function fillField(fill: () => Promise<unknown>) {
   try {
     await fill();
   } catch (error: unknown) {
@@ -46,6 +46,19 @@ async function fillLoginField(fill: () => Promise<unknown>) {
   }
 }
 
+async function tapIfShown(target: Locator) {
+  // System sheets may appear a few seconds after the action that causes them.
+  const shown = await target.waitFor({ timeout: 8_000 }).then(
+    () => true,
+    () => false,
+  );
+  if (shown) await target.tap();
+}
+
+async function declinePasswordSheet(screen: Screen) {
+  await tapIfShown(screen.getByText(declineSavedPassword).first());
+}
+
 async function logIn(screen: Screen, device: Device, role: 'resident' | 'service' | 'admin') {
   const account = credentials.user(role);
   const email = screen.getByTestId('login-email');
@@ -54,9 +67,9 @@ async function logIn(screen: Screen, device: Device, role: 'resident' | 'service
 
   await screen.getByText(/^(Zaloguj się|Sign in)$/i).tap();
   await expect(email).toBeVisible();
-  await fillLoginField(() => email.fill(account.username));
+  await fillField(() => email.fill(account.username));
   if (ios) await email.press('Enter');
-  await fillLoginField(() => password.fill(account.password));
+  await fillField(() => password.fill(account.password));
   if (ios) {
     // Submit through the keyboard to avoid moving form controls during keyboard animations.
     await password.press('Enter');
@@ -64,42 +77,26 @@ async function logIn(screen: Screen, device: Device, role: 'resident' | 'service
     await screen.getByTestId('login-submit').tap();
     await device.dismissKeyboard();
   }
-  if (ios) {
-    const savePassword = screen.getByText(declineSavedPassword).first();
-    // The system sheet may appear after the account screen becomes visible.
-    const shouldDismiss = await savePassword.waitFor({ timeout: 8_000 }).then(
-      () => true,
-      () => false,
-    );
-    if (shouldDismiss) await savePassword.tap();
-  }
+  if (ios) await declinePasswordSheet(screen);
   const signedIn = screen.getByText(roleHeadings[role]).first();
   await expect(signedIn).toBeVisible({ timeout: 30_000 });
 }
 
-beforeEach(async ({ app, device, screen }) => {
-  await app.clearState();
+async function openApp(device: Device, screen: Screen) {
   await device.openLink(expoURL);
   const debugLauncher = screen.getByText('Development Build', { exact: true });
-  const allowLink = screen.getByText(allowExternalLink);
-  const continueButton = screen.getByText('Continue', { exact: true });
-  const closeButton = screen.getByText('Close', { exact: true });
-  const dismissPassword = screen.getByText(declineSavedPassword).first();
-  const nearbyPermission = screen.getByTestId(
-    'com.android.permissioncontroller:id/permission_allow_button',
-  );
-  const buttonPrompt = nearbyPermission
-    .or(allowLink)
-    .or(continueButton)
-    .or(closeButton)
-    .or(dismissPassword);
-  const admin = screen.getByText(adminHeading).first();
-  const signedIn = admin
+  const buttonPrompt = screen
+    .getByTestId('com.android.permissioncontroller:id/permission_allow_button')
+    .or(screen.getByText(allowExternalLink))
+    .or(screen.getByText('Continue', { exact: true }))
+    .or(screen.getByText('Close', { exact: true }))
+    .or(screen.getByText(declineSavedPassword).first());
+  const appScreen = screen
+    .getByTestId(publicFeed)
+    .or(screen.getByText(reportHeading).first())
+    .or(screen.getByText(adminHeading).first())
     .or(screen.getByText(serviceHeading).first())
     .or(screen.getByText(residentHeading).first());
-  const report = screen.getByText(reportHeading).first();
-  const feed = screen.getByTestId(publicFeed);
-  const appScreen = feed.or(report).or(signedIn);
   const advanceStartup = async () => {
     await expect(buttonPrompt.or(debugLauncher).or(appScreen).first()).toBeVisible({
       timeout: 30_000,
@@ -118,9 +115,34 @@ beforeEach(async ({ app, device, screen }) => {
     // oxlint-disable-next-line no-await-in-loop
     if (!(await advanceStartup())) break;
   }
+}
+
+async function openAccount(screen: Screen) {
+  await screen.getByText(/^(Konto i ustawienia|Account and settings)$/).tap();
+  await expect(screen.getByText(/^(Diagnostyka|Diagnostics)$/)).toBeVisible();
+}
+
+async function chooseLanguage(screen: Screen, language: 'Polski' | 'English') {
+  const menu =
+    process.env.AGENT_DEVICE_PLATFORM === 'ios'
+      ? screen.getByTestId('language-menu')
+      : screen.getByText(/^(Polski|English) ▾$/);
+  await menu.tap();
+  await screen.getByText(language, { exact: true }).last().tap();
+}
+
+beforeEach(async ({ app, device, screen }) => {
+  await app.clearState();
+  await openApp(device, screen);
+  const admin = screen.getByText(adminHeading).first();
+  const signedIn = admin
+    .or(screen.getByText(serviceHeading).first())
+    .or(screen.getByText(residentHeading).first());
+  const report = screen.getByText(reportHeading).first();
+  const feed = screen.getByTestId(publicFeed);
 
   if (await report.isVisible()) await app.back();
-  const dashboardLink = screen.getByRole('button', { name: openDashboard });
+  const dashboardLink = screen.getByText(openDashboard);
   if (await dashboardLink.isVisible()) {
     await dashboardLink.tap();
     await expect(signedIn.first()).toBeVisible();
@@ -192,4 +214,177 @@ test('blocks the administrator panel on mobile, including at a public link', asy
   await expect(heading).toBeVisible();
   await screen.getByTestId('admin-mobile-sign-out').tap();
   await expect(screen.getByText(publicIncident)).toBeVisible({ timeout: 30_000 });
+});
+
+test('validates the registration form and creates a resident account', async ({ screen }) => {
+  const ios = process.env.AGENT_DEVICE_PLATFORM === 'ios';
+  // `mobile:demo:seed` removes every account that matches this address pattern.
+  const email = `e2e.resident.${Date.now()}@example.test`;
+  const nameError = screen.getByText(/^(Podaj imię i nazwisko\.|Enter your full name\.)$/);
+  const emailError = screen.getByText(
+    /^(Podaj prawidłowy adres e-mail\.|Enter a valid email address\.)$/,
+  );
+  const passwordError = screen.getByText(
+    /^(Hasło musi mieć co najmniej 8 znaków\.|The password must contain at least 8 characters\.)$/,
+  );
+  const privacyError = screen.getByText(
+    /^(Akceptacja polityki prywatności jest wymagana\.|You must accept the privacy policy\.)$/,
+  );
+  const termsError = screen.getByText(
+    /^(Akceptacja regulaminu jest wymagana\.|You must accept the terms of service\.)$/,
+  );
+  const submit = screen.getByTestId('registration-submit');
+
+  await screen.getByText(/^(Zaloguj się|Sign in)$/i).tap();
+  await screen.getByText(/^(Utwórz konto|Create account)$/).tap();
+  await screen.scrollUntilVisible(submit, { direction: 'down' });
+  await submit.tap();
+  await expect(privacyError).toBeVisible();
+  await expect(termsError).toBeVisible();
+  await screen.scrollTo('top');
+  await expect(nameError).toBeVisible();
+  await expect(emailError).toBeVisible();
+  await expect(passwordError).toBeVisible();
+
+  const fields = [
+    ['registration-name', 'Ewa Testowa'],
+    ['registration-email', email],
+    ['registration-password', `E2e-${crypto.randomUUID()}`],
+  ] as const;
+  for (const [testId, value] of fields) {
+    const field = screen.getByTestId(testId);
+    if (ios && testId === 'registration-password') {
+      // iOS offers a generated password as soon as the field gets focus.
+      // oxlint-disable-next-line no-await-in-loop
+      await field.tap();
+      // oxlint-disable-next-line no-await-in-loop
+      await tapIfShown(screen.getByTestId('xmark'));
+    }
+    // The fields share one keyboard, so they are filled in order.
+    // oxlint-disable-next-line no-await-in-loop
+    await fillField(() => field.fill(value));
+    // oxlint-disable-next-line no-await-in-loop
+    await field.press('Enter');
+  }
+  // Submitting from the password field keeps the account blocked until both consents are given.
+  await screen.scrollTo('bottom');
+  await expect(privacyError).toBeVisible();
+  await expect(termsError).toBeVisible();
+  await expect(nameError).not.toBeVisible();
+  await expect(emailError).not.toBeVisible();
+  await expect(passwordError).not.toBeVisible();
+
+  await screen.getByTestId('registration-privacy').tap();
+  await screen.getByTestId('registration-terms').tap();
+  await submit.tap();
+  if (ios) await declinePasswordSheet(screen);
+  await expect(screen.getByText(/^(Witaj|Hello), Ewa Testowa$/).first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await openAccount(screen);
+  await expect(screen.getByText(email, { exact: true })).toBeVisible();
+  await expect(
+    screen.getByText(/^(Adres e-mail niezweryfikowany|Email address not verified)$/),
+  ).toBeVisible();
+  await logoutAndCheckPublicFeed(screen);
+});
+
+test('switches the language and shows the legal and contact screens in it', async ({
+  app,
+  device,
+  screen,
+}) => {
+  await logIn(screen, device, 'resident');
+  await openAccount(screen);
+  await screen.getByText(/^(Język aplikacji|App language)$/).tap();
+  await expect(
+    screen.getByText(/^(Zmiana jest stosowana od razu|The change is applied immediately)/),
+  ).toBeVisible();
+  // The first choice makes the starting language known; it may already be Polish.
+  await chooseLanguage(screen, 'Polski');
+  await expect(screen.getByText(/^Zmiana jest stosowana od razu/)).toBeVisible();
+  await chooseLanguage(screen, 'English');
+  await expect(screen.getByText('The language has been saved.', { exact: true })).toBeVisible();
+  await expect(screen.getByText(/^The change is applied immediately/)).toBeVisible();
+  await app.back();
+
+  await screen.getByText('Legal information', { exact: true }).tap();
+  await expect(screen.getByText('Important information', { exact: true })).toBeVisible();
+  await screen.getByText('Contact the operator', { exact: true }).tap();
+  await expect(
+    screen.getByText('Contact details for this municipal deployment.', { exact: true }),
+  ).toBeVisible();
+  await expect(screen.getByText('Address', { exact: true })).toBeVisible();
+  await expect(screen.getByText(/^Email: \S+@\S+/).first()).toBeVisible();
+  await app.back();
+  await app.back();
+
+  await screen.getByText('App language', { exact: true }).tap();
+  await chooseLanguage(screen, 'Polski');
+  await expect(screen.getByText('Język został zapisany.', { exact: true })).toBeVisible();
+  await app.back();
+  await screen.getByText('Informacje prawne', { exact: true }).tap();
+  await expect(screen.getByText('Ważna informacja', { exact: true })).toBeVisible();
+  await app.back();
+  await logoutAndCheckPublicFeed(screen);
+});
+
+test('counts and filters the service queue by status', async ({ device, screen }) => {
+  const reported = screen.getByText(/Głęboki ubytek w jezdni stwarza zagrożenie/);
+  const inProgress = screen.getByText(/Zapadnięta nawierzchnia przy zatoce autobusowej/);
+  const resolved = screen.getByText(publicIncident);
+  const filters = [
+    { id: 'reported', label: /^(Zgłoszone|Reported) \(2\)$/, visible: 2, incident: reported },
+    {
+      id: 'in_progress',
+      label: /^(W naprawie|In progress) \(1\)$/,
+      visible: 1,
+      incident: inProgress,
+    },
+    { id: 'resolved', label: /^(Naprawione|Resolved) \(1\)$/, visible: 1, incident: resolved },
+  ];
+
+  await logIn(screen, device, 'service');
+  await expect(screen.getByText(/^(Wszystkie|All) \(4\)$/)).toBeVisible();
+  await expect(screen.getByText(/^(Widoczne: 4 z 4|Visible: 4 of 4)$/)).toBeVisible();
+  for (const { id, label, visible, incident } of filters) {
+    // Each filter replaces the previous one in the same list.
+    /* oxlint-disable no-await-in-loop */
+    await expect(screen.getByText(label)).toBeVisible();
+    await screen.getByTestId(`service-filter-${id}`).tap();
+    await expect(
+      screen.getByText(new RegExp(`^(Widoczne: ${visible} z 4|Visible: ${visible} of 4)$`)),
+    ).toBeVisible();
+    await expect(incident).toBeVisible();
+    for (const other of filters) {
+      if (other.id !== id) await expect(other.incident).not.toBeVisible();
+    }
+    /* oxlint-enable no-await-in-loop */
+  }
+  await screen.getByTestId('service-filter-all').tap();
+  await expect(screen.getByText(/^(Widoczne: 4 z 4|Visible: 4 of 4)$/)).toBeVisible();
+  await logoutAndCheckPublicFeed(screen);
+});
+
+test('keeps the session after a restart until the resident signs out', async ({
+  app,
+  device,
+  screen,
+}) => {
+  const dashboardLink = screen.getByText(openDashboard);
+  const greeting = screen.getByText(/^(Witaj|Hello), Anna Kowalska$/).first();
+
+  await logIn(screen, device, 'resident');
+  await app.restart();
+  await openApp(device, screen);
+  // A restart opens the public feed; the dashboard link appears only for a restored session.
+  await expect(dashboardLink).toBeVisible({ timeout: 30_000 });
+  await dashboardLink.tap();
+  await expect(greeting).toBeVisible({ timeout: 30_000 });
+
+  await logoutAndCheckPublicFeed(screen);
+  await app.restart();
+  await openApp(device, screen);
+  await expect(screen.getByText(/^(Zaloguj się|Sign in)$/i)).toBeVisible({ timeout: 30_000 });
+  await expect(dashboardLink).not.toBeVisible();
 });
