@@ -8,7 +8,7 @@ Projekt używa następujących przypiętych obrazów:
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | parser Dockerfile w BuildKit                    | `docker/dockerfile:1.29.0`                                                                     |
 | kompilacja pomocniczego narzędzia bazy          | `golang:1.27.5-alpine3.25` z przypiętym digestem                                               |
-| minimalny runtime usług Bun                     | `alpine:3.25.0` + binarny Bun 1.4.5                                                            |
+| minimalny runtime usług Bun                     | `alpine:3.25.0` + binarny Bun 1.5.0                                                            |
 | publiczny Nginx i runtime statycznego frontendu | `nginx:1.31.11-alpine3.24-slim`                                                                |
 | opcjonalny model DMR                            | `zglosto/basal-2.0-mini:q5_k_m`                                                                |
 | baza własnego obrazu database                   | `postgres:19.0-alpine3.25`                                                                     |
@@ -55,7 +55,7 @@ Hugging Face i SHA-256 GGUF. Przygotowanie przez `scripts/prepare-basal-dmr.sh` 
 wymagania opisuje [instrukcja DMR](docker-model-runner.md). Nie jest obrazem
 aplikacyjnym budowanym przez `build-images.sh`.
 
-Buildery używają Bun 1.4.5 z przypiętego digestem obrazu Alpine (musl, amd64/arm64), bez binarki Node. Bun wykonuje frozen install, CLI kompilatora, build Vite oraz skrypty stagingu. `scripts/stage-production.ts` zbiera wyłącznie produkcyjny graf workspace i ich dist do pustego katalogu. Osobna instalacja production/offline/frozen tworzy samodzielny store. Obraz zawiera ten graf w `/app`, a katalog roboczy usługi to `/app/backend`, `/app/authorization` lub `/app/llm_gateway`. Komendy `dist/...` i użytkownik non-root pozostają zachowane. Runtime Bun zastępuje Node; finalne obrazy usług nie zawierają binarki Node.
+Buildery używają Bun 1.5.0 z przypiętego digestem obrazu Alpine (musl, amd64/arm64), bez binarki Node. Bun wykonuje frozen install, CLI kompilatora, build Vite oraz skrypty stagingu. `scripts/stage-production.ts` zbiera wyłącznie produkcyjny graf workspace i ich dist do pustego katalogu. Osobna instalacja production/offline/frozen tworzy samodzielny store. Obraz zawiera ten graf w `/app`, a katalog roboczy usługi to `/app/backend`, `/app/authorization` lub `/app/llm_gateway`. Komendy `dist/...` i użytkownik non-root pozostają zachowane. Runtime Bun zastępuje Node; finalne obrazy usług nie zawierają binarki Node.
 
 Backend HTTP i `media_worker` są budowane z tego samego, niezmiennego artefaktu
 `backend/Dockerfile`, ale Compose uruchamia je jako dwa niezależne procesy i kontenery z

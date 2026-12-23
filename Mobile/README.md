@@ -12,8 +12,8 @@ opisuje wersje, reguły anti-slop, wdrożone elementy i wyniki weryfikacji.
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/android/report-with-photo.png" alt="Formularz zgłoszenia ze zdjęciem na Androidzie" width="300"></td>
-    <td><img src="docs/screenshots/ios/incident-details.png" alt="Szczegóły zgłoszenia na iOS" width="300"></td>
+    <td><img src="docs/screenshots/ios/report-with-photo.png" alt="Formularz zgłoszenia ze zdjęciem na iOS" width="300"></td>
+    <td><img src="docs/screenshots/ios/incident-details.png" alt="Naprawione zgłoszenie ze zdjęciami przed naprawą i po niej na iOS" width="300"></td>
     <td><img src="docs/screenshots/ios/admin-boundary.png" alt="Blokada administratora na iOS" width="300"></td>
   </tr>
 </table>

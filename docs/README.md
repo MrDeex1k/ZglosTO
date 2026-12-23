@@ -13,6 +13,7 @@ Mobile. [Macierz pokrycia](documentation-coverage-audit.md) zestawia ścieżki p
 stronami; archiwum faz pozostaje w repozytorium.
 
 - [README produktu](../README.md) — zakres produktu, model licencji i szybkie wejście;
+- [przegląd techniczny](technical-overview.md) — diagram usług, technologie i struktura repozytorium;
 - [audyt bieżącej architektury](current-architecture-audit.md) — wdrożony runtime i granice;
 - [rejestr decyzji architektonicznych](architecture-decisions.md) — obowiązujące ADR-y;
 - [baseline kontraktów API](api-contracts-baseline.md) — HTTP, role, sesje i błędy;

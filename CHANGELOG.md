@@ -56,7 +56,9 @@ Zakres i warunki wydania opisuje [dokument 2.0.0](docs/releases/2.0.0/README.md)
 - uporządkowano repozytorium: archiwum faz, audyty bezpieczeństwa i dokumenty wydań mają
   własne katalogi w `docs/`, a wersję wydania skrypty odczytują z głównego `package.json`;
 - projekt przyjmuje tylko zgłoszenia w Issues i prywatne zgłoszenia podatności; usunięto CLA,
-  szablon pull requesta i pozwolenie na forki przygotowujące zewnętrzne zmiany.
+  szablon pull requesta i pozwolenie na forki przygotowujące zewnętrzne zmiany;
+- README prowadzi najpierw przez drogę jednego zgłoszenia i konfigurację miasta, a szczegóły
+  techniczne są w `docs/technical-overview.md`; zrzuty WEB, Desktop i Mobile pokazują wersję 2.0.0.
 
 ### Naprawiono
 
@@ -74,6 +76,10 @@ Zakres i warunki wydania opisuje [dokument 2.0.0](docs/releases/2.0.0/README.md)
   w międzyczasie przez inną osobę kończy się komunikatem o konflikcie zamiast nadpisania;
 - zaległe oryginały zdjęć i porzucone wysyłki są usuwane kolejnymi partiami bez czekania na
   pełny interwał, a awaria storage nie wywołuje ciągłych ponowień;
+- aplikacje WEB, Desktop i Mobile pokazują daty zgłoszeń w czasie polskim zamiast w UTC;
+- logowanie i rejestracja w WEB pokazują przetłumaczony komunikat o błędzie zamiast
+  technicznego angielskiego tekstu z serwera;
+- pola formularzy w Mobile na Androidzie mają ten sam odstęp tekstu od krawędzi co na iOS;
 - formularz zgłoszenia otwarty przed wczytaniem sesji nie traci wpisanych danych;
 - zmiana służby przez administratora zawsze odświeża publiczną listę zgłoszeń;
 - uprawnienia dopasowują adres e-mail bez względu na wielkość liter;

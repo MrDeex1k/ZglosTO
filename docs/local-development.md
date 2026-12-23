@@ -9,7 +9,7 @@ oraz najczęstsze problemy.
 
 Do uruchomienia pełnego WEB/API przez Docker Compose potrzebujesz:
 
-- Bun <code>1.4.5</code>;
+- Bun <code>1.5.0</code>;
 - Docker Engine;
 - <code>openssl</code> i <code>curl</code>.
 
@@ -431,6 +431,6 @@ wygaśnięcie cache albo odtwórz wyłącznie kontener Nginx projektu demo.
 
 ## Migracja istniejącego checkoutu na Bun
 
-Przed pierwszą instalacją Bun usuń wygenerowane katalogi `node_modules` w root i workspace albo przenieś je poza repozytorium. Nie mieszaj instalacji pnpm z Bun. Następnie wykonaj `bun install --frozen-lockfile` i `bun run check`. Pin to Bun 1.4.5; Node >=26.8.1 pozostaje wymagany dla toolchainu Expo. Usługi, skrypty, build web, testy i typecheck wykonuje Bun. Polecenie `bun run test` uruchamia Vitest pod Bun; `bun test` jest używany wyłącznie dla wskazanych testów infrastruktury i polityki zależności. Główny bunfig wyłącza automatyczne ładowanie `.env`; konfigurację narzędzi przekazuj jawnie.
+Przed pierwszą instalacją Bun usuń wygenerowane katalogi `node_modules` w root i workspace albo przenieś je poza repozytorium. Nie mieszaj instalacji pnpm z Bun. Następnie wykonaj `bun install --frozen-lockfile` i `bun run check`. Pin to Bun 1.5.0; Node >=26.8.1 pozostaje wymagany dla toolchainu Expo. Usługi, skrypty, build web, testy i typecheck wykonuje Bun. Polecenie `bun run test` uruchamia Vitest pod Bun; `bun test` jest używany wyłącznie dla wskazanych testów infrastruktury i polityki zależności. Główny bunfig wyłącza automatyczne ładowanie `.env`; konfigurację narzędzi przekazuj jawnie.
 
 Backend NestJS w trybie dev jest kompilowany przez `tsc --watch`, a Bun obserwuje wynikowe `dist`. Zachowuje to metadane dekoratorów potrzebne dependency injection. Authorization i gateway wykonują TypeScript bezpośrednio przez Bun. Testy Vitest i pozostałe narzędzia również wykonuje Bun.
