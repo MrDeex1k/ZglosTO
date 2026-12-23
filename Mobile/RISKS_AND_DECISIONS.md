@@ -38,37 +38,37 @@
 
 ## Decyzje zaakceptowane
 
-| ID   | Decyzja                                            | Uzasadnienie                                                                                                    |
-| ---- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| D-01 | Greenfield Expo w monorepo                         | brak hosta native; istnieją kontrakty współdzielone                                                             |
-| D-02 | Expo Router                                        | natywne stacki i file-based routing                                                                             |
-| D-03 | TanStack Query                                     | zgodność z web i wymagania cache/mutation                                                                       |
-| D-04 | Better Auth pozostaje źródłem sesji                | repo ma gotowy docelowy kontrakt Expo                                                                           |
-| D-05 | SecureStore tylko dla sekretów                     | cookie nie może trafić do zwykłego storage                                                                      |
-| D-06 | NativeWind + lokalny UI z React Native Reusables   | utility-first i source-owned bez zależności od webowego DOM                                                     |
-| D-07 | Contracts i i18n są współdzielone                  | stabilne runtime parsery i katalogi                                                                             |
-| D-08 | Admin po resident/service                          | największa złożoność i mniejsza wartość checkpointu                                                             |
-| D-09 | Brak pełnego offline submit w MVP                  | brak idempotency/retencji/conflict policy                                                                       |
-| D-10 | Exact dependency pins                              | obowiązująca polityka repozytorium                                                                              |
-| D-11 | Zakres v1: mieszkaniec i służby                    | admin pozostaje późniejszą, osobno bramkowaną fazą                                                              |
-| D-12 | iOS/iPadOS 17+ i Android 12+                       | zaakceptowana minimalna macierz systemów                                                                        |
-| D-13 | Buildy lokalne                                     | brak płatnych kont sklepowych; EAS Build nie jest wymagany                                                      |
-| D-14 | iPhone 15 Pro jako urządzenie fizyczne             | dostępny sprzęt do testów iOS, aparatu i Keychain                                                               |
-| D-15 | Analityka wyłączona                                | brak SDK do czasu decyzji o providerze i polityce danych                                                        |
-| D-16 | Bieżące testy tylko iPhone Simulator i Android     | iPad i sprzęt fizyczny wyłącznie na jawne polecenie                                                             |
-| D-17 | Prywatne obrazy przez kontrolowany plik lokalny    | jawna retencja i cleanup bez cookie w URL/cache obrazu                                                          |
-| D-18 | Faza 3 zakończona jako lokalny checkpoint          | dowód usuwa ryzyka architektury; beta/release mają osobne bramki                                                |
-| D-19 | App Links aktywowane dopiero z własną domeną       | Quick Tunnel nie zapewnia trwałej własności ani `.well-known`                                                   |
-| D-20 | Maestro 2.8 jako lokalne E2E Mobile                | jeden czytelny scenariusz działa na iPhone i Android Emulator                                                   |
-| D-21 | Faza 4 zamknięta jako lokalny checkpoint           | MVP mieszkańca przechodzi E2E; beta ma odrębne bramki                                                           |
-| D-22 | Faza 5 zamknięta decyzją PASS / CONTINUE           | zakres służb przeszedł checkpoint na iOS i Androidzie                                                           |
-| D-23 | Admin poza Mobile 1.0                              | widzi tylko komunikat o komputerze i wylogowanie, bez linku WEB                                                 |
-| D-24 | Faza 6.0 zamknięta decyzją PASS / CONTINUE         | rozłączne granice ról przeszły E2E na aktywnej macierzy urządzeń                                                |
-| D-25 | Jedno governance dla całego monorepo               | Mobile dziedziczy główne LICENSE, SECURITY, CONTRIBUTING i `.github/`; brak kopii ogranicza drift               |
-| D-26 | Faza 7 kończy się jako Source Ready / Client-Built | gotowy kod nie wymaga centralnych kont sklepów ani wspólnych binariów                                           |
-| D-27 | Agent-device uzupełnia, a nie usuwa Maestro        | agent-device służy eksploracji i diagnostyce, a wersjonowane YAML-e Maestro pozostają deterministyczną regresją |
-| D-28 | Brak osobnego release'u Mobile                     | tag, changelog i GitHub Release powstaną wspólnie dla całego produktu po audycie codebase'u i historii Git      |
-| D-29 | 7.5 i 7.7 są niewymagane                           | każdy klient buduje własny wariant i może utrzymywać własne CI oraz artefakty                                   |
+| ID   | Decyzja                                            | Uzasadnienie                                                                                               |
+| ---- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| D-01 | Greenfield Expo w monorepo                         | brak hosta native; istnieją kontrakty współdzielone                                                        |
+| D-02 | Expo Router                                        | natywne stacki i file-based routing                                                                        |
+| D-03 | TanStack Query                                     | zgodność z web i wymagania cache/mutation                                                                  |
+| D-04 | Better Auth pozostaje źródłem sesji                | repo ma gotowy docelowy kontrakt Expo                                                                      |
+| D-05 | SecureStore tylko dla sekretów                     | cookie nie może trafić do zwykłego storage                                                                 |
+| D-06 | NativeWind + lokalny UI z React Native Reusables   | utility-first i source-owned bez zależności od webowego DOM                                                |
+| D-07 | Contracts i i18n są współdzielone                  | stabilne runtime parsery i katalogi                                                                        |
+| D-08 | Admin po resident/service                          | największa złożoność i mniejsza wartość checkpointu                                                        |
+| D-09 | Brak pełnego offline submit w MVP                  | brak idempotency/retencji/conflict policy                                                                  |
+| D-10 | Exact dependency pins                              | obowiązująca polityka repozytorium                                                                         |
+| D-11 | Zakres v1: mieszkaniec i służby                    | admin pozostaje późniejszą, osobno bramkowaną fazą                                                         |
+| D-12 | iOS/iPadOS 17+ i Android 12+                       | zaakceptowana minimalna macierz systemów                                                                   |
+| D-13 | Buildy lokalne                                     | brak płatnych kont sklepowych; EAS Build nie jest wymagany                                                 |
+| D-14 | iPhone 15 Pro jako urządzenie fizyczne             | dostępny sprzęt do testów iOS, aparatu i Keychain                                                          |
+| D-15 | Analityka wyłączona                                | brak SDK do czasu decyzji o providerze i polityce danych                                                   |
+| D-16 | Bieżące testy tylko iPhone Simulator i Android     | iPad i sprzęt fizyczny wyłącznie na jawne polecenie                                                        |
+| D-17 | Prywatne obrazy przez kontrolowany plik lokalny    | jawna retencja i cleanup bez cookie w URL/cache obrazu                                                     |
+| D-18 | Faza 3 zakończona jako lokalny checkpoint          | dowód usuwa ryzyka architektury; beta/release mają osobne bramki                                           |
+| D-19 | App Links aktywowane dopiero z własną domeną       | Quick Tunnel nie zapewnia trwałej własności ani `.well-known`                                              |
+| D-20 | Maestro 2.8 jako lokalne E2E Mobile                | zastąpione przez e2e (e2e-inc) w wydaniu 2.0.0                                                             |
+| D-21 | Faza 4 zamknięta jako lokalny checkpoint           | MVP mieszkańca przechodzi E2E; beta ma odrębne bramki                                                      |
+| D-22 | Faza 5 zamknięta decyzją PASS / CONTINUE           | zakres służb przeszedł checkpoint na iOS i Androidzie                                                      |
+| D-23 | Admin poza Mobile 1.0                              | widzi tylko komunikat o komputerze i wylogowanie, bez linku WEB                                            |
+| D-24 | Faza 6.0 zamknięta decyzją PASS / CONTINUE         | rozłączne granice ról przeszły E2E na aktywnej macierzy urządzeń                                           |
+| D-25 | Jedno governance dla całego monorepo               | Mobile dziedziczy główne LICENSE, SECURITY, CONTRIBUTING i `.github/`; brak kopii ogranicza drift          |
+| D-26 | Faza 7 kończy się jako Source Ready / Client-Built | gotowy kod nie wymaga centralnych kont sklepów ani wspólnych binariów                                      |
+| D-27 | Agent-device uzupełnia, a nie usuwa Maestro        | nieaktualne od 2.0.0: regresję prowadzi e2e przez agent-device, a YAML-e Maestro usunięto                  |
+| D-28 | Brak osobnego release'u Mobile                     | tag, changelog i GitHub Release powstaną wspólnie dla całego produktu po audycie codebase'u i historii Git |
+| D-29 | 7.5 i 7.7 są niewymagane                           | każdy klient buduje własny wariant i może utrzymywać własne CI oraz artefakty                              |
 
 ## Decyzje otwarte
 

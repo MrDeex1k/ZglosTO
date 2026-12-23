@@ -60,7 +60,7 @@ Zakres i warunki wydania opisuje [dokument 2.0.0](docs/releases/2.0.0/README.md)
   używają natywnych poleceń Bun;
 - uporządkowano repozytorium: archiwum faz, audyty bezpieczeństwa i dokumenty wydań mają
   własne katalogi w `docs/`, a wersję wydania skrypty odczytują z głównego `package.json`;
-- usunięto zakończone plany i roadmapy, dawne scenariusze Fazy 5 Mobile oraz surowe wyniki
+- usunięto zakończone plany i roadmapy, scenariusze Maestro Mobile oraz surowe wyniki
   skanów; obowiązujące zasady przeniesiono do bieżącej dokumentacji;
 - w głównym katalogu zostało 9 podstawowych plików Compose, nakładki testowe są w
   `tests/compose/`, a macierz produkcyjna ma 8 kombinacji modułów zamiast 54;

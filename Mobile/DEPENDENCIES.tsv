@@ -34,7 +34,6 @@ native-maps	TBD	DEFERRED	no in-app map requirement	provider, tokens and privacy 
 notifications	expo-notifications	DEFERRED	no backend push contract	separate architecture and consent
 crash-reporting	TBD	BLOCKER-BEFORE-RELEASE	operational readiness	privacy review and environment separation
 unit-testing	vitest 5.1.2	INSTALLED	domain, client and contract tests	bun run --cwd Mobile test
-e2e-history	Maestro CLI 2.8.0	ARCHIVED	phase verification and historic device specifications	YAML recorded under e2e/
-e2e	e2e 0.24.0; @e2e-dev/mobile 0.12.8	INSTALLED	device regression with deterministic locators	3/3 iOS and 3/3 Android with mobile:regression
+e2e	e2e 0.26.1; @e2e-dev/mobile 0.13.1	INSTALLED	device regression with deterministic locators	3/3 iOS and 3/3 Android with mobile:regression
 quality	React Doctor	REQUIRED-BY-REPO	mandatory after React changes	run after each React implementation slice
 quality	Expo Doctor	REQUIRED	Expo dependency/config compatibility	run locally; CI is intentionally deferred

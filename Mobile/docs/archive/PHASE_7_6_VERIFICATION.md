@@ -9,6 +9,9 @@ Simulator z iOS 26.5. Nie testowano urządzeń fizycznych ani iPada.
 
 ## Wersjonowany zestaw regresji
 
+> Scenariusze Maestro i ich skrypty usunięto przed wydaniem 2.0.0; pozostają w historii Git.
+> Obecną regresję opisuje [README Mobile](../../README.md#regresja-e2e-mobile).
+
 Regresja jest uruchamiana przez `agent-device test --maestro`, ale scenariusze pozostają
 zwykłymi, czytelnymi plikami Maestro:
 

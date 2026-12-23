@@ -40,7 +40,7 @@ AGENT_DEVICE_PLATFORM=ios AGENT_DEVICE_DEVICE="$IOS_SIMULATOR_UDID" bun run mobi
 AGENT_DEVICE_PLATFORM=android AGENT_DEVICE_DEVICE=emulator-5554 bun run mobile:regression
 ```
 
-Skrypt czyta konta syntetyczne z `.state/mobile-demo/credentials.env`. Plik można wskazać przez `PHASE7_CREDENTIALS_FILE`, a URL development clienta przez `EXPO_DEV_CLIENT_URL`. Ślady i zrzuty trafiają do `Mobile/.e2e/ios/` i `Mobile/.e2e/android/`. Runner ma jedną automatyczną ponowną próbę na scenariusz. Na świeżych buildach zestaw przeszedł 3/3 na Androidzie i 3/3 na iOS. Scenariusze YAML Maestro pozostają w katalogu `e2e/` jako archiwum faz.
+Skrypt czyta konta syntetyczne z `.state/mobile-demo/credentials.env`. Plik można wskazać przez `PHASE7_CREDENTIALS_FILE`, a URL development clienta przez `EXPO_DEV_CLIENT_URL`. Ślady i zrzuty trafiają do `Mobile/.e2e/ios/` i `Mobile/.e2e/android/`. Runner ma jedną automatyczną ponowną próbę na scenariusz. Na świeżych buildach zestaw przeszedł 3/3 na Androidzie i 3/3 na iOS.
 
 ## Architektura rozwiązania
 
