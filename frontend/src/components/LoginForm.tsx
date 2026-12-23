@@ -8,6 +8,7 @@ import { createLoginFormSchema, type LoginFormValues } from '../forms/schemas';
 import { fieldErrorProps, identifierInputProps } from '../forms/field-a11y';
 import { submitClientForm } from '../forms/submit';
 import { signIn } from '../lib/auth-client';
+import { loginErrorKey } from '../lib/auth-error';
 import { FieldErrors } from './forms/field-errors';
 import { PasswordInput } from './forms/PasswordInput';
 import { Alert, AlertDescription } from './ui/alert';
@@ -50,8 +51,8 @@ export function LoginForm({ onRegisterClick, onLoginSuccess }: LoginFormProps) {
           await onLoginSuccess(userRole, user?.email ?? credentials.email);
         },
         onError: (context) => {
-          const errorMessage = context.error?.message ?? t(($) => $.auth.invalidCredentials);
-          setServerError(errorMessage);
+          const errorKey = loginErrorKey(context.error);
+          setServerError(t(($) => $.auth[errorKey]));
           console.error('Login error:', context.error);
         },
       });
