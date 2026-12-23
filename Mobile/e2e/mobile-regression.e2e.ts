@@ -24,7 +24,8 @@ async function openPublicReport(device: Device, screen: Screen) {
 
 async function logoutAndCheckPublicFeed(screen: Screen) {
   const signOut = screen.getByText(/^(Wyloguj się|Sign out)$/i);
-  await screen.scrollUntilVisible(signOut, { direction: 'down' });
+  // The iOS tab bar covers the button until the list reaches its end.
+  await screen.scrollTo('bottom');
   await signOut.tap();
   await expect(screen.getByText(publicIncident)).toBeVisible({ timeout: 30_000 });
 }
