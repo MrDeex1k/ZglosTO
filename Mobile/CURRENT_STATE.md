@@ -74,7 +74,7 @@ Mobile jest częścią wspólnego wydania 2.0.0 i nie ma osobnego release'u skle
 prace zaczynają się po wdrożeniu instancji konkretnego klienta i obejmują:
 
 - obserwację stabilności, wydajności i błędów API bez danych osobowych;
-- poprawki z opinii użytkowników i testów na fizycznych urządzeniach;
+- poprawki z opinii użytkowników;
 - przegląd retencji cache, prywatnych plików i uprawnień;
 - decyzje o panelu administratora, push, mapie, trwałym szkicu i szerszym trybie offline,
   opisane w [rejestrze decyzji](RISKS_AND_DECISIONS.md);
@@ -83,7 +83,7 @@ prace zaczynają się po wdrożeniu instancji konkretnego klienta i obejmują:
 Najważniejsze pozostałe ograniczenia:
 
 - brak stałej domeny i produkcyjnego hosta dla Universal Links/App Links;
-- brak testów na fizycznych urządzeniach i iPadzie w bieżącej macierzy;
+- iPad nie jest objęty bieżącą macierzą testów;
 - brak kont i konfiguracji publikacyjnej Apple/Google, które zapewnia dopiero klient
   decydujący się na dystrybucję sklepową;
 - brak zaakceptowanego crash reportingu i deklaracji prywatności sklepów;

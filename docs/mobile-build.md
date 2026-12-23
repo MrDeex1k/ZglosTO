@@ -87,7 +87,7 @@ Play. Nie zapisuj kluczy, provisioning profiles ani haseł w repozytorium.
 
 Przed przekazaniem zapisz wersję źródeł, wariant miasta, origin API, identyfikatory
 aplikacji i wyniki testów. Zweryfikuj logowanie, wylogowanie, właściwe role, zgłoszenie
-ze zdjęciem, obsługę błędu sieci i powrót z tła na fizycznych urządzeniach obu platform.
+ze zdjęciem, obsługę błędu sieci i powrót z tła na obu platformach.
 Sprawdź, że aplikacja nie używa kont demo ani innej instancji klienta.
 
 Pełna checklista, ograniczenia produktu i odpowiedzialności operatora znajdują się w

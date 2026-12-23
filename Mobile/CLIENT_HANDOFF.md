@@ -88,10 +88,9 @@ Przed betą lub wdrożeniem należy:
 6. skonfigurować identyfikatory aplikacji, entitlements i lokalne warianty buildów klienta;
 7. zabezpieczyć signing; konta Apple Developer/Google Play są potrzebne tylko przy wyborze
    dystrybucji w odpowiednim sklepie;
-8. przetestować fizycznego iPhone'a, fizycznego Androida, iPada, minimalne systemy,
-   aparat, bibliotekę zdjęć, Keychain/Keystore (także po reinstalacji), deep linki i słabą
-   sieć, a na iPadzie Split View, Stage Manager i klawiaturę; sprawdzić ręcznie VoiceOver
-   i TalkBack;
+8. sprawdzić minimalne wersje systemów, aparat, bibliotekę zdjęć, Keychain/Keystore (także
+   po reinstalacji), deep linki i słabą sieć, a na iPadzie Split View, Stage Manager
+   i klawiaturę; sprawdzić ręcznie VoiceOver i TalkBack;
 9. wykonać security review, test restore backupu, test obciążenia oraz plan rollbacku;
 10. jeśli klient wybiera sklepy, przejść TestFlight/Internal Testing i kontrolowany rollout.
 
@@ -101,9 +100,9 @@ Przed betą lub wdrożeniem należy:
 - brak wspólnego binarnego artefaktu release — binaria buduje konkretny klient;
 - brak stałej domeny i aktywnych Universal/App Links;
 - brak analityki i crash reportingu;
-- brak testów na fizycznych urządzeniach, iPadzie i starszych systemach w bieżącej macierzy;
+- iPad i starsze systemy nie są objęte bieżącą macierzą testów;
 - brak wspólnych kont sklepowych i signingów — należą do konkretnego klienta;
-- pełny tryb offline submit, push, mapa w aplikacji i panel administratora są poza 1.0.
+- pełny tryb offline submit, push, mapa w aplikacji i panel administratora są poza zakresem 2.0.
 
 ## Checklista odbioru repozytorium
 

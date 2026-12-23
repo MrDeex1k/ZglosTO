@@ -9,8 +9,8 @@ To instrukcja dla docelowego hosta Linux, nie polecenie uruchomienia produkcji n
 
 > **Bramka przed publikacją:** obecny kod obsługuje `EMAIL_DELIVERY_MODE=disabled`
 > oraz testowy outbox, ale nie ma gotowego produkcyjnego adaptera poczty. Zielone
-> healthchecki nie potwierdzają wysyłki weryfikacji adresu ani resetu hasła.
-> Integracja i odbiór dostarczania poczty pozostają warunkiem udostępnienia tych funkcji
+> healthchecki nie potwierdzają wysyłki weryfikacji adresu, a reset hasła nie jest jeszcze dostępny.
+> Integracja i odbiór dostarczania poczty pozostają warunkiem udostępnienia weryfikacji
 > mieszkańcom. Nie ustawiaj `test` na produkcji. Zobacz
 > [kontrakt konfiguracji poczty](environment-variables.md).
 

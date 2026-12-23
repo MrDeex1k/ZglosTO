@@ -85,8 +85,9 @@ Bez wykazania konkretnego wpływu poza zakresem pozostają:
 Poniższe ograniczenia wersji 2.0 są nam znane. Uwzględnij je przed udostępnieniem systemu
 mieszkańcom.
 
-- **Poczta:** projekt nie zawiera produkcyjnej wysyłki e-maili. Weryfikacja adresu i reset
-  hasła wymagają podłączenia własnego dostawcy.
+- **Poczta:** projekt nie zawiera produkcyjnej wysyłki e-maili. Weryfikacja adresu
+  wymaga podłączenia własnego dostawcy.
+- **Odzyskiwanie konta:** nie ma jeszcze samodzielnego resetu hasła.
 - **Rejestracja:** odpowiedź formularza pozwala sprawdzić, czy adres e-mail ma już konto.
   Limity żądań utrudniają masowe sprawdzanie, ale go nie wykluczają.
 - **Logowanie:** nie ma uwierzytelniania wieloskładnikowego. Konta służb i administratorów
