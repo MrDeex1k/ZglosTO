@@ -70,4 +70,24 @@ describe('locale contract', () => {
     expect(formatDateTime('2026-01-15T12:00:00Z', 'en', DEPLOYMENT_TIMEZONE)).toContain('13:00');
     expect(formatDateTime('2026-07-15T12:00:00Z', 'en', DEPLOYMENT_TIMEZONE)).toContain('14:00');
   });
+
+  test.each([
+    ['winter time', '23.12.2026 11:08', '23.12.2026 12:08'],
+    ['summer time', '15.07.2026 11:08', '15.07.2026 13:08'],
+    ['midnight', '23.12.2026 23:00', '24.12.2026 00:00'],
+    ['the next day in summer', '15.07.2026 22:30', '16.07.2026 00:30'],
+    ['the next year', '31.12.2026 23:30', '01.01.2027 00:30'],
+    ['the last minute before the spring change', '29.03.2026 00:59', '29.03.2026 01:59'],
+    ['the spring change', '29.03.2026 01:00', '29.03.2026 03:00'],
+  ])('converts UTC text from the API to Europe/Warsaw: %s', (_name, utc, expected) => {
+    expect(formatDateTime(utc, 'pl-PL', DEPLOYMENT_TIMEZONE)).toBe(expected);
+    expect(formatDateTime(utc, 'en', DEPLOYMENT_TIMEZONE)).toBe(expected);
+  });
+
+  test.each(['', 'brak daty', '32.01.2026 10:00', '30.02.2026 10:00', '01.01.2026 24:00'])(
+    'returns text that is not a valid date unchanged: %j',
+    (value) => {
+      expect(formatDateTime(value, 'pl-PL', DEPLOYMENT_TIMEZONE)).toBe(value);
+    },
+  );
 });

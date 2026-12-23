@@ -78,12 +78,52 @@ function getDateTimeFormatter(
   return formatter;
 }
 
+// The API sends incident dates as `DD.MM.YYYY HH:mm` text in UTC.
+const API_DATE_TIME = /^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2})$/;
+const wallClockFormatters = new Map<typeof DEPLOYMENT_TIMEZONE, Intl.DateTimeFormat>();
+
+function getWallClockFormatter(timezone: typeof DEPLOYMENT_TIMEZONE): Intl.DateTimeFormat {
+  let formatter = wallClockFormatters.get(timezone);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat('en-GB', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZone: timezone,
+    });
+    wallClockFormatters.set(timezone, formatter);
+  }
+  return formatter;
+}
+
+function formatApiDateTime(
+  value: string,
+  match: RegExpExecArray,
+  timezone: typeof DEPLOYMENT_TIMEZONE,
+): string {
+  const [day, month, year, hour, minute] = match.slice(1);
+  const date = new Date(`${year}-${month}-${day}T${hour}:${minute}:00Z`);
+  // Some engines roll 30 February over to March instead of rejecting it.
+  if (Number.isNaN(date.getTime()) || date.getUTCDate() !== Number(day)) return value;
+
+  // The same order of digits in both languages: 12/23/2026 would be ambiguous.
+  const parts = getWallClockFormatter(timezone).format(date).match(/\d+/g);
+  if (parts?.length !== 5) return value;
+  const [localDay, localMonth, localYear, localHour, localMinute] = parts;
+  return `${localDay}.${localMonth}.${localYear} ${localHour}:${localMinute}`;
+}
+
 export function formatDateTime(
   dateValue: string,
   locale: SupportedLocale,
   timezone: typeof DEPLOYMENT_TIMEZONE,
 ): string {
-  if (/^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/.test(dateValue)) return dateValue;
+  const apiMatch = API_DATE_TIME.exec(dateValue);
+  if (apiMatch !== null) return formatApiDateTime(dateValue, apiMatch, timezone);
+
   const date = new Date(dateValue);
   if (Number.isNaN(date.getTime())) return dateValue;
 
