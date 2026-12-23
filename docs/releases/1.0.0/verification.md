@@ -55,8 +55,8 @@ danych prywatnych i niedozwolonych plików. Budżety i kontrakt obrazów pozosta
 - remote `origin`: `https://github.com/MrDeex1k/ZglosTO.git`;
 - istniejące tagi: brak;
 - kompletna lista śledzonych zmian, usunięć i plików nieśledzonych planowanych do
-  pierwszego commita znajduje się w
-  [manifeście plików](file-manifest.txt);
+  pierwszego commita znajdowała się w manifeście plików, usuniętym przed wydaniem 2.0.0
+  i dostępnym w historii Git;
 - nieśledzony katalog `Mobile/` został potraktowany jako część produktu, a nie artefakt;
 - nie użyto `reset`, `checkout`, `clean` ani destrukcyjnego cofania cudzej pracy.
 
@@ -146,7 +146,6 @@ infrastruktury, sekretów lub decyzji konkretnego klienta. Czasy są czasami śc
 - `README.md` — produkt, model jednej instancji na jedno miasto i szybki start;
 - `docs/current-architecture-audit.md` oraz `docs/architecture-decisions.md` — runtime i ADR;
 - `docs/api-contracts-baseline.md` — kontrakty HTTP;
-- `docs/roadmap-overview.md` — bieżący status roadmapy;
 - `Mobile/CURRENT_STATE.md` i `Mobile/CLIENT_HANDOFF.md` — stan oraz przekazanie Mobile;
 - `docs/releases/1.0.0/README.md`, ten raport i `CHANGELOG.md` — wydanie;
 - `docs/dependency-policy.md`, `SECURITY.md` oraz `LICENSE` — polityki zależności,

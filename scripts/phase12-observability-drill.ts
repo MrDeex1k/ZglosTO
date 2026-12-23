@@ -12,9 +12,9 @@ if (process.env.PHASE12_ALLOW_DESTRUCTIVE !== '1') {
 const projectName = process.env.PHASE12_OBSERVABILITY_PROJECT ?? 'zglosto-phase12-observability';
 const httpPort = process.env.PHASE12_OBSERVABILITY_HTTP_PORT ?? '13335';
 const composeFiles = [
-  'docker-compose.no-rustfs.yml',
+  'docker-compose.base.yml',
   'docker-compose.rustfs.yml',
-  'docker-compose.integration.yml',
+  'tests/compose/docker-compose.integration.yml',
   'docker-compose.redis.local.yml',
   'docker-compose.observability.local.yml',
 ] as const;

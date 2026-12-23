@@ -6,7 +6,7 @@
   "hostedCiRequired": false,
   "staticGates": [
     "full-project-check",
-    "54-module-compose-matrix",
+    "8-module-compose-matrix",
     "negative-production-policy-tests",
     "source-build-contract",
     "image-contract"
@@ -23,12 +23,6 @@
       "redis": "local",
       "observability": "local",
       "llm": "local"
-    },
-    "external": {
-      "objectStorage": "external",
-      "redis": "external",
-      "observability": "external",
-      "llm": "external"
     }
   },
   "runtimeGates": [

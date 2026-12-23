@@ -99,8 +99,8 @@ Nie przenosić `frontend/src/services/api.ts` wprost. Ten plik używa
 
 ## Macierz API
 
-Pełna macierz znajduje się w `SCREENS.tsv` i kontrakcie repozytorium. Minimalny
-checkpoint wykorzystuje:
+Pełny kontrakt opisuje [baseline kontraktów API](../docs/api-contracts-baseline.md). Mobile
+wykorzystuje:
 
 | Metoda    | Publiczna ścieżka                              | Rola                                        |
 | --------- | ---------------------------------------------- | ------------------------------------------- |
@@ -204,6 +204,21 @@ Odpowiedź `/api/config/public`:
 Mobile przekształca kolory na theme, rozwiązuje ścieżki assetów względem originu i
 filtruje tylko aktywne usługi. Zmiana wdrożenia miasta nie jest wyborem użytkownika w
 działającej aplikacji.
+
+## Dane na urządzeniu
+
+| Dane                                 | Miejsce                              | Usuwane                                          |
+| ------------------------------------ | ------------------------------------ | ------------------------------------------------ |
+| cookie i cache sesji                 | SecureStore                          | przy wylogowaniu lub nieważnej sesji             |
+| publiczna konfiguracja miasta i ETag | AsyncStorage                         | po zastąpieniu nową wersją lub wykryciu błędu    |
+| wybrany język                        | AsyncStorage                         | po usunięciu danych aplikacji                    |
+| listy zgłoszeń mieszkańca i służby   | pamięć (TanStack Query)              | przy wylogowaniu, zmianie konta lub roli         |
+| treść formularza                     | pamięć                               | po wysłaniu, anulowaniu lub zamknięciu ekranu    |
+| zdjęcie wybrane do wysłania          | katalog cache aplikacji              | po wysłaniu, zmianie, anulowaniu lub wylogowaniu |
+| pobrane prywatne zdjęcia             | osobny katalog cache dla użytkownika | przy końcu sesji, wylogowaniu lub zmianie konta  |
+| publiczne zdjęcia                    | cache `expo-image`                   | przez system lub po usunięciu danych aplikacji   |
+
+Danych prywatnych i cookie nie wolno zapisywać w AsyncStorage ani w logach.
 
 ## Offline
 

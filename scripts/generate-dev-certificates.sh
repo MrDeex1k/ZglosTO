@@ -133,12 +133,6 @@ issue_certificate \
   'DNS:rustfs,DNS:localhost,IP:127.0.0.1'
 issue_certificate \
   "$SERVICE_DIR" \
-  'redis-server' \
-  'redis-server' \
-  'serverAuth' \
-  'DNS:redis,DNS:localhost,IP:127.0.0.1'
-issue_certificate \
-  "$SERVICE_DIR" \
   'backend-client' \
   'backend-client' \
   'clientAuth' \
@@ -211,8 +205,7 @@ openssl verify \
   "$SERVICE_DIR/rabbitmq-server.crt" \
   "$SERVICE_DIR/backend-server.crt" \
   "$SERVICE_DIR/frontend-server.crt" \
-  "$SERVICE_DIR/rustfs-server.crt" \
-  "$SERVICE_DIR/redis-server.crt" >/dev/null
+  "$SERVICE_DIR/rustfs-server.crt" >/dev/null
 openssl verify \
   -purpose sslclient \
   -CAfile "$SERVICE_DIR/ca.crt" \

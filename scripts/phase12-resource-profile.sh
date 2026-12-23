@@ -46,9 +46,9 @@ compose() {
   docker compose \
     --project-name "$PROJECT_NAME" \
     --env-file "$ROOT_DIR/tests/integration/integration.env" \
-    --file "$ROOT_DIR/docker-compose.no-rustfs.yml" \
+    --file "$ROOT_DIR/docker-compose.base.yml" \
     --file "$ROOT_DIR/docker-compose.rustfs.yml" \
-    --file "$ROOT_DIR/docker-compose.integration.yml" \
+    --file "$ROOT_DIR/tests/compose/docker-compose.integration.yml" \
     --file "$ROOT_DIR/docker-compose.redis.local.yml" \
     "$@"
 }

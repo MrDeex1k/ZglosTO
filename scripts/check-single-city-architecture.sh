@@ -10,7 +10,7 @@ SCOPED_PATHS=(
   backend
   database
   docker-compose.yml
-  docker-compose.no-rustfs.yml
+  docker-compose.base.yml
   docker-compose.rustfs.yml
   frontend/src
   k8s

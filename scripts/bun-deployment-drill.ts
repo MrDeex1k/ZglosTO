@@ -61,11 +61,11 @@ const composeArgs = [
   '--env-file',
   'tests/integration/integration.env',
   '-f',
-  'docker-compose.no-rustfs.yml',
+  'docker-compose.base.yml',
   '-f',
   'docker-compose.rustfs.yml',
   '-f',
-  'docker-compose.integration.yml',
+  'tests/compose/docker-compose.integration.yml',
 ];
 const compose = (args: string[], override?: string) =>
   run('docker', [...composeArgs, ...(override ? ['-f', override] : []), ...args]);
@@ -129,11 +129,11 @@ try {
         '--env-file',
         'tests/integration/integration.env',
         '-f',
-        'docker-compose.no-rustfs.yml',
+        'docker-compose.base.yml',
         '-f',
         'docker-compose.rustfs.yml',
         '-f',
-        'docker-compose.integration.yml',
+        'tests/compose/docker-compose.integration.yml',
         'config',
         '--format',
         'json',

@@ -4,14 +4,13 @@ Ten dokument jest instrukcją wykonawczą przeznaczoną dla agenta (lub operator
 konkretną instancję ZgłosTO (white-label / self-hosted) na docelowym środowisku
 (**Docker Compose** lub **Kubernetes / K3s**).
 
-Dokument opisuje 4 niezależne, uniwersalne moduły infrastrukturalne, których nie wolno
+Dokument opisuje 3 niezależne, uniwersalne moduły infrastrukturalne, których nie wolno
 wpisywać na sztywno do głównego repozytorium (ponieważ zależą od docelowych sekretów,
 kanału alertów lub dostawcy chmury), wraz z dokładną procedurą wdrożenia i weryfikacji:
 
 1. **Eksportery Prometheusa** (`postgres_exporter`, `pgbouncer_exporter`, `redis_exporter`).
 2. **Docelowy odbiorca Alertmanagera** (zastąpienie `local-null`).
 3. **Off-site backup `pgBackRest` (`repo2` S3-compatible)** — wbudowana obsługa przez zmienne `ZGLOSTO_PGBACKREST_REPO2_*`.
-4. **Lokalny TLS dla Redisa** — opcjonalny overlay `docker-compose.redis.local.tls.yml` do parytetu z K8s/external.
 
 ---
 
@@ -20,19 +19,19 @@ kanału alertów lub dostawcy chmury), wraz z dokładną procedurą wdrożenia i
 Zanim zmodyfikujesz konfigurację dla konkretnego wdrożenia, zbierz od operatora wyłącznie
 brakujące wartości dla modułów, które mają zostać włączone:
 
-| Moduł                 | Wymagane decyzje / parametry                                                                                                                                                 | Gdzie zapisać (nigdy w Gicie)                             |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Wspólne               | Typ wdrożenia: `compose` / `kubernetes` / `k3s`; nazwa środowiska / miasta                                                                                                   | Overlay wdrożeniowy                                       |
-| 1. Eksportery         | Czy włączyć `postgres_exporter`, `pgbouncer_exporter`, `redis_exporter`; czy użyć dedykowanej roli PG `pg_monitor`                                                           | Secret K8s / plik sekretów hosta                          |
-| 2. Alertmanager       | Docelowy kanał alertów: `webhook` (Slack/Teams/Discord/Mattermost/custom), `pagerduty` lub `email` (SMTP) + URL/sekret                                                       | Secret K8s / `/etc/zglosto/secrets/`                      |
-| 3. pgBackRest `repo2` | `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_URI_STYLE` (`path`/`host`), pliki sekretów `S3_KEY`, `S3_KEY_SECRET`, hasło szyfrujące (`>=32` znaki), opcjonalnie `S3_CA_FILE` | Secret K8s / `/run/secrets/`                              |
-| 4. Redis TLS (local)  | Czy włączyć TLS w lokalnym Compose (`docker-compose.redis.local.tls.yml`)                                                                                                    | `.certs/service/` + `REDIS_URL_SECRET_FILE` (`rediss://`) |
+| Moduł                 | Wymagane decyzje / parametry                                                                                                                                                 | Gdzie zapisać (nigdy w Gicie)        |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Wspólne               | Typ wdrożenia: `compose` / `kubernetes` / `k3s`; nazwa środowiska / miasta                                                                                                   | Overlay wdrożeniowy                  |
+| 1. Eksportery         | Czy włączyć `postgres_exporter`, `pgbouncer_exporter`, `redis_exporter`; czy użyć dedykowanej roli PG `pg_monitor`                                                           | Secret K8s / plik sekretów hosta     |
+| 2. Alertmanager       | Docelowy kanał alertów: `webhook` (Slack/Teams/Discord/Mattermost/custom), `pagerduty` lub `email` (SMTP) + URL/sekret                                                       | Secret K8s / `/etc/zglosto/secrets/` |
+| 3. pgBackRest `repo2` | `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_URI_STYLE` (`path`/`host`), pliki sekretów `S3_KEY`, `S3_KEY_SECRET`, hasło szyfrujące (`>=32` znaki), opcjonalnie `S3_CA_FILE` | Secret K8s / `/run/secrets/`         |
 
 **Zasady bezpieczeństwa dla agenta:**
 
 - Nigdy nie commituj haseł, kluczy S3, URL-i webhooków ani kluczy prywatnych TLS do repozytorium.
 - Wszystkie zmiany specyficzne dla jednego wdrożenia trzymaj w dedykowanym overlayu Kustomize
-  (`k8s/overlays/<klient>/`) lub dodatkowym pliku Compose (`docker-compose.<klient>.yml`).
+  (`k8s/overlays/<klient>/`) lub dodatkowym pliku Compose (`docker-compose.<klient>.yml`) opisanym w
+  [runbooku Compose](production-compose-runbook.md#własna-konfiguracja-klienta).
 - Po każdej zmianie w repozytorium uruchom odpowiednie walidatory (`bun run check:observability`,
   `bun run check:redis`, `bun run test:infrastructure`).
 
@@ -71,7 +70,7 @@ Użyj przypiętych obrazów z digestem SHA-256 i pełnym hardeningiem (`read_onl
   - `--pgBouncer.connectionString=postgres://zglosto_metrics:<pass>@pgbouncer:6432/pgbouncer?sslmode=verify-full&sslrootcert=/run/secrets/database/ca.crt`
   - Upewnij się, że `zglosto_metrics` jest wpisane w `stats_users` w `pgbouncer/pgbouncer.ini`.
 - **Redis (tylko gdy `REDIS_MODE=local`):** `oliver006/redis_exporter` (port `9121`)
-  - `REDIS_ADDR`: `redis://redis:6379` (lub `rediss://redis:6379` przy włączonym TLS + `REDIS_EXPORTER_TLS_CA_CERT_FILE=/run/secrets/redis/ca.crt`)
+  - `REDIS_ADDR`: `redis://redis:6379`
   - `REDIS_USER` / `REDIS_PASSWORD_FILE`: dedykowany użytkownik ACL z uprawnieniami wyłącznie `+ping +info +config|get +slowlog|len` (`+@read` nie jest wymagane).
 
 ### Krok 1.3: Wpisy `scrape_configs` w `prometheus.yaml` (overlay wdrożeniowy)
@@ -253,46 +252,6 @@ gosu postgres pgbackrest --stanza=zglosto_db --pg1-port="$POSTGRES_PORT" --pg1-u
 # Odtwarzanie z off-site repo2 (na czystym wolumenie, przy zatrzymanym PostgreSQL)
 gosu postgres pgbackrest --stanza=zglosto_db --repo=2 restore
 ```
-
----
-
-## Moduł 4: Lokalny TLS dla Redisa (parytet z K8s / external)
-
-### Stan bazowy w repozytorium
-
-Domyślny `docker-compose.redis.local.yml` uruchamia Redisa wewnątrz izolowanej sieci
-`internal-net` bez TLS (wymóg kontraktu fazy 10). Aby przetestować lokalnie pełne szyfrowanie
-TLS 1.3 (`rediss://` + weryfikacja CA), repozytorium udostępnia opcjonalny overlay
-[docker-compose.redis.local.tls.yml](../docker-compose.redis.local.tls.yml).
-
-### Krok 4.1: Wygenerowanie certyfikatów i sekretu URL
-
-1. Wygeneruj lokalne certyfikaty PKI (zawierają `redis-server.crt` / `redis-server.key`
-   podpisane przez Service CA):
-   ```bash
-   bun run certs:dev
-   ```
-2. Przygotuj plik sekretu `REDIS_URL_SECRET_FILE` ze schematem **`rediss://`** (zamiast `redis://`),
-   np.:
-   ```text
-   rediss://zglosto_app:<HASLO>@redis:6379/0
-   ```
-3. Uruchom stack z overlayem TLS:
-   ```bash
-   docker compose \
-     -f docker-compose.yml \
-     -f docker-compose.redis.local.yml \
-     -f docker-compose.redis.local.tls.yml \
-     up -d
-   ```
-
-### Weryfikacja Modułu 4
-
-- Healthcheck kontenera `redis` używa `redis-cli --tls --cacert /run/secrets/redis/ca.crt`
-  i musi zgłosić status `healthy`.
-- Port plaintext (`--port 0`) jest wyłączony — nieszyfrowane połączenie na `redis:6379` musi
-  zostać odrzucone.
-- `curl --fail http://localhost:1235/api/health/ready` musi zwrócić `"redis": "up"`.
 
 ---
 

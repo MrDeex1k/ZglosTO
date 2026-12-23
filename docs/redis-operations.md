@@ -7,7 +7,8 @@ rate limitingu, cache publicznej listy incydentów i krótkie dzierżawy chroni�
 stampede. Nie przechowuje sesji Better Auth, danych domenowych ani zadań RabbitMQ i nie
 jest objęty backupem danych biznesowych.
 
-Obsługiwane są dokładnie trzy tryby:
+Obsługiwane są dokładnie trzy tryby. Kubernetes i K3s mają gotowe profile dla wszystkich,
+a Compose dla `disabled` i `local`:
 
 | Tryb       | Zastosowanie                                                   |
 | ---------- | -------------------------------------------------------------- |
@@ -48,18 +49,9 @@ docker compose up -d
 docker compose \
   -f docker-compose.yml \
   -f docker-compose.redis.local.yml up -d
-
-# lokalny Redis z TLS 1.3 (wymaga `rediss://` w REDIS_URL_SECRET_FILE i `bun run certs:dev`)
-docker compose \
-  -f docker-compose.yml \
-  -f docker-compose.redis.local.yml \
-  -f docker-compose.redis.local.tls.yml up -d
-
-# Redis zewnętrzny
-docker compose \
-  -f docker-compose.yml \
-  -f docker-compose.redis.external.yml up -d
 ```
+
+Redis zewnętrzny na Compose wymaga [własnej nakładki klienta](production-compose-runbook.md#własna-konfiguracja-klienta).
 
 Kubernetes lub K3s:
 

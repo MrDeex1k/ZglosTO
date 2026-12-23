@@ -279,7 +279,7 @@ const composeFiles = [
   'docker-compose.yml',
   'docker-compose.production.yml',
   'docker-compose.llm.yml',
-  'docker-compose.no-rustfs.yml',
+  'docker-compose.base.yml',
   'docker-compose.rustfs.yml',
 ];
 for (const file of composeFiles) {

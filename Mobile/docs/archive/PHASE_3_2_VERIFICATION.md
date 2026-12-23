@@ -25,8 +25,8 @@ Authorization ma plugin Expo oraz zaufany schemat `zglosto://`. Mobile używa
 `expo-secure-store` i `expo-network` `57.0.1`, a klient Better Auth otrzymuje pełny
 URL `/api/auth` z walidowanego originu runtime.
 
-Do testów lokalnych uruchomiono proxy `scripts/restricted-api-proxy.mjs` na
-loopback Maca. Allowlista obejmuje wyłącznie:
+Do testów lokalnych uruchomiono proxy `scripts/restricted-api-proxy.mjs` (usunięte przed
+wydaniem 2.0.0) na loopback Maca. Allowlista obejmuje wyłącznie:
 
 - `GET /api/auth/get-session`;
 - `POST /api/auth/sign-in/email`;

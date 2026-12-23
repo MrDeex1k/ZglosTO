@@ -17,7 +17,6 @@ stronami; archiwum faz pozostaje w repozytorium.
 - [audyt bieżącej architektury](current-architecture-audit.md) — wdrożony runtime i granice;
 - [rejestr decyzji architektonicznych](architecture-decisions.md) — obowiązujące ADR-y;
 - [baseline kontraktów API](api-contracts-baseline.md) — HTTP, role, sesje i błędy;
-- [roadmapa produktu](roadmap-overview.md) — status faz i dalsze prace;
 - [lista zmian](../CHANGELOG.md) i [wydanie 2.0.0](releases/2.0.0/README.md);
 - [polityka zależności](dependency-policy.md) i [zmienne środowiskowe](environment-variables.md);
 - [audyt bezpieczeństwa z 2026-11-13](security/audit-2026-11-13-summary.md) — podsumowanie i raporty szczegółowe w `security/`;
@@ -74,12 +73,12 @@ momentu wykonania i nie zastępują dokumentów z grup A–C.
   bieżąca procedura odbioru i rollbacku to [runbook Bun](bun-deployment-runbook.md);
 - [plan modernizacji](archive/modernization-plan.md) — rejestr Faz 0–14; Faza 12 jest
   nadal wykonywana osobno dla każdej instancji klienta, dlatego dokumenty `phase-12-*`
-  pozostają w katalogu głównym;
+  pozostają w katalogu głównym, a Faza 14 (asynchroniczna kontrola właściwej służby przez
+  LLM) jest planowanym rozwojem produktu;
 - [migracja UI do Base UI](archive/frontend-ui-migration.md) i wygasła
   [akceptacja ryzyka `image-size`](archive/security-risk-acceptance-image-size.md);
 - [`Mobile/docs/archive/`](../Mobile/docs/archive/PHASE_7_CHECKPOINT.md) — odbiory faz Mobile;
-- [wydanie 1.0.0](releases/1.0.0/README.md) — opis, [weryfikacja](releases/1.0.0/verification.md),
-  [manifest](releases/1.0.0/file-manifest.txt) i [procedura](releases/1.0.0/cleanup-plan.md).
+- [wydanie 1.0.0](releases/1.0.0/README.md) — opis i [weryfikacja](releases/1.0.0/verification.md).
 
 ## Decyzja o Trivy i SBOM
 

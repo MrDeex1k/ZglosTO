@@ -108,23 +108,21 @@ const rustfsClusterOverlays = record(contract.rustfsClusterOverlays, 'rustfsClus
 
 const composeEnvironment = {
   GRAFANA_ADMIN_PASSWORD_FILE: 'tests/fixtures/secrets/better_auth_secret',
-  OTEL_EXTERNAL_AUTHORIZATION_FILE: 'tests/fixtures/secrets/better_auth_secret',
-  OTEL_EXTERNAL_ENDPOINT: 'https://otel.example.invalid',
 };
 
 for (const mode of ['disabled', 'external', 'local'] as const) {
   const modeContract = record(modes[mode], `modes.${mode}`);
-  const renderedCompose = compose(
-    strings(composeProfiles[mode], `compose.${mode}`),
-    composeEnvironment,
-  );
-  validateMode(
-    mode,
-    renderedCompose,
-    composeServices(strings(composeProfiles[mode], `compose.${mode}`), composeEnvironment),
-    strings(modeContract.localBackends, `modes.${mode}.localBackends`),
-    modeContract.collector === true,
-  );
+  // External OTLP on Compose needs a client-specific overlay; clusters keep the full matrix.
+  if (mode !== 'external') {
+    const files = strings(composeProfiles[mode], `compose.${mode}`);
+    validateMode(
+      mode,
+      compose(files, composeEnvironment),
+      composeServices(files, composeEnvironment),
+      strings(modeContract.localBackends, `modes.${mode}.localBackends`),
+      modeContract.collector === true,
+    );
+  }
 
   for (const platform of ['kubernetes', 'k3s'] as const) {
     const overlays = record(clusterOverlays[platform], `clusterOverlays.${platform}`);
@@ -158,17 +156,6 @@ for (const platform of ['kubernetes', 'k3s'] as const) {
       true,
     );
   }
-}
-
-const externalCompose = compose(
-  strings(composeProfiles.external, 'compose.external'),
-  composeEnvironment,
-);
-if (
-  !externalCompose.includes('/run/secrets/otel_external_authorization') ||
-  !externalCompose.includes('OTEL_EXTERNAL_ENDPOINT: https://otel.example.invalid')
-) {
-  fail('external mode does not isolate endpoint credentials in the Collector');
 }
 
 const localCompose = compose(strings(composeProfiles.local, 'compose.local'), composeEnvironment);
@@ -214,5 +201,5 @@ if (
 }
 
 console.log(
-  'Observability profile policy OK: disabled, external and local are exclusive, deterministic and non-blocking for Compose, Kubernetes and K3s.',
+  'Observability profile policy OK: disabled and local on Compose, plus external on Kubernetes and K3s, are exclusive, deterministic and non-blocking.',
 );

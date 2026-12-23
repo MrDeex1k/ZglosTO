@@ -54,15 +54,14 @@ narzędzi; frontend/root korzystają z nowszych wersji zgodnie z manifestami.
 3. [Baza, storage, media i rollout ról DB](audit-2026-11-13-data-media.md).
 4. [Frontend, Mobile i dokumentacja](audit-2026-11-13-clients.md).
 5. [Docker, sieć, LLM, backup i IAM](audit-2026-11-13-infrastructure.md).
-6. [Pełny inwentarz CVE, wersji i digestów](audit-2026-11-13-infrastructure-images.json).
-7. [Migracja i provisioning kont storage](../../deploy/storage/README.md).
+6. [Migracja i provisioning kont storage](../../deploy/storage/README.md).
 
 ## Pozostałe ryzyka i granice
 
 - Zewnętrzne obrazy nadal mają CVE. DMR zawiera m.in. podatne biblioteki user-space;
   tysiące rekordów dotyczą też nagłówków linux-libc-dev, a nie jądra uruchomionego
   kontenera. Nie wolno utożsamiać liczby rekordów z liczbą osiągalnych exploitów.
-  CVE zlib, bibliotek Go i pluginów Grafany opisano z wersjami/fixami w inwentarzu.
+  CVE zlib, bibliotek Go i pluginów Grafany opisano w [raporcie infrastruktury](audit-2026-11-13-infrastructure.md).
   Nie przebudowano całych produktów upstream ani nie podmieniono zarządzanego DMR
   nieoficjalnym obrazem.
 - Część połączeń wewnątrz zaufanej sieci jest plaintext (nginx→backend,

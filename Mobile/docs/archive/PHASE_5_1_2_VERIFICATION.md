@@ -35,6 +35,9 @@ Data weryfikacji: 2026-08-21.
 
 ## Automatyzacja
 
+> Scenariusze Fazy 5 poza `phase5-service-journey` i jego wariantami dla iOS i Androida
+> usunięto przed wydaniem 2.0.0; pozostają w historii Git.
+
 - model sesji i zakresu: `session-model.test.ts`, `route-access.test.ts`;
 - cleanup prywatnego runtime: `session-cleanup.test.ts`;
 - filtry i liczniki: `service-queue.test.ts`;

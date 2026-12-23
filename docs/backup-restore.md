@@ -25,12 +25,12 @@ Pełny lokalny stack Compose:
 ./scripts/backup-compose.sh backups/$(date -u +%Y%m%dT%H%M%SZ)
 ```
 
-Wariant NoRustFS z zewnętrznym bucketem:
+Wariant bez RustFS, z zewnętrznym bucketem:
 
 ```bash
 ./scripts/backup-compose.sh backups/manual \
   --env-file .env \
-  --file docker-compose.no-rustfs.yml
+  --file docker-compose.base.yml
 ```
 
 Skrypt zatrzymuje kolejno Nginx, Authorization, backend i wszystkie repliki workera mediów.

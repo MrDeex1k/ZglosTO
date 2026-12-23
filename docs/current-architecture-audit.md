@@ -408,7 +408,7 @@ checksumy, MIME, rozmiary, status przetwarzania i przyszłe metadane WebP. Listy
 zwracają referencje do kontrolowanych endpointów obrazów, nigdy base64 ani `Buffer`. Po
 zatwierdzeniu WebP oryginał jest usuwany przez idempotentny cleanup workera.
 
-Domyślny Compose używa prywatnego RustFS. Wariant `docker-compose.no-rustfs.yml` pozwala
+Domyślny Compose używa prywatnego RustFS. Wariant `docker-compose.base.yml` pozwala
 podłączyć AWS S3, Cloudflare R2 lub innego providera zgodnego z S3 wyłącznie przez `S3_*`.
 
 ## LLM gateway i Docker Model Runner
@@ -608,7 +608,7 @@ Po potwierdzeniu e-maila hook Better Auth przypisuje anonimowa historie. Endpoin
 
 Kolumny `bytea` zostały usunięte bez migracji danych testowych. Pliki znajdują się w aktywnym
 Object Storage, a PostgreSQL przechowuje wyłącznie referencje i metadane. Neutralny adapter,
-wariant RustFS/NoRustFS, kontrolowany odczyt oraz backup/restore są wdrożone i pokryte testem
+wariant z RustFS i bez niego, kontrolowany odczyt oraz backup/restore są wdrożone i pokryte testem
 integracyjnym.
 
 ### 7. Testy integracyjne i smoke Compose — rozwiazane dla Fazy 0

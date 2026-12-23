@@ -202,9 +202,8 @@ telefonu na 112. Szczegóły opisuje [przyjęcie zgłoszenia](incident-acceptanc
 
 ### Redis
 
-Redis jest przeznaczony dla wspólnego cache i rozproszonego rate limitingu. Tryby
-<code>local</code> i <code>external</code> wymagają plików sekretów oraz osobnego
-override'u. Procedurę przygotowania i testowania opisuje
+Redis jest przeznaczony dla wspólnego cache i rozproszonego rate limitingu. Tryb
+<code>local</code> wymaga plików sekretów oraz osobnego override'u. Procedurę przygotowania i testowania opisuje
 [runbook Redis](redis-operations.md).
 
 Lokalny provider:
@@ -228,18 +227,9 @@ docker compose \
   up -d
 ```
 
-Tryb z zewnętrznym OTLP:
-
-```bash
-docker compose \
-  -f docker-compose.yml \
-  -f docker-compose.observability.external.yml \
-  up -d
-```
-
-Profile <code>local</code> i <code>external</code> są wzajemnie wyłączne. Wymagane
-zmienne i pliki sekretów opisuje
-[docs/environment-variables.md](environment-variables.md).
+Wymagane zmienne i pliki sekretów opisuje
+[docs/environment-variables.md](environment-variables.md). Wysyłanie telemetrii do zewnętrznego
+OTLP wymaga [własnej nakładki](production-compose-runbook.md#własna-konfiguracja-klienta).
 
 ### Zewnętrzny Object Storage
 

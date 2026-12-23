@@ -18,13 +18,13 @@ BASE_COMPOSE=(
   docker compose
   --project-name "$PROJECT_NAME"
   --env-file "$ENV_FILE"
-  --file "$ROOT_DIR/docker-compose.no-rustfs.yml"
+  --file "$ROOT_DIR/docker-compose.base.yml"
 )
 
 COMPOSE=(
   "${BASE_COMPOSE[@]}"
   --file "$ROOT_DIR/docker-compose.rustfs.yml"
-  --file "$ROOT_DIR/docker-compose.smoke.yml"
+  --file "$ROOT_DIR/tests/compose/docker-compose.smoke.yml"
 )
 
 compose() {

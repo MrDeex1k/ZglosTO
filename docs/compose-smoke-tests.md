@@ -36,8 +36,8 @@ Skrypt konczy sie kodem `0` po sukcesie, a przy bledzie zwraca kod rozny od zera
 
 ## Izolacja
 
-Test składa provider-neutralny `docker-compose.no-rustfs.yml`, lokalny
-`docker-compose.rustfs.yml` oraz `docker-compose.smoke.yml` w osobnym projekcie
+Test składa provider-neutralny `docker-compose.base.yml`, lokalny
+`docker-compose.rustfs.yml` oraz `tests/compose/docker-compose.smoke.yml` w osobnym projekcie
 `zglosto-smoke`:
 
 - publiczny Nginx: `127.0.0.1:11235`;

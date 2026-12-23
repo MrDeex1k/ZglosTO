@@ -150,16 +150,16 @@ przez `null` albo wariant unii dyskryminowanej.
    - listy API zwracają typowaną neutralną referencję zamiast danych binarnych, a prywatny
      endpoint `/api/images/:id` egzekwuje dostęp mieszkańca, właściwej służby lub admina;
    - zdjęcie rozwiązania staje się publiczne dopiero dla zgłoszenia o statusie `resolved`.
-7. **Wdrożone 2026-07-18 — osobne warianty pełny i NoRustFS.**
+7. **Wdrożone 2026-07-18 — osobne warianty z RustFS i bez RustFS.**
    - domyślny `docker-compose.yml` jest wygodnym pełnym runtime'em lokalnym i składa
      provider-neutralny rdzeń z lokalnym RustFS;
    - usługa, wolumen i zależność startowa RustFS znajdują się w
      `docker-compose.rustfs.yml`;
-   - samodzielny `docker-compose.no-rustfs.yml` wymaga jawnego neutralnego `S3_ENDPOINT`,
+   - samodzielny `docker-compose.base.yml` wymaga jawnego neutralnego `S3_ENDPOINT`,
      domyślnie nie tworzy bucketu i nie zawiera nazwy ani zmiennych RustFS;
-   - AWS S3, Cloudflare R2 lub inny istniejący bucket działa przez wariant NoRustFS oraz `S3_*`;
+   - AWS S3, Cloudflare R2 lub inny istniejący bucket działa przez wariant bez RustFS oraz `S3_*`;
    - fail-fast i readiness `HeadBucket` pozostają niezależne od providera;
-   - test konfiguracji sprawdza brak usługi i zależności RustFS w wariancie NoRustFS, a
+   - test konfiguracji sprawdza brak usługi i zależności RustFS w wariancie bez RustFS, a
      integracja lokalna składa pełny zestaw i wykonuje rzeczywiste operacje S3.
 8. **Wdrożone 2026-07-18 — kontrakt asynchronicznego przetwarzania mediów.**
    - `@zglosto/contracts` udostępnia V1 żądania, sukcesu i błędu bez `any`/`undefined`;
@@ -185,7 +185,7 @@ przez `null` albo wariant unii dyskryminowanej.
     - wspólny backup składa się z logicznego dumpu PostgreSQL, archiwum aktywnego Object
       Storage, raportu audytu, metadanych i sum SHA-256;
     - backup i restore używają `DATABASE_DIRECT_URL` oraz neutralnego API S3, więc działają z
-      RustFS i wariantem NoRustFS;
+      RustFS i bez niego;
     - audyt wykrywa referencje bez obiektu oraz obiekty osierocone, ale nie usuwa ich
       automatycznie;
     - naprawiono uruchamianie pgBackRest, archiwizację WAL, pełny/różnicowy harmonogram i
@@ -200,7 +200,7 @@ przez `null` albo wariant unii dyskryminowanej.
 - provisioning ról i operacje administracyjne omijają pooler;
 - zdjęcia nie są zapisywane w `bytea`;
 - PostgreSQL przechowuje tylko referencje i metadane obiektów;
-- wariant NoRustFS uruchamia się z zewnętrznym bucketem wskazanym przez `S3_*`;
+- wariant bez RustFS uruchamia się z zewnętrznym bucketem wskazanym przez `S3_*`;
 - kod domenowy nie zna nazwy providera;
 - kontrakt zadań mediów jest gotowy dla osobnego workera Fazy 6;
 - backup i restore bazy oraz obiektów są przetestowane;

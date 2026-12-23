@@ -24,6 +24,11 @@ Zakres i warunki wydania opisuje [dokument 2.0.0](docs/releases/2.0.0/README.md)
   służb nadal grupuje je według statusu, ale w grupie zaczyna od najnowszych;
 - API wymaga podania obu współrzędnych zgłoszenia albo żadnej;
 - lokalny klasyfikator domyślnie używa modelu Basal Mini Q5 zamiast Gemma 3;
+- usunięto nakładki Compose dla zewnętrznego S3, Redis, OTLP i LLM, a `production-compose.sh`
+  odrzuca tryb `external`; klient dodaje własną nakładkę według
+  [runbooka Compose](docs/production-compose-runbook.md#własna-konfiguracja-klienta);
+  profile Kubernetes i K3s są bez zmian;
+- plik `docker-compose.no-rustfs.yml` nosi nazwę `docker-compose.base.yml`;
 - polecenie `test:deployment:compose` zastąpiono przez `test:integration`, a
   `quality:phase1` przez `check:full`.
 
@@ -38,7 +43,7 @@ Zakres i warunki wydania opisuje [dokument 2.0.0](docs/releases/2.0.0/README.md)
 - testy przeglądarkowe Flashwright dla WEB i Desktop oraz regresję e2e Mobile;
 - usuwanie wygasłych sesji, weryfikacji, wpisów outbox i potwierdzeń zgłoszeń w partiach
   co 5 minut;
-- opcjonalne drugie repozytorium pgBackRest w S3 i nakładkę TLS dla lokalnego Redis;
+- opcjonalne drugie repozytorium pgBackRest w S3;
 - [przewodnik wdrożenia infrastruktury](docs/deployment-infrastructure-guide.md).
 
 ### Zmieniono
@@ -55,6 +60,10 @@ Zakres i warunki wydania opisuje [dokument 2.0.0](docs/releases/2.0.0/README.md)
   używają natywnych poleceń Bun;
 - uporządkowano repozytorium: archiwum faz, audyty bezpieczeństwa i dokumenty wydań mają
   własne katalogi w `docs/`, a wersję wydania skrypty odczytują z głównego `package.json`;
+- usunięto zakończone plany i roadmapy, dawne scenariusze Fazy 5 Mobile oraz surowe wyniki
+  skanów; obowiązujące zasady przeniesiono do bieżącej dokumentacji;
+- w głównym katalogu zostało 9 podstawowych plików Compose, nakładki testowe są w
+  `tests/compose/`, a macierz produkcyjna ma 8 kombinacji modułów zamiast 54;
 - projekt przyjmuje tylko zgłoszenia w Issues i prywatne zgłoszenia podatności; usunięto CLA,
   szablon pull requesta i pozwolenie na forki przygotowujące zewnętrzne zmiany;
 - README prowadzi najpierw przez drogę jednego zgłoszenia i konfigurację miasta, a szczegóły

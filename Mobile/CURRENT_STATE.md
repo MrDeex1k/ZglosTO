@@ -3,7 +3,7 @@
 Stan toolchainu z 25 listopada 2026. Poniżej zachowano też wyniki odbioru Fazy 7.
 
 Ten dokument jest punktem startowym przy wznowieniu prac. Szczegółową historię i
-uzasadnienia zachowują dokumenty fazowe oraz [ROADMAP.md](ROADMAP.md).
+uzasadnienia zachowują [dokumenty fazowe](docs/archive/PHASE_7_CHECKPOINT.md).
 
 ## Decyzja checkpointu
 
@@ -157,11 +157,15 @@ chwili zapisu, a nie wymaganiem trwałym; przed następną sesją należy sprawd
 
 ## Następny etap
 
-Nie rozpoczynamy teraz Fazy 8 Mobile ani centralnego release'u sklepowego. Następny proces
-obejmuje cały produkt: audyt i porządki kompletnego codebase'u, konsolidację dokumentacji,
-pełną bramkę jakości, utworzenie spójnego release candidate, a następnie — po osobnej,
-jawnej zgodzie właściciela — zastąpienie historii Git jednym committem bazowym i publikację
-źródłowego wydania. Automatyczne buildy Mobile nie są warunkiem tego procesu.
+Mobile jest częścią wspólnego wydania 2.0.0 i nie ma osobnego release'u sklepowego. Dalsze
+prace zaczynają się po wdrożeniu instancji konkretnego klienta i obejmują:
+
+- obserwację stabilności, wydajności i błędów API bez danych osobowych;
+- poprawki z opinii użytkowników i testów na fizycznych urządzeniach;
+- przegląd retencji cache, prywatnych plików i uprawnień;
+- decyzje o panelu administratora, push, mapie, trwałym szkicu i szerszym trybie offline,
+  opisane w [rejestrze decyzji](RISKS_AND_DECISIONS.md);
+- aktualizacje Expo i React Native jako osobne, testowane zmiany.
 
 Najważniejsze pozostałe ograniczenia:
 
@@ -182,7 +186,6 @@ podważają bieżącej decyzji `SOURCE READY / CLIENT-BUILT / NOT STORE-PUBLISHE
 - [PHASE_7_6_VERIFICATION.md](docs/archive/PHASE_7_6_VERIFICATION.md) — finalna regresja urządzeń;
 - [CLIENT_HANDOFF.md](CLIENT_HANDOFF.md) — przekazanie i droga do produkcji;
 - [PHASE_7_CHECKPOINT.md](docs/archive/PHASE_7_CHECKPOINT.md) — końcowa decyzja Fazy 7;
-- [ROADMAP.md](ROADMAP.md) — następne fazy;
 - [DEPENDENCIES.tsv](DEPENDENCIES.tsv) — zatwierdzone zależności;
 - [READINESS_CHECKLIST.md](READINESS_CHECKLIST.md) — bramki sprzętowe i wydaniowe;
 - [RISKS_AND_DECISIONS.md](RISKS_AND_DECISIONS.md) — otwarte ryzyka i decyzje.

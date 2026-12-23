@@ -1,9 +1,8 @@
 # Plan modernizacji ZglosTO
 
 > **Status dokumentu:** skonsolidowany rejestr historyczno-planistyczny. Fazy 0–11 są
-> zakończone; bieżący stan opisują [indeks dokumentacji](../README.md),
-> [audyt architektury](../current-architecture-audit.md) i
-> [roadmapa](../roadmap-overview.md). Faza 12 jest certyfikacją per klient, nie warunkiem
+> zakończone; bieżący stan opisują [indeks dokumentacji](../README.md) i
+> [audyt architektury](../current-architecture-audit.md). Faza 12 jest certyfikacją per klient, nie warunkiem
 > źródłowego wydania `1.0.0`.
 
 > Migracja runtime na Bun została zakończona później; wzmianki o Node/pnpm poniżej
@@ -40,7 +39,6 @@ Najwazniejsze zalozenie: najpierw stabilizujemy kontrakty i dane, potem migrujem
 | Biezace kontrakty HTTP, sesji, rol, statusow, zdjec i LLM | [Baseline kontraktow API](../api-contracts-baseline.md)                    |
 | Docelowy kierunek architektury White-Label                | [Docelowa architektura White-Label](../target-white-label-architecture.md) |
 | Kolejnosc faz, ich zakres i kryteria ukonczenia           | Ten dokument                                                               |
-| Skrócony status i znaczenie wszystkich faz                | [Przegląd roadmapy](../roadmap-overview.md)                                |
 | Docelowe wymagania trzech profili wdrożeniowych           | [Modernizacja wdrożeń](../k8s-k3s-modernization.md)                        |
 | Kolejność wykonawcza i bramki Fazy 9                      | [Plan wykonawczy Fazy 9](phases/phase-9-execution-plan.md)                 |
 | Status zaakceptowanych, otwartych i odlozonych ustalen    | [Rejestr decyzji architektonicznych](../architecture-decisions.md)         |

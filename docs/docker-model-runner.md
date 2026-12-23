@@ -20,10 +20,9 @@ docker compose -f docker-compose.yml -f docker-compose.llm.yml -f docker-compose
 Wymagany jest włączony [Docker Model Runner](https://docs.docker.com/ai/model-runner/) oraz
 Docker Compose obsługujący top-level `models` (minimum 2.38).
 
-W produkcyjnym selektorze ustaw `LLM_MODE=local` oraz `REDIS_MODE=local` lub
-`REDIS_MODE=external`. `LLM_MODE=external` nie
-uruchamia DMR: dodaje adapter API zgodnego z OpenAI, izolowaną sieć egress i plik klucza
-API montowany wyłącznie do gatewaya. `LLM_MODE=disabled` pozostaje domyślne.
+W produkcyjnym selektorze ustaw `LLM_MODE=local` oraz `REDIS_MODE=local`.
+`LLM_MODE=disabled` pozostaje domyślne. Gateway ma też adapter API zgodnego z OpenAI; model
+zewnętrzny na Compose wymaga [własnej nakładki klienta](production-compose-runbook.md#własna-konfiguracja-klienta).
 
 ## Przypięta konfiguracja
 

@@ -109,7 +109,8 @@ RED i operacyjne oraz propagację W3C Trace Context przez HTTP i envelope Rabbit
 Instrumentacja jest bezpiecznym dodatkiem: błędny albo niedostępny Collector nie blokuje
 startu usługi ani przepływu produktu.
 
-Każdy profil wdrożeniowy oferuje dokładnie jeden z trzech wzajemnie wyłącznych trybów:
+Wdrożenie używa dokładnie jednego z trzech wzajemnie wyłącznych trybów. Kubernetes i K3s mają
+gotowe profile dla wszystkich, a Compose dla `disabled` i `local`:
 
 | Tryb       | SDK w aplikacji | Collector       | Lokalne backendy                                        |
 | ---------- | --------------- | --------------- | ------------------------------------------------------- |
@@ -130,16 +131,13 @@ Docker Compose:
 # disabled — domyślny profil podstawowy
 docker compose up -d
 
-# external — wymagane OTEL_EXTERNAL_ENDPOINT i plik autoryzacji
-docker compose \
-  -f docker-compose.yml \
-  -f docker-compose.observability.external.yml up -d
-
 # local — wymagany plik z hasłem administratora Grafany
 docker compose \
   -f docker-compose.yml \
   -f docker-compose.observability.local.yml up -d
 ```
+
+Tryb `external` na Compose wymaga [własnej nakładki klienta](production-compose-runbook.md#własna-konfiguracja-klienta).
 
 W trybie lokalnym Grafana jest dostępna wyłącznie z hosta pod
 `http://127.0.0.1:${GRAFANA_PORT:-3001}`. Kubernetes i K3s wybierają odpowiadający overlay

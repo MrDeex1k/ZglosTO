@@ -33,10 +33,10 @@
     "llm": "disabled"
   },
   "moduleModes": {
-    "objectStorage": ["local", "external"],
-    "redis": ["disabled", "local", "external"],
-    "observability": ["disabled", "local", "external"],
-    "llm": ["disabled", "local", "external"]
+    "objectStorage": ["local"],
+    "redis": ["disabled", "local"],
+    "observability": ["disabled", "local"],
+    "llm": ["disabled", "local"]
   },
   "artifacts": [
     {
@@ -131,7 +131,7 @@
       "id": "otel_collector",
       "image": "otel/opentelemetry-collector-contrib:0.167.0",
       "module": "observability",
-      "mode": "local-or-external",
+      "mode": "local",
       "includedByDefault": false
     },
     {

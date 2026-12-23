@@ -5,8 +5,8 @@ dokumentację jej wdrożenia. Aplikacja korzysta z Expo SDK 58, React Native 0.8
 Expo Router i lokalnych development buildów. Obsługuje publiczny feed, mieszkańca,
 służbę terenową oraz jawną blokadę roli administratora w Mobile.
 
-[Aktualizacja SDK 58, NativeWind 5 i natywnego interfejsu](SDK_58_MIGRATION.md)
-opisuje wersje, reguły anti-slop, wdrożone elementy i wyniki weryfikacji.
+Wersje pakietów podaje [DEPENDENCIES.tsv](DEPENDENCIES.tsv), a zasady NativeWind 5 i
+natywnego interfejsu [ARCHITECTURE.md](ARCHITECTURE.md#ui-i-design-system).
 
 ## Prezentacja
 
@@ -61,8 +61,8 @@ Nie należy współdzielić:
 - kodu zależnego od `window`, `document`, `localStorage`, przeglądarkowego `File`,
   `crypto.subtle` i automatycznych cookies.
 
-Szczegółowe uzasadnienie znajduje się w [MIGRATION.md](MIGRATION.md), a docelowy
-podział kodu w [ARCHITECTURE.md](ARCHITECTURE.md).
+Uzasadnienie wyboru zapisuje [rejestr decyzji](RISKS_AND_DECISIONS.md), a podział kodu
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Licencja, bezpieczeństwo i zgłoszenia
 
@@ -80,27 +80,19 @@ staje się przez samą publikację projektem open source.
 
 ## Zakres tego pakietu
 
-| Plik                      | Rola                                                        |
-| ------------------------- | ----------------------------------------------------------- |
-| `CURRENT_STATE.md`        | kanoniczny snapshot i punkt wznowienia prac                 |
-| `CLIENT_HANDOFF.md`       | odbiór kodu i droga od repozytorium do produkcji            |
-| `QUICK_START.md`          | powtarzalne lokalne demo dla oceniającego i klienta         |
-| `CLIENT_CONFIGURATION.md` | dane i procedura nowego wariantu White-Label                |
-| `SHOWCASE_DEMO.md`        | krótki scenariusz prezentacji produktu                      |
-| `docs/screenshots/`       | zanonimizowana galeria iOS/Android                          |
-| `MIGRATION.md`            | rekomendacja, dowody, ograniczenia i checkpoint             |
-| `ARCHITECTURE.md`         | docelowa architektura i planowana struktura projektu        |
-| `VIEW_AUDIT.md`           | audyt istniejących widoków i sposób ich adaptacji do mobile |
-| `API_AND_AUTH.md`         | kontrakt API, sesji, zdjęć i konfiguracji                   |
-| `ROADMAP.md`              | fazy wdrożenia i bramki jakości                             |
-| `READINESS_CHECKLIST.md`  | przygotowanie Maca, platform, kont i środowisk              |
-| `PARITY_CHECKS.md`        | scenariusze parytetu na urządzeniach                        |
-| `RISKS_AND_DECISIONS.md`  | rejestr ryzyk, założeń i decyzji otwartych                  |
-| `SCREENS.tsv`             | inwentarz ekranów, ról i priorytetów                        |
-| `STATE_AND_STORAGE.tsv`   | mapa stanu, cache i bezpiecznego storage                    |
-| `DEPENDENCIES.tsv`        | plan zależności i zamienniki webowych API                   |
-| `EVENTS.tsv`              | roboczy kontrakt analityki bez danych osobowych             |
-| `OWNERS.tsv`              | wymagane odpowiedzialności i stan przypisania               |
+| Plik                      | Rola                                                 |
+| ------------------------- | ---------------------------------------------------- |
+| `CURRENT_STATE.md`        | kanoniczny snapshot i punkt wznowienia prac          |
+| `CLIENT_HANDOFF.md`       | odbiór kodu i droga od repozytorium do produkcji     |
+| `QUICK_START.md`          | powtarzalne lokalne demo dla oceniającego i klienta  |
+| `CLIENT_CONFIGURATION.md` | dane i procedura nowego wariantu White-Label         |
+| `SHOWCASE_DEMO.md`        | krótki scenariusz prezentacji produktu               |
+| `docs/screenshots/`       | zanonimizowana galeria iOS/Android                   |
+| `ARCHITECTURE.md`         | docelowa architektura i planowana struktura projektu |
+| `API_AND_AUTH.md`         | kontrakt API, sesji, zdjęć i konfiguracji            |
+| `READINESS_CHECKLIST.md`  | przygotowanie Maca, platform, kont i środowisk       |
+| `RISKS_AND_DECISIONS.md`  | rejestr ryzyk, założeń i decyzji otwartych           |
+| `DEPENDENCIES.tsv`        | plan zależności i zamienniki webowych API            |
 
 ## Najważniejsze ustalenia
 
@@ -213,7 +205,8 @@ beta/release opisują [PHASE_3_9_VERIFICATION.md](docs/archive/PHASE_3_9_VERIFIC
 
 Zakres i kontrakt akceptacyjny rozpoczęcia MVP mieszkańca opisuje
 [PHASE_4_0_BASELINE.md](docs/archive/PHASE_4_0_BASELINE.md). Lokalny przepływ weryfikacji e-mail
-używa nakładki `docker-compose.phase4.local.yml`; nie wysyła prawdziwych wiadomości.
+wymaga zmiennych `NODE_ENV=test` i `EMAIL_DELIVERY_MODE=test` w usłudze `authorization`,
+ustawionych we własnej, niewersjonowanej nakładce Compose; nie wysyła prawdziwych wiadomości.
 Implementację i dowody rejestracji, resend oraz callbacku zawiera
 [PHASE_4_1_VERIFICATION.md](docs/archive/PHASE_4_1_VERIFICATION.md).
 Konto i język opisuje [PHASE_4_2_VERIFICATION.md](docs/archive/PHASE_4_2_VERIFICATION.md), a

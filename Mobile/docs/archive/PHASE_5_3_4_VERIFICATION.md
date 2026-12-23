@@ -32,6 +32,9 @@ Data weryfikacji: 2026-08-21.
 
 ## Automatyzacja
 
+> Scenariusze Fazy 5 poza `phase5-service-journey` i jego wariantami dla iOS i Androida
+> usunięto przed wydaniem 2.0.0; pozostają w historii Git.
+
 - polityka błędów: `service-incident-policy.test.ts`;
 - kolejność uploadu, brak attach po błędzie i anulowanie przed inicjacją:
   `submit-resolution-image.test.ts`;

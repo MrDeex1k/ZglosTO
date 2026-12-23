@@ -99,9 +99,9 @@ phase12_load_compose() {
   INTEGRATION_PROJECT_NAME="$project" INTEGRATION_HTTP_PORT="$INTEGRATION_HTTP_PORT" docker compose \
     --project-name "$project" \
     --env-file "$ROOT_DIR/tests/integration/integration.env" \
-    --file "$ROOT_DIR/docker-compose.no-rustfs.yml" \
+    --file "$ROOT_DIR/docker-compose.base.yml" \
     --file "$ROOT_DIR/docker-compose.rustfs.yml" \
-    --file "$ROOT_DIR/docker-compose.integration.yml" \
+    --file "$ROOT_DIR/tests/compose/docker-compose.integration.yml" \
     --file "$ROOT_DIR/docker-compose.redis.local.yml" \
     "$@"
 }

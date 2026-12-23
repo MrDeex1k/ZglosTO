@@ -1,7 +1,7 @@
 capability	preferred_package	status	reason	verification
 runtime	expo 58.0.26	REQUIRED	managed native runtime and tooling	pinned and verified on local iOS and Android builds
 ui-runtime	react; react-native	REQUIRED	platform UI	versions dictated by Expo SDK
-styling	nativewind 5.0.0-rc.0; react-native-css 3.1.0-rc.0; tailwindcss 4.3.5	INSTALLED	CSS-first styling and city branding	See SDK_58_MIGRATION.md
+styling	nativewind 5.0.0-rc.0; react-native-css 3.1.0-rc.0; tailwindcss 4.3.5	INSTALLED	CSS-first styling and city branding	See ARCHITECTURE.md
 ui-registry	React Native Reusables patterns	ADOPTED-SOURCE-OWNED	shadcn-like patterns without adding a closed runtime UI kit	local Text, Button, Card, Badge, Input, Label and Separator reviewed in src/components/ui
 ui-primitives	@rn-primitives/*; @rn-primitives/portal	AS-NEEDED	interaction primitives used by selected React Native Reusables components	install only packages required by selected components; verify portals, focus and accessibility
 ui-variants	clsx 2.1.1; tailwind-merge 3.7.1	INSTALLED	class composition and conflict handling for local UI components	kept behind src/lib/cn.ts; CVA not needed for current component set

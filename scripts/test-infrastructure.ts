@@ -986,39 +986,36 @@ test('backend runtime removes TypeScript platform binaries as well as the compil
   assert.match(dockerfile, /verify-production-install/u);
 });
 
-test('gateway receives usable Redis mode and CA variables in both Compose profiles', () => {
-  for (const mode of ['local', 'external']) {
-    const rendered = execFileSync(
-      'docker',
-      [
-        'compose',
-        '--env-file',
-        'tests/integration/integration.env',
-        '-f',
-        'docker-compose.no-rustfs.yml',
-        '-f',
-        `docker-compose.redis.${mode}.yml`,
-        'config',
-        '--format',
-        'json',
-      ],
-      {
-        cwd: root,
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          REDIS_ACL_FILE: 'tests/fixtures/redis/users.acl',
-          REDIS_URL_SECRET_FILE: 'tests/fixtures/redis/url',
-          RATE_LIMIT_HMAC_KEY_SECRET_FILE: 'tests/fixtures/redis/rate-limit-hmac',
-          REDIS_TLS_CA_FILE: '.certs/database/ca.crt',
-        },
+test('gateway receives usable local Redis configuration from the Compose overlay', () => {
+  const rendered = execFileSync(
+    'docker',
+    [
+      'compose',
+      '--env-file',
+      'tests/integration/integration.env',
+      '-f',
+      'docker-compose.base.yml',
+      '-f',
+      'docker-compose.redis.local.yml',
+      'config',
+      '--format',
+      'json',
+    ],
+    {
+      cwd: root,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        REDIS_ACL_FILE: 'tests/fixtures/redis/users.acl',
+        REDIS_URL_SECRET_FILE: 'tests/fixtures/redis/url',
+        RATE_LIMIT_HMAC_KEY_SECRET_FILE: 'tests/fixtures/redis/rate-limit-hmac',
       },
-    );
-    const gateway = JSON.parse(rendered).services.llm_gateway.environment;
-    assert.equal(gateway.REDIS_MODE, mode);
-    assert.equal(gateway.REDIS_URL_FILE, '/run/secrets/redis/url');
-    assert.equal(gateway.REDIS_TLS_CA_PATH, mode === 'local' ? '' : '/run/secrets/redis/ca.crt');
-  }
+    },
+  );
+  const gateway = JSON.parse(rendered).services.llm_gateway.environment;
+  assert.equal(gateway.REDIS_MODE, 'local');
+  assert.equal(gateway.REDIS_URL_FILE, '/run/secrets/redis/url');
+  assert.equal(gateway.REDIS_TLS_CA_PATH, '');
 });
 
 test('storage IAM bootstrap and runtime secrets remain separate in rendered profiles', () => {

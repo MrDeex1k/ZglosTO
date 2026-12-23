@@ -26,7 +26,7 @@
         "scripts/**/*.test.ts",
         "tools/oxlint/anti-slop/index.ts"
       ],
-      "ignoreDependencies": ["sfw", "react", "@babel/core", "@shadcn/lint"]
+      "ignoreDependencies": ["sfw", "@shadcn/lint"]
     },
     "authorization": {
       "entry": ["src/auth.ts", "src/healthcheck.ts"]
@@ -51,7 +51,6 @@
         "e2e/**/*.e2e.ts",
         "metro.config.cjs",
         "plugins/**/*.cjs",
-        "scripts/**/*.{mjs,ts}",
         "src/app/**/*.{ts,tsx}",
         "src/**/*.{android,ios}.{ts,tsx}"
       ],

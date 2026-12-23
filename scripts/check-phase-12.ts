@@ -110,7 +110,7 @@ if (
 const externalProfiles = record(contract.externalProfiles, 'externalProfiles');
 if (
   externalProfiles.runtimeCertification !== 'conditional' ||
-  externalProfiles.configurationValidated !== true
+  externalProfiles.configurationValidated !== 'cluster-only'
 ) {
   fail('external profiles must remain conditional on real providers');
 }

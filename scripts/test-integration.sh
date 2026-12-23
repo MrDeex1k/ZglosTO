@@ -26,13 +26,13 @@ BASE_COMPOSE=(
   docker compose
   --project-name "$PROJECT_NAME"
   --env-file "$ENV_FILE"
-  --file "$ROOT_DIR/docker-compose.no-rustfs.yml"
+  --file "$ROOT_DIR/docker-compose.base.yml"
 )
 
 COMPOSE=(
   "${BASE_COMPOSE[@]}"
   --file "$ROOT_DIR/docker-compose.rustfs.yml"
-  --file "$ROOT_DIR/docker-compose.integration.yml"
+  --file "$ROOT_DIR/tests/compose/docker-compose.integration.yml"
 )
 
 if [ "$REDIS_MODE" = "local" ]; then
@@ -47,7 +47,7 @@ else
 fi
 
 if [ "${INTEGRATION_OBSERVABILITY:-0}" = "1" ]; then
-  COMPOSE+=(--file "$ROOT_DIR/docker-compose.integration.observability.yml")
+  COMPOSE+=(--file "$ROOT_DIR/tests/compose/docker-compose.integration.observability.yml")
 fi
 
 compose() {

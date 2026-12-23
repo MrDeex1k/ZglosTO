@@ -289,14 +289,66 @@ kontenerów — sprawdź wrapper `status`, `smoke` oraz zgłoszenie testowe.
 
 ## Moduły
 
-- Object Storage: `local` (domyślny RustFS) albo `external` (S3/R2);
-- Redis: `disabled`, `local` albo `external`;
-- observability: `disabled`, `local` albo `external`;
-- LLM: `disabled`, `local` albo `external`.
+- Object Storage: `local` (RustFS);
+- Redis: `disabled` albo `local`;
+- observability: `disabled` albo `local`;
+- LLM: `disabled` albo `local`.
 
 Tryb `both` jest zabroniony. Zmiana trybu wymaga kompletnej konfiguracji i sekretów,
-`validate`, a następnie standardowego `deploy`. Całe 54 kombinacje przechodzą statyczną
-walidację; konkretna instalacja uruchamia dokładnie jedną kombinację.
+`validate`, a następnie standardowego `deploy`. Wszystkie 8 kombinacji przechodzi
+statyczną walidację; konkretna instalacja uruchamia dokładnie jedną.
+
+## Własna konfiguracja klienta
+
+Repozytorium zawiera tylko podstawowe pliki Compose. Zewnętrzne S3, Redis, OTLP albo LLM
+dodaje się w kopii repozytorium danego klienta, w osobnej nakładce. Kod aplikacji obsługuje
+te usługi bez zmian.
+
+Przykład dla zewnętrznego S3 lub R2, plik `docker-compose.klient.yml`:
+
+```yaml
+services:
+  backend:
+    networks: [internal-net, object-storage-external-net]
+  media_worker:
+    networks: [internal-net, object-storage-external-net]
+
+networks:
+  object-storage-external-net:
+    driver: bridge
+```
+
+Sieć `internal-net` nie ma wyjścia do internetu, dlatego usługa łącząca się z zewnętrznym
+dostawcą potrzebuje drugiej sieci. Pozostałe moduły wymagają:
+
+| Usługa  | Kontenery z dodatkową siecią              | Konfiguracja                                                                                                                                       |
+| ------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S3 / R2 | `backend`, `media_worker`                 | `S3_ENDPOINT` i `S3_PUBLIC_ENDPOINT` po HTTPS, bez nakładki `storage.local`                                                                        |
+| Redis   | `authorization`, `backend`, `llm_gateway` | `REDIS_MODE=external`, `REDIS_URL_FILE` z adresem `rediss://`, `REDIS_TLS_CA_PATH`; w `authorization` i `backend` także `RATE_LIMIT_HMAC_KEY_FILE` |
+| OTLP    | `otel-collector`                          | `OBSERVABILITY_MODE=external` i `OTEL_*` w aplikacjach; endpoint i nagłówek autoryzacji tylko w Collectorze                                        |
+| LLM     | `llm_gateway`                             | `LLM_RUNTIME=openai-compatible`, `OPENAI_COMPATIBLE_URL`, `OPENAI_COMPATIBLE_MODEL`, `OPENAI_COMPATIBLE_API_KEY_FILE`; wymaga też Redis            |
+
+Poświadczenia montuj jako pliki sekretów z trybem `0440`. Kompletne nakładki dla wszystkich
+czterech usług są w historii Git, na przykład:
+
+```bash
+git show cf58a20:docker-compose.redis.external.yml
+```
+
+Nakładka OTLP używa także pliku `observability/otel-collector-external.yaml` z tej samej rewizji.
+
+`production-compose.sh` odrzuca tryby, których nie zna. Aby wdrażać nakładkę tym skryptem,
+w kopii klienta:
+
+1. dodaj tryb i plik w `deploy/production-compose-modules.json` oraz popraw
+   `supportedCombinationCount`;
+2. dopuść tryb w `require_mode`, dołącz plik w `configure_compose` i sprawdź jego sekrety w
+   `validate_secret_files` w `scripts/production-compose.sh`;
+3. dopuść tryb w `scripts/check-production-compose.ts` i dodaj tam warunki, które ma spełniać;
+4. uruchom `bun run check:production-compose`, a potem `validate` na serwerze.
+
+Testy repozytorium nie obejmują nakładek klientów. Przed wdrożeniem sprawdź połączenie z
+dostawcą, kopię zapasową i odtworzenie na środowisku testowym.
 
 ## Backup, restore i certyfikaty
 

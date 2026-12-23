@@ -88,10 +88,10 @@ configure_compose() {
   REDIS_MODE="$(read_mode REDIS_MODE disabled)"
   OBSERVABILITY_MODE="$(read_mode OBSERVABILITY_MODE disabled)"
   LLM_MODE="$(read_mode LLM_MODE disabled)"
-  require_mode 'Object Storage' "$OBJECT_STORAGE_MODE" local external
-  require_mode Redis "$REDIS_MODE" disabled local external
-  require_mode Observability "$OBSERVABILITY_MODE" disabled local external
-  require_mode LLM "$LLM_MODE" disabled local external
+  require_mode 'Object Storage' "$OBJECT_STORAGE_MODE" local
+  require_mode Redis "$REDIS_MODE" disabled local
+  require_mode Observability "$OBSERVABILITY_MODE" disabled local
+  require_mode LLM "$LLM_MODE" disabled local
 
   unset AUTHORIZATION_IMAGE BACKEND_IMAGE DATABASE_IMAGE FRONTEND_IMAGE \
     LLM_GATEWAY_IMAGE NGINX_IMAGE PGBOUNCER_IMAGE RABBITMQ_IMAGE
@@ -100,7 +100,7 @@ configure_compose() {
     --project-directory "$ROOT_DIR"
     --env-file "$ENV_FILE"
     --env-file "$IMAGES_ENV_FILE"
-    --file "$ROOT_DIR/docker-compose.no-rustfs.yml"
+    --file "$ROOT_DIR/docker-compose.base.yml"
     --file "$ROOT_DIR/docker-compose.production.yml"
   )
 
@@ -109,9 +109,6 @@ configure_compose() {
       append_compose_file docker-compose.storage.local.yml
       external_services+=(rustfs storage_provision)
       ;;
-    external)
-      append_compose_file docker-compose.storage.external.yml
-      ;;
   esac
   case "$REDIS_MODE" in
     disabled) ;;
@@ -119,7 +116,6 @@ configure_compose() {
       append_compose_file docker-compose.redis.local.yml
       external_services+=(redis)
       ;;
-    external) append_compose_file docker-compose.redis.external.yml ;;
   esac
   case "$OBSERVABILITY_MODE" in
     disabled) ;;
@@ -127,15 +123,10 @@ configure_compose() {
       append_compose_file docker-compose.observability.local.yml
       external_services+=(otel-collector prometheus loki tempo alertmanager grafana)
       ;;
-    external)
-      append_compose_file docker-compose.observability.external.yml
-      external_services+=(otel-collector)
-      ;;
   esac
   case "$LLM_MODE" in
     disabled) ;;
     local) append_compose_file docker-compose.llm.yml ;;
-    external) append_compose_file docker-compose.llm.external.yml ;;
   esac
   COMPOSE_CONFIGURED=1
 }
@@ -188,18 +179,9 @@ validate_secret_files() {
       validate_mode_secret_file RATE_LIMIT_HMAC_KEY_SECRET_FILE
       validate_mode_secret_file REDIS_ACL_FILE
       ;;
-    external)
-      validate_mode_secret_file REDIS_URL_SECRET_FILE
-      validate_mode_secret_file RATE_LIMIT_HMAC_KEY_SECRET_FILE
-      validate_mode_secret_file REDIS_TLS_CA_FILE
-      ;;
   esac
   [ "$OBSERVABILITY_MODE" != 'local' ] ||
     validate_mode_secret_file GRAFANA_ADMIN_PASSWORD_FILE
-  [ "$OBSERVABILITY_MODE" != 'external' ] ||
-    validate_mode_secret_file OTEL_EXTERNAL_AUTHORIZATION_FILE
-  [ "$LLM_MODE" != 'external' ] ||
-    validate_mode_secret_file LLM_EXTERNAL_API_KEY_FILE
 }
 
 validate() {

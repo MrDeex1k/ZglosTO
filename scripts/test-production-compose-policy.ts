@@ -55,6 +55,15 @@ try {
     '--object-storage',
     'disabled',
   ]);
+  for (const option of ['--object-storage', '--redis', '--observability', '--llm']) {
+    expectRejected(`client-specific external mode for ${option}`, [
+      environmentFile,
+      '--images-env',
+      'deploy/compose/images.env.example',
+      option,
+      'external',
+    ]);
+  }
   expectRejected('missing image variable', [environmentFile, '--images-env', missingVariable]);
   expectRejected('registry/latest image reference', [
     environmentFile,

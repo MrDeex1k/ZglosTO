@@ -225,7 +225,7 @@ nie jako zaliczony test.
 7. Udowodnić development client na czterech symulatorach/emulatorach oraz iPhonie.
 8. Podłączyć staging HTTPS, auth, White-Label i media.
 9. Wykonać pierwszy checkpoint techniczny.
-10. Dopiero potem rozpocząć pionowe ekrany z `SCREENS.tsv`.
+10. Dopiero potem rozpocząć pionowe ekrany.
 
 ## Źródła
 

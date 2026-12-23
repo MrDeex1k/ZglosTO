@@ -52,15 +52,16 @@ bun run test:white-label-builds
 
 Mobile jest klientem API i nie jest źródłem prawdy dla danych. Backend oraz baza odpowiadają
 za retencję, backup, odtwarzanie, audyt i usuwanie danych. Na urządzeniu pozostają tylko
-SecureStore, kontrolowany cache prywatnych obrazów i cache zapytań opisane w
-[STATE_AND_STORAGE.tsv](STATE_AND_STORAGE.tsv). Wylogowanie i zmiana zakresu sesji czyszczą
+sesja w SecureStore, publiczna konfiguracja i język oraz tymczasowe pliki zdjęć. Pełną listę
+podaje sekcja [Dane na urządzeniu](API_AND_AUTH.md#dane-na-urządzeniu). Wylogowanie i zmiana zakresu sesji czyszczą
 stan prywatny.
 
 Właściciel wdrożenia musi przed produkcją ustalić:
 
 - RPO/RTO, harmonogram backupów i regularny test restore;
 - retencję zgłoszeń, zdjęć, logów i kont;
-- procedurę incydentową oraz osoby z [OWNERS.tsv](OWNERS.tsv);
+- procedurę incydentową oraz osoby odpowiedzialne za bezpieczeństwo, prywatność,
+  infrastrukturę i wydania aplikacji;
 - cykl aktualizacji Expo/React Native i zależności z osobną regresją obu platform;
 - monitoring dostępności API i bezpieczny crash reporting bez PII.
 

@@ -33,7 +33,7 @@
 | R-13 | Store review wymaga zmian prawnych                       | wysoki    | privacy/data declarations przed beta                               |
 | R-14 | Backend nie ma paginacji                                 | średni    | ograniczyć zakres danych lub dodać kontrakt przed skalą            |
 | R-15 | Kontrakt URL/metadanych zdjęć ma otwartą decyzję ADR-008 | wysoki    | zamknąć parser i cache behavior przed private-image implementation |
-| R-16 | NativeWind v5 nadal jest pre-release                     | średni    | rozpocząć od stabilnego v4; v5 dopuścić po stable i checkpointcie  |
+| R-16 | NativeWind v5 nadal jest pre-release                     | średni    | przypięte wersje i build obu platform przed aktualizacją           |
 | R-17 | Skopiowane React Native Reusables mogą dryfować          | średni    | dodawać tylko używane komponenty i przeglądać aktualizacje         |
 
 ## Decyzje zaakceptowane

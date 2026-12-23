@@ -50,9 +50,9 @@ produkcyjny.
 | `minimal`     | lokalny RustFS | `disabled` | `disabled`    | lokalny DMR, Basal 2.0 Mini 1,5B Q5_K_M |
 | `recommended` | lokalny RustFS | `local`    | `disabled`    | `disabled`                              |
 
-Wszystkie 54 kombinacje nadal przechodzą walidację statyczną. Profile external otrzymują
-certyfikację runtime dopiero po wskazaniu rzeczywistych S3/R2, Redis, OTLP albo
-OpenAI-compatible LLM. Tryb obserwowalności `local` może być włączony diagnostycznie podczas
+Wszystkie 8 kombinacji Compose przechodzi walidację statyczną. Profile external mają walidację
+statyczną tylko w Kubernetes/K3s, a na Compose są konfiguracją klienta. Certyfikację runtime
+otrzymują dopiero po wskazaniu rzeczywistych S3/R2, Redis, OTLP albo OpenAI-compatible LLM. Tryb obserwowalności `local` może być włączony diagnostycznie podczas
 load testów, lecz nie zmienia definicji dwóch zatwierdzonych profili.
 
 ## Kroki wykonawcze
