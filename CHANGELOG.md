@@ -5,7 +5,7 @@ historia zmian jest budowana na podstawie komunikatów zgodnych z Conventional C
 
 ## [Unreleased]
 
-## [2.0.0] - 2026-12-21
+## [2.0.0] - 2026-12-23
 
 Wydanie obejmuje wszystkie zmiany od `1.1.0`: klienta Desktop, nowy wygląd WEB i Mobile,
 PostgreSQL 19, transport gotowy na kryptografię postkwantową oraz portal dokumentacji.
