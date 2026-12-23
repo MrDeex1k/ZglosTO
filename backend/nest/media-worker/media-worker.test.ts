@@ -41,7 +41,7 @@ function createRuntime(
   failRabbitMq = false,
 ): {
   consumerCheck: ReturnType<typeof vi.fn<() => Promise<void>>>;
-  cleanupBatch: ReturnType<typeof vi.fn<(signal: AbortSignal) => Promise<void>>>;
+  cleanupBatch: ReturnType<typeof vi.fn<(signal: AbortSignal) => Promise<boolean>>>;
   databaseCheck: ReturnType<typeof vi.fn>;
   loggerSink: MemoryLogSink;
   rabbitMqCheck: ReturnType<typeof vi.fn>;
@@ -64,7 +64,7 @@ function createRuntime(
     parsePlatformEnvironment(process.env),
   );
   const shutdown = new GracefulShutdownRegistry(logger);
-  const cleanupBatch = vi.fn<(signal: AbortSignal) => Promise<void>>(async () => {});
+  const cleanupBatch = vi.fn<(signal: AbortSignal) => Promise<boolean>>(async () => false);
   const runtime = new MediaWorkerRuntime(
     { check: databaseCheck } as never,
     { check: rabbitMqCheck } as never,
@@ -180,6 +180,20 @@ describe('media_worker standalone runtime', () => {
     await shutdown.drain();
   });
 
+  it('drains a full cleanup batch sooner and returns to the idle interval', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'zglosto-media-worker-test-'));
+    temporaryDirectories.push(directory);
+    const { cleanupBatch, runtime, shutdown } = createRuntime(join(directory, 'ready.json'));
+    cleanupBatch.mockResolvedValueOnce(true);
+    vi.useFakeTimers();
+    await runtime.onApplicationBootstrap();
+    await vi.advanceTimersByTimeAsync(65_000);
+    expect(cleanupBatch).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(cleanupBatch).toHaveBeenCalledTimes(2);
+    await shutdown.drain();
+  });
+
   it('keeps probing during a slow cleanup and awaits it on shutdown', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'zglosto-media-worker-test-'));
     temporaryDirectories.push(directory);
@@ -188,8 +202,8 @@ describe('media_worker standalone runtime', () => {
     let finishCleanup: () => void = () => {};
     cleanupBatch.mockImplementationOnce(
       () =>
-        new Promise<void>((resolve) => {
-          finishCleanup = resolve;
+        new Promise<boolean>((resolve) => {
+          finishCleanup = () => resolve(false);
         }),
     );
     vi.useFakeTimers();

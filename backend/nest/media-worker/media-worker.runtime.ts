@@ -104,12 +104,16 @@ export class MediaWorkerRuntime implements OnApplicationBootstrap {
   }
 
   // Cleanup runs apart from the probe so slow Object Storage deletes cannot make readiness stale.
-  private scheduleCleanup(): void {
+  private scheduleCleanup(delayMs = CLEANUP_INTERVAL_MS): void {
     if (this.stopping) return;
     this.cleanupTimer = setTimeout(() => {
       this.cleanupTimer = null;
+      let nextDelay = CLEANUP_INTERVAL_MS;
       this.activeCleanup = this.cleanup
         .cleanupBatch(this.cleanupAbort.signal)
+        .then((fullBatch) => {
+          if (fullBatch) nextDelay = 5_000;
+        })
         .catch((error: unknown) => {
           this.logger.warn(
             {
@@ -121,9 +125,9 @@ export class MediaWorkerRuntime implements OnApplicationBootstrap {
         })
         .finally(() => {
           this.activeCleanup = null;
-          this.scheduleCleanup();
+          this.scheduleCleanup(nextDelay);
         });
-    }, CLEANUP_INTERVAL_MS);
+    }, delayMs);
     this.cleanupTimer.unref();
   }
 

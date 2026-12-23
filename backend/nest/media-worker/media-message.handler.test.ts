@@ -104,7 +104,7 @@ function setup(processError: Error | null = null) {
         : vi.fn(async () => Promise.reject(processError)),
   };
   const sink = new MemorySink();
-  const originalCleanup = { cleanupOne: vi.fn(async () => Promise.resolve()) };
+  const originalCleanup = { cleanupOne: vi.fn(async () => Promise.resolve(true)) };
   const handler = new MediaMessageHandler(
     new CorrelationContext(),
     jobs as unknown as MediaJobRepository,

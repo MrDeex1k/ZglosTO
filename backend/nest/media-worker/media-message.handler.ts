@@ -171,8 +171,7 @@ export class MediaMessageHandler {
       return await this.storage.getObject(objectKey);
     } catch (error: unknown) {
       // A missing object never comes back. A missing bucket is a configuration problem.
-      const missing =
-        isObjectNotFound(error) && !(error instanceof Error && error.name === 'NoSuchBucket');
+      const missing = isObjectNotFound(error);
       throw new MediaProcessingError(
         'storage_read_failed',
         !missing,

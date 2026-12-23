@@ -32,6 +32,16 @@ it('reports a missing uploaded object as a validation error', async () => {
   );
 });
 
+it('keeps a missing bucket as an infrastructure failure', async () => {
+  const missing = new S3ServiceException({
+    $fault: 'client',
+    $metadata: { httpStatusCode: 404 },
+    message: 'No such bucket',
+    name: 'NoSuchBucket',
+  });
+  await expect(verifyWithStorageError(missing)).rejects.toBe(missing);
+});
+
 it('preserves storage failures other than a missing object', async () => {
   const unavailable = new S3ServiceException({
     $fault: 'server',

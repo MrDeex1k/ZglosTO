@@ -4,6 +4,8 @@ import { DatabaseService } from '../modules/database/database.service.ts';
 import { ObjectStorageService } from '../modules/storage/object-storage.service.ts';
 import { StructuredLogger } from '../platform/structured-logger.ts';
 
+const CLEANUP_BATCH_SIZE = 25;
+
 const CleanupRowSchema = z.object({
   id: z.string().uuid(),
   object_key: z.string().min(1),
@@ -21,7 +23,7 @@ export class MediaOriginalCleanupService {
     private readonly storage: ObjectStorageService,
   ) {}
 
-  async cleanupOne(imageId: string, revision: number, objectKey: string): Promise<void> {
+  async cleanupOne(imageId: string, revision: number, objectKey: string): Promise<boolean> {
     try {
       await this.storage.deleteObject(objectKey);
       await this.database.query(
@@ -30,6 +32,7 @@ export class MediaOriginalCleanupService {
          WHERE id = $1 AND revision = $2 AND status = 'ready' AND original_object_key = $3`,
         [imageId, revision, objectKey],
       );
+      return true;
     } catch (error: unknown) {
       this.logger.warn(
         {
@@ -39,34 +42,42 @@ export class MediaOriginalCleanupService {
         },
         MediaOriginalCleanupService.name,
       );
+      return false;
     }
   }
 
-  async cleanupBatch(signal: AbortSignal): Promise<void> {
+  /**
+   * Returns true when a full batch handled at least one item, so more work is likely waiting.
+   * A batch that only failed returns false and waits for the regular interval.
+   */
+  async cleanupBatch(signal: AbortSignal): Promise<boolean> {
     const images = await this.database.query(
       `SELECT id::text, revision, original_object_key AS object_key
        FROM incident_images
        WHERE status = 'ready' AND original_deleted_at IS NULL
        ORDER BY updated_at
-       LIMIT 25`,
+       LIMIT ${CLEANUP_BATCH_SIZE}`,
     );
+    let cleanedImages = 0;
     for (const raw of images.rows) {
-      if (signal.aborted) return;
+      if (signal.aborted) return false;
       const row = CleanupRowSchema.parse(raw);
       // Cleanup is deliberately sequential to cap pressure on small local Object Storage.
       // oxlint-disable-next-line no-await-in-loop
-      await this.cleanupOne(row.id, row.revision, row.object_key);
+      if (await this.cleanupOne(row.id, row.revision, row.object_key)) cleanedImages += 1;
     }
 
+    if (signal.aborted) return false;
     const expired = await this.database.query(
       `SELECT id::text
        FROM image_uploads
        WHERE status = 'pending' AND expires_at <= CURRENT_TIMESTAMP
        ORDER BY expires_at
-       LIMIT 25`,
+       LIMIT ${CLEANUP_BATCH_SIZE}`,
     );
+    let cleanedUploads = 0;
     for (const raw of expired.rows) {
-      if (signal.aborted) return;
+      if (signal.aborted) return false;
       const row = ExpiredUploadRowSchema.parse(raw);
       try {
         // The conditional DELETE obtains the row lock before S3 cleanup. If attachment
@@ -84,6 +95,7 @@ export class MediaOriginalCleanupService {
             await this.storage.deleteObject(ClaimedUploadRowSchema.parse(upload).object_key);
           }
         });
+        cleanedUploads += 1;
       } catch (error: unknown) {
         this.logger.warn(
           {
@@ -95,5 +107,9 @@ export class MediaOriginalCleanupService {
         );
       }
     }
+    return (
+      (images.rows.length === CLEANUP_BATCH_SIZE && cleanedImages > 0) ||
+      (expired.rows.length === CLEANUP_BATCH_SIZE && cleanedUploads > 0)
+    );
   }
 }

@@ -25,8 +25,12 @@ import type {
   StoredObjectSummary,
 } from './object-storage.ts';
 
-export function isObjectNotFound(error: unknown): boolean {
+function isStorageNotFound(error: unknown): boolean {
   return error instanceof S3ServiceException && error.$metadata.httpStatusCode === 404;
+}
+
+export function isObjectNotFound(error: unknown): boolean {
+  return isStorageNotFound(error) && !(error instanceof Error && error.name === 'NoSuchBucket');
 }
 
 function normalizeObjectKey(objectKey: string): string {
@@ -92,7 +96,7 @@ export class S3ObjectStorage implements ObjectStorage {
       await this.checkReadiness();
       return;
     } catch (error) {
-      if (!this.#autoCreateBucket || !isObjectNotFound(error)) {
+      if (!this.#autoCreateBucket || !isStorageNotFound(error)) {
         throw error;
       }
     }
@@ -185,12 +189,24 @@ export class S3ObjectStorage implements ObjectStorage {
 
   async headObject(objectKey: string): Promise<ObjectMetadata> {
     const normalizedKey = normalizeObjectKey(objectKey);
-    const response = await this.#client.send(
-      new HeadObjectCommand({
-        Bucket: this.#bucket,
-        Key: this.#providerKey(normalizedKey),
-      }),
-    );
+    const response = await this.#client
+      .send(
+        new HeadObjectCommand({
+          Bucket: this.#bucket,
+          Key: this.#providerKey(normalizedKey),
+        }),
+      )
+      .catch(async (error: unknown) => {
+        // HEAD can return a bare 404 for either a missing bucket or a missing key.
+        if (isObjectNotFound(error)) {
+          try {
+            await this.checkReadiness();
+          } catch (cause) {
+            throw new Error('Could not verify the object storage bucket', { cause });
+          }
+        }
+        throw error;
+      });
     return {
       checksumSha256: response.Metadata?.['checksum-sha256'] ?? null,
       contentType: response.ContentType ?? null,
