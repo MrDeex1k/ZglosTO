@@ -471,6 +471,8 @@ docs/releases/2.0.0/README.md
 docs/roadmap-overview.md
 docs/screenshots/desktop/operations.png
 docs/screenshots/web/homepage.png
+docs/screenshots/web/white-label-nowy-brzeg.png
+docs/screenshots/web/white-label-warszawa.png
 docs/security/audit-2026-11-13-auth.md
 docs/security/audit-2026-11-13-backend.md
 docs/security/audit-2026-11-13-clients.md
@@ -479,6 +481,7 @@ docs/security/audit-2026-11-13-infrastructure-images.json
 docs/security/audit-2026-11-13-infrastructure.md
 docs/security/audit-2026-11-13-summary.md
 docs/target-white-label-architecture.md
+docs/technical-overview.md
 docs/transport-security.md
 docs/using-mobile-resident.md
 docs/using-mobile-service.md
@@ -581,6 +584,8 @@ frontend/src/hooks/use-incident-mutations.ts
 frontend/src/i18n.test.ts
 frontend/src/i18n.ts
 frontend/src/lib/auth-client.ts
+frontend/src/lib/auth-error.test.ts
+frontend/src/lib/auth-error.ts
 frontend/src/lib/device.test.ts
 frontend/src/lib/device.ts
 frontend/src/lib/google-maps.test.ts
@@ -747,6 +752,8 @@ Mobile/CLIENT_CONFIGURATION.md
 Mobile/CLIENT_HANDOFF.md
 Mobile/CURRENT_STATE.md
 Mobile/demo/assets/bus-roadworks-anonymized.png
+Mobile/demo/assets/pothole-after.jpg
+Mobile/demo/assets/pothole-before.jpg
 Mobile/demo/assets/README.md
 Mobile/DEPENDENCIES.tsv
 Mobile/docker-compose.demo.yml
