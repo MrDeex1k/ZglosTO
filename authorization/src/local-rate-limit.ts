@@ -7,7 +7,8 @@ import { getConnInfo } from '@hono/node-server/conninfo';
 import { addCounter, recordHistogram } from '@zglosto/observability';
 import {
   RateLimitKeyHasher,
-  resolveClientAddress,
+  clientRateLimitKey,
+  resolveClientIp,
   type LocalRateLimiter,
   type LocalRateLimitDecision,
 } from '@zglosto/rate-limiting';
@@ -39,14 +40,15 @@ export function createAuthorizationLocalRateLimitMiddleware(
       return;
     }
 
-    const clientAddress = resolveClientAddress({
+    const clientAddress = resolveClientIp({
       forwardedFor: context.req.header('x-forwarded-for') ?? null,
       peerAddress: peerAddress(context),
       trustedProxyHops: options.trustedProxyHops,
     });
     const decision = options.localRateLimiter.check(
-      keyHasher.hash('authorization:ip', clientAddress),
+      keyHasher.hash('authorization:ip', clientRateLimitKey(clientAddress)),
     );
+    // Better Auth validates a single IP and applies its own IPv6 subnet mask.
     context.set('clientAddress', clientAddress);
     recordAuthorizationRateLimitDecision(decision);
     if (decision.allowed) {

@@ -27,10 +27,14 @@ function normalizedAddress(value: string | null): string | null {
   const ipv4 = unwrapped.startsWith('::ffff:') ? unwrapped.slice('::ffff:'.length) : unwrapped;
   const version = isIP(ipv4);
   if (version === 0) return null;
-  if (version === 4) return ipv4;
+  return ipv4;
+}
+
+export function clientRateLimitKey(address: string): string {
+  if (!address.includes(':')) return address;
   // Group IPv6 clients by their /64 prefix so a single allocation cannot bypass per-IP limits.
-  const groups = expandIpv6Groups(ipv4);
-  return groups === null ? ipv4 : `${groups.slice(0, 4).join(':')}::/64`;
+  const groups = expandIpv6Groups(address);
+  return groups === null ? address : `${groups.slice(0, 4).join(':')}::/64`;
 }
 
 export interface ClientAddressInput {
@@ -40,6 +44,10 @@ export interface ClientAddressInput {
 }
 
 export function resolveClientAddress(input: ClientAddressInput): string {
+  return clientRateLimitKey(resolveClientIp(input));
+}
+
+export function resolveClientIp(input: ClientAddressInput): string {
   if (!Number.isInteger(input.trustedProxyHops) || input.trustedProxyHops <= 0) {
     throw new Error('trustedProxyHops must be a positive integer');
   }
@@ -48,9 +56,7 @@ export function resolveClientAddress(input: ClientAddressInput): string {
   if (peerAddress === null) return 'unknown';
   if (input.forwardedFor === null) return peerAddress;
 
-  const forwardedAddresses = (input.forwardedFor ?? '')
-    .split(',')
-    .map((address) => normalizedAddress(address));
+  const forwardedAddresses = input.forwardedFor.split(',').map(normalizedAddress);
   const chain = [...forwardedAddresses, peerAddress];
   const clientIndex = chain.length - input.trustedProxyHops - 1;
   // Invalid or missing proxy slots must never shift attacker-controlled entries
