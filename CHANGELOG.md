@@ -36,7 +36,8 @@ Zakres i warunki wydania opisuje [dokument 2.0.0](docs/releases/2.0.0/README.md)
 - stronicowanie list zgłoszeń i klucze idempotencji chroniące przed podwójnym zgłoszeniem;
 - prywatną diagnostykę decyzji klasyfikatora LLM;
 - testy przeglądarkowe Flashwright dla WEB i Desktop oraz regresję e2e Mobile;
-- codzienne usuwanie wygasłych sesji, weryfikacji, wpisów outbox i potwierdzeń zgłoszeń;
+- usuwanie wygasłych sesji, weryfikacji, wpisów outbox i potwierdzeń zgłoszeń w partiach
+  co 5 minut;
 - opcjonalne drugie repozytorium pgBackRest w S3 i nakładkę TLS dla lokalnego Redis;
 - [przewodnik wdrożenia infrastruktury](docs/deployment-infrastructure-guide.md).
 
@@ -69,6 +70,10 @@ Zakres i warunki wydania opisuje [dokument 2.0.0](docs/releases/2.0.0/README.md)
 - usługi kończą zbyt długie zapytania do bazy i połączenia ze storage;
 - konsument RabbitMQ anulowany przez broker wznawia pracę na nowym kanale, a healthcheck
   zgłasza jego brak;
+- administrator zapisuje status i flagę sprawdzenia jednym żądaniem, a zmiana wprowadzona
+  w międzyczasie przez inną osobę kończy się komunikatem o konflikcie zamiast nadpisania;
+- zaległe oryginały zdjęć i porzucone wysyłki są usuwane kolejnymi partiami bez czekania na
+  pełny interwał, a awaria storage nie wywołuje ciągłych ponowień;
 - formularz zgłoszenia otwarty przed wczytaniem sesji nie traci wpisanych danych;
 - zmiana służby przez administratora zawsze odświeża publiczną listę zgłoszeń;
 - uprawnienia dopasowują adres e-mail bez względu na wielkość liter;
