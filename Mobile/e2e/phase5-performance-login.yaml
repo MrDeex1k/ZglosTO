@@ -48,6 +48,6 @@ appId: pl.zglosto.app
 - assertVisible: 'roads'
 - assertVisible: 'Wszystkie \(20[0-9]\)'
 - assertVisible: 'Zgłoszone \(100\)'
-- assertVisible: 'W realizacji \(6[0-9]\)'
-- assertVisible: 'Rozwiązane \(40\)'
+- assertVisible: 'W naprawie \(6[0-9]\)'
+- assertVisible: 'Naprawione \(40\)'
 - assertVisible: 'Widoczne: 20[0-9] z 20[0-9]'

@@ -171,21 +171,21 @@ function ReadyServiceHome({
           active={filter === 'reported'}
           count={counts.reported}
           filter="reported"
-          label={t(($) => $.mobile.service.filters.reported)}
+          label={t(($) => $.incidents.status.reported)}
           onPress={() => setFilter('reported')}
         />
         <FilterButton
           active={filter === 'in_progress'}
           count={counts.in_progress}
           filter="in_progress"
-          label={t(($) => $.mobile.service.filters.inProgress)}
+          label={t(($) => $.incidents.status.inProgress)}
           onPress={() => setFilter('in_progress')}
         />
         <FilterButton
           active={filter === 'resolved'}
           count={counts.resolved}
           filter="resolved"
-          label={t(($) => $.mobile.service.filters.resolved)}
+          label={t(($) => $.incidents.status.resolved)}
           onPress={() => setFilter('resolved')}
         />
       </View>

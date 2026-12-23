@@ -77,6 +77,8 @@ Zakres i warunki wydania opisuje [dokument 2.0.0](docs/releases/2.0.0/README.md)
 - zaległe oryginały zdjęć i porzucone wysyłki są usuwane kolejnymi partiami bez czekania na
   pełny interwał, a awaria storage nie wywołuje ciągłych ponowień;
 - aplikacje WEB, Desktop i Mobile pokazują daty zgłoszeń w czasie polskim zamiast w UTC;
+- filtry i daty w Mobile używają tych samych nazw statusów co WEB: „Zgłoszone”, „W naprawie”
+  i „Naprawione”;
 - logowanie i rejestracja w WEB pokazują przetłumaczony komunikat o błędzie zamiast
   technicznego angielskiego tekstu z serwera;
 - pola formularzy w Mobile na Androidzie mają ten sam odstęp tekstu od krawędzi co na iOS;

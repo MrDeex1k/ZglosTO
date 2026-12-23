@@ -51,8 +51,8 @@ appId: pl.zglosto.app
 - assertVisible: 'roads'
 - assertVisible: 'Wszystkie \(14\)'
 - assertVisible: 'Zgłoszone \(5\)'
-- assertVisible: 'W realizacji \(6\)'
-- assertVisible: 'Rozwiązane \(3\)'
+- assertVisible: 'W naprawie \(6\)'
+- assertVisible: 'Naprawione \(3\)'
 - assertVisible: 'Widoczne: 14 z 14'
 - assertNotVisible: '.*QUEUE-B-.*'
 - tapOn:
@@ -72,9 +72,9 @@ appId: pl.zglosto.app
     timeout: 15000
 - scrollUntilVisible:
     element:
-      text: 'W trakcie naprawy'
+      text: 'W naprawie'
     direction: DOWN
-- tapOn: 'W trakcie naprawy'
+- tapOn: 'W naprawie'
 - extendedWaitUntil:
     visible: 'Status zgłoszenia został zapisany.'
     timeout: 15000

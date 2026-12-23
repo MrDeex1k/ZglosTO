@@ -27,17 +27,17 @@ tags:
     timeout: 15000
 - scrollUntilVisible:
     element:
-      text: 'Naprawiony'
+      text: 'Naprawione'
     direction: DOWN
-- tapOn: 'Naprawiony'
+- tapOn: 'Naprawione'
 - extendedWaitUntil:
     visible: 'Status zgłoszenia został zapisany.'
     timeout: 15000
 - scrollUntilVisible:
     element:
-      text: 'W TRAKCIE NAPRAWY'
+      text: 'W naprawie'
     direction: DOWN
-- tapOn: 'W TRAKCIE NAPRAWY'
+- tapOn: 'W naprawie'
 - extendedWaitUntil:
     visible: 'Status zgłoszenia został zapisany.'
     timeout: 15000

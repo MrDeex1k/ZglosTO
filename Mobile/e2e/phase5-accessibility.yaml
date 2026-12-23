@@ -22,8 +22,8 @@ appId: pl.zglosto.app
     element:
       text: 'Działania służby'
     direction: DOWN
-- assertVisible: 'Zgłoszony'
-- assertVisible: 'W trakcie naprawy'
-- assertVisible: 'Naprawiony'
+- assertVisible: 'Zgłoszone'
+- assertVisible: 'W naprawie'
+- assertVisible: 'Naprawione'
 - assertVisible:
     id: 'service-toggle-verification'

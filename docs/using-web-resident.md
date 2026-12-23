@@ -7,7 +7,7 @@ telefonicznego kanału pomocy, nie czekaj na obsługę zgłoszenia w aplikacji.
 
 ## Zobacz rozwiązane sprawy
 
-Na stronie głównej w sekcji „Ostatnio naprawione” widać publiczne, rozwiązane zgłoszenia.
+Na stronie głównej w sekcji „Ostatnio rozwiązane zgłoszenia” widać publiczne, rozwiązane zgłoszenia.
 Otwórz kartę, aby zobaczyć adres, opis, służbę, datę i dostępne zdjęcia. Ten widok nie
 pokazuje prywatnej kolejki spraw oczekujących. Przycisk „Wczytaj więcej” rozwija listę
 w ramach publicznego zestawu zwróconego przez serwer.
@@ -34,8 +34,8 @@ Dokładne znaczenie komunikatów opisuje [przyjęcie zgłoszenia](incident-accep
 Z nagłówka przejdź do logowania, a stamtąd do rejestracji. Formularz rejestracji wymaga
 imienia, e-maila, hasła oraz zaakceptowania wskazanych zasad prywatności i warunków.
 Po zalogowaniu użyj „Panel Mieszkańca”, aby otworzyć prywatną listę swoich zgłoszeń i
-szczegóły wybranej sprawy. Status może być oznaczony jako zgłoszony, w trakcie realizacji
-lub naprawiony.
+szczegóły wybranej sprawy. Status może być oznaczony jako „Zgłoszone”, „W naprawie”
+lub „Naprawione”.
 
 Potwierdź adres e-mail, jeśli panel o to prosi. Dopiero weryfikacja pozwala przypisać
 do konta wcześniejsze anonimowe zgłoszenia wysłane z tego samego adresu. Samo wpisanie
