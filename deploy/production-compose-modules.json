@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "phase": "11.10",
   "status": "implemented",
-  "baseFiles": ["docker-compose.no-rustfs.yml", "docker-compose.production.yml"],
+  "baseFiles": ["docker-compose.base.yml", "docker-compose.production.yml"],
   "imageEnvironment": {
     "defaultFile": ".state/production-build/candidate/images.env",
     "manifestFile": ".state/production-build/candidate/manifest.json",
@@ -29,10 +29,6 @@
       "local": {
         "files": ["docker-compose.storage.local.yml"],
         "services": ["rustfs", "storage_provision"]
-      },
-      "external": {
-        "files": ["docker-compose.storage.external.yml"],
-        "services": []
       }
     },
     "redis": {
@@ -44,10 +40,6 @@
       "local": {
         "files": ["docker-compose.redis.local.yml"],
         "services": ["redis"]
-      },
-      "external": {
-        "files": ["docker-compose.redis.external.yml"],
-        "services": []
       }
     },
     "observability": {
@@ -59,10 +51,6 @@
       "local": {
         "files": ["docker-compose.observability.local.yml"],
         "services": ["alertmanager", "grafana", "loki", "otel-collector", "prometheus", "tempo"]
-      },
-      "external": {
-        "files": ["docker-compose.observability.external.yml"],
-        "services": ["otel-collector"]
       }
     },
     "llm": {
@@ -74,13 +62,9 @@
       "local": {
         "files": ["docker-compose.llm.yml"],
         "services": []
-      },
-      "external": {
-        "files": ["docker-compose.llm.external.yml"],
-        "services": []
       }
     }
   },
   "forbiddenMode": "both",
-  "supportedCombinationCount": 54
+  "supportedCombinationCount": 8
 }

@@ -22,7 +22,6 @@ import {
   parseServiceStatisticRow,
   parseServiceIncidentListRow,
   parseUpdatedUserPermissionsRow,
-  parseUserIdRow,
 } from '../../../lib/database-records.ts';
 import {
   INCIDENT_IMAGE_JOINS,
@@ -200,7 +199,8 @@ export class PostgresIncidentAdapter extends IncidentDomainPort {
     await this.ready();
     const result = await this.database.query(
       `${INCIDENT_LIST_SELECT}
-       ORDER BY i.data_zgloszenia DESC, i.godzina_zgloszenia DESC`,
+       ORDER BY i.data_zgloszenia DESC, i.godzina_zgloszenia DESC, i.id_zgloszenia DESC
+       LIMIT 500`,
     );
     return result.rows.map((row, index) => parseIncidentListRow(row, `adminIncidents[${index}]`));
   }
@@ -223,7 +223,8 @@ export class PostgresIncidentAdapter extends IncidentDomainPort {
     const result = await this.database.query(
       `${INCIDENT_LIST_SELECT}
        WHERE i.reporter_user_id = $1
-       ORDER BY i.data_zgloszenia DESC, i.godzina_zgloszenia DESC`,
+       ORDER BY i.data_zgloszenia DESC, i.godzina_zgloszenia DESC, i.id_zgloszenia DESC
+       LIMIT 500`,
       [userId],
     );
     return result.rows.map((row, index) =>
@@ -269,9 +270,16 @@ export class PostgresIncidentAdapter extends IncidentDomainPort {
   async listServiceIncidents(serviceKey: string): Promise<readonly ServiceIncidentListItemDto[]> {
     await this.ready();
     const result = await this.database.query(
-      `${INCIDENT_LIST_SELECT}
-       WHERE i.service_key = $1
-       ORDER BY i.status_incydentu, i.data_zgloszenia`,
+      `WITH newest AS (
+         SELECT i.* FROM incydenty i WHERE i.service_key = $1
+         ORDER BY i.data_zgloszenia DESC, i.godzina_zgloszenia DESC, i.id_zgloszenia DESC
+         LIMIT 500
+       )
+       ${INCIDENT_LIST_COLUMNS}
+       FROM newest i
+       ${INCIDENT_IMAGE_JOINS}
+       ORDER BY i.status_incydentu, i.data_zgloszenia DESC,
+                i.godzina_zgloszenia DESC, i.id_zgloszenia DESC`,
       [serviceKey],
     );
     return result.rows.map((row, index) =>
@@ -279,8 +287,8 @@ export class PostgresIncidentAdapter extends IncidentDomainPort {
     );
   }
 
-  pageAdminIncidents(page: IncidentPageRequest): Promise<IncidentPage<CurrentIncidentListItemDto>> {
-    return this.listPage(page, null, parseIncidentListRow);
+  pageAdminIncidents(page: IncidentPageRequest): Promise<IncidentPage<ServiceIncidentListItemDto>> {
+    return this.listPage(page, null, parseServiceIncidentListRow);
   }
 
   pageResidentIncidents(
@@ -374,6 +382,23 @@ export class PostgresIncidentAdapter extends IncidentDomainPort {
     );
   }
 
+  async updateAdminIncidentState(
+    incidentId: string,
+    status: IncidentStatusCode,
+    verified: boolean,
+    expectedRevision: number,
+  ): Promise<ServiceIncidentMutationResult> {
+    await this.ready();
+    return this.updateVersionedIncident(
+      `UPDATE incydenty ${INCIDENT_STATUS_UPDATE}, sprawdzenie_incydentu = $2
+       WHERE id_zgloszenia = $3 AND revision = $4
+       RETURNING id_zgloszenia, revision`,
+      [status, verified, incidentId, expectedRevision],
+      incidentId,
+      null,
+    );
+  }
+
   async updateAdminIncidentStatus(
     incidentId: string,
     status: IncidentStatusCode,
@@ -405,7 +430,7 @@ export class PostgresIncidentAdapter extends IncidentDomainPort {
     expectedRevision: number,
   ): Promise<ServiceIncidentMutationResult> {
     await this.ready();
-    return this.updateVersionedServiceIncident(
+    return this.updateVersionedIncident(
       `UPDATE incydenty SET service_key = $1, revision = revision + 1
        WHERE id_zgloszenia = $2 AND service_key = $3 AND revision = $4
        RETURNING id_zgloszenia, revision`,
@@ -422,7 +447,7 @@ export class PostgresIncidentAdapter extends IncidentDomainPort {
     expectedRevision: number,
   ): Promise<ServiceIncidentMutationResult> {
     await this.ready();
-    return this.updateVersionedServiceIncident(
+    return this.updateVersionedIncident(
       `UPDATE incydenty ${INCIDENT_STATUS_UPDATE}
        WHERE id_zgloszenia = $2 AND service_key = $3 AND revision = $4
        RETURNING id_zgloszenia, revision`,
@@ -439,7 +464,7 @@ export class PostgresIncidentAdapter extends IncidentDomainPort {
     expectedRevision: number,
   ): Promise<ServiceIncidentMutationResult> {
     await this.ready();
-    return this.updateVersionedServiceIncident(
+    return this.updateVersionedIncident(
       `UPDATE incydenty SET sprawdzenie_incydentu = $1, revision = revision + 1
        WHERE id_zgloszenia = $2 AND service_key = $3 AND revision = $4
        RETURNING id_zgloszenia, revision`,
@@ -453,18 +478,15 @@ export class PostgresIncidentAdapter extends IncidentDomainPort {
     command: UpdateUserPermissionsCommand,
   ): Promise<UpdatedUserPermissions | null> {
     await this.ready();
-    const userResult = await this.database.query('SELECT id FROM "user" WHERE email = $1', [
-      command.email,
-    ]);
-    const userRow = userResult.rows[0] ?? null;
-    if (userRow === null) return null;
-    const userId = parseUserIdRow(userRow, 'betterAuthUser');
+    // The scalar subquery fails instead of updating several accounts that differ only by case.
     const result = await this.database.query(
       `UPDATE uzytkownicy
        SET uprawnienia = $1, service_key = $2
-       WHERE id_uzytkownika = $3
+       WHERE id_uzytkownika = (
+         SELECT id FROM "user" WHERE LOWER(email) = LOWER(BTRIM($3))
+       )
        RETURNING id_uzytkownika, uprawnienia, service_key AS "serviceKey"`,
-      [command.role, command.serviceKey, userId],
+      [command.role, command.serviceKey, command.email],
     );
     const row = result.rows[0] ?? null;
     return row === null ? null : parseUpdatedUserPermissionsRow(row, 'updatedUserPermissions');
@@ -509,11 +531,11 @@ export class PostgresIncidentAdapter extends IncidentDomainPort {
     });
   }
 
-  private updateVersionedServiceIncident(
+  private updateVersionedIncident(
     query: string,
     parameters: readonly (string | boolean | number)[],
     incidentId: string,
-    serviceKey: string,
+    serviceKey: string | null,
   ): Promise<ServiceIncidentMutationResult> {
     return this.database.transaction(async (client) => {
       const result = await client.query(query, parameters);
@@ -536,8 +558,10 @@ export class PostgresIncidentAdapter extends IncidentDomainPort {
         };
       }
       const current = await client.query(
-        'SELECT revision FROM incydenty WHERE id_zgloszenia = $1 AND service_key = $2',
-        [incidentId, serviceKey],
+        serviceKey === null
+          ? 'SELECT revision FROM incydenty WHERE id_zgloszenia = $1'
+          : 'SELECT revision FROM incydenty WHERE id_zgloszenia = $1 AND service_key = $2',
+        serviceKey === null ? [incidentId] : [incidentId, serviceKey],
       );
       return current.rows.length === 0 ? { kind: 'not-found' } : { kind: 'conflict' };
     });

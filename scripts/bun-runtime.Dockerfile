@@ -5,4 +5,4 @@ WORKDIR /app
 COPY . .
 RUN bun install --frozen-lockfile --ignore-scripts \
  && bun run --filter './packages/*' build
-CMD ["sh", "-c", "bun scripts/bun-phase1-probe.ts && bun scripts/bun-phase1-otel-probe.ts --sigterm"]
+CMD ["sh", "-c", "bun scripts/bun-runtime-probe.ts && bun scripts/bun-otel-probe.ts --sigterm"]

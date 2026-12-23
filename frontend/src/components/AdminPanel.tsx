@@ -29,7 +29,7 @@ import {
   incidentQueryKeys,
 } from '../queries/incidents';
 import { updateUserPermissions } from '../services/api';
-import type { Incident } from '../types/incident';
+import type { VersionedIncident } from '../types/incident';
 import { AdminIncidentDialog } from './AdminIncidentDialog';
 import { FieldErrors } from './forms/field-errors';
 import { fieldErrorProps } from '../forms/field-a11y';
@@ -120,16 +120,16 @@ function AdminNavigation({
 interface IncidentListViewProps {
   title: string;
   description: string;
-  incidents: Incident[];
-  selectedIncident: Incident | null;
+  incidents: VersionedIncident[];
+  selectedIncident: VersionedIncident | null;
   showStatusFilters: boolean;
   statusFilter: 'ALL' | IncidentStatusCode;
   statistics: readonly ServiceIncidentStatisticsItem[] | undefined;
   pagination: IncidentPagination;
-  onSelect: (incident: Incident | null) => void;
+  onSelect: (incident: VersionedIncident | null) => void;
   onFilterChange: (filter: 'ALL' | IncidentStatusCode) => void;
   onUpdateService: (incidentId: string, service: string) => Promise<void>;
-  onUpdate: (incident: Incident, values: IncidentStatusFormValues) => Promise<void>;
+  onUpdate: (incident: VersionedIncident, values: IncidentStatusFormValues) => Promise<void>;
 }
 
 function IncidentListView({
@@ -153,7 +153,7 @@ function IncidentListView({
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pt-8 pb-6 lg:px-10 lg:py-12">
       <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-foreground">
             {title}
             {total === undefined ? null : (
@@ -382,7 +382,7 @@ function PermissionsView() {
 export function AdminPanel({ owner }: { owner: string }) {
   const { t } = useTranslation();
   const [view, setView] = useState<AdminView>('all');
-  const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
+  const [selectedIncident, setSelectedIncident] = useState<VersionedIncident | null>(null);
   const [statusFilter, setStatusFilter] = useState<'ALL' | IncidentStatusCode>('ALL');
   const statusMutation = useAdminIncidentStatusMutation();
   const serviceMutation = useAdminIncidentServiceMutation(owner);
@@ -403,7 +403,7 @@ export function AdminPanel({ owner }: { owner: string }) {
     setStatusFilter('ALL');
     setSelectedIncident(null);
   };
-  const updateIncident = async (incident: Incident, values: IncidentStatusFormValues) => {
+  const updateIncident = async (incident: VersionedIncident, values: IncidentStatusFormValues) => {
     await statusMutation.mutateAsync({ incident, values });
   };
   const updateService = async (incidentId: string, service: string) => {

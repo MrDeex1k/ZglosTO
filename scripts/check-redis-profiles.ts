@@ -2,7 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 type JsonRecord = Record<string, unknown>;
-type RedisMode = 'disabled' | 'external' | 'local';
+type ComposeRedisMode = 'disabled' | 'local';
+type RedisMode = ComposeRedisMode | 'external';
 
 function fail(message: string): never {
   throw new Error(`Redis profile policy failed: ${message}`);
@@ -44,7 +45,6 @@ function compose(files: string[], environmentFile = '.env.example'): JsonRecord 
       ...process.env,
       RATE_LIMIT_HMAC_KEY_SECRET_FILE: 'tests/fixtures/redis/rate-limit-hmac',
       REDIS_ACL_FILE: 'tests/fixtures/redis/users.acl',
-      REDIS_TLS_CA_FILE: 'tests/fixtures/redis/ca.crt',
       REDIS_URL_SECRET_FILE: 'tests/fixtures/redis/url',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -81,7 +81,7 @@ function composeEnvironment(service: JsonRecord, path: string): JsonRecord {
   return record(service.environment, `${path}.environment`);
 }
 
-function validateComposeApplications(mode: RedisMode, services: JsonRecord): void {
+function validateComposeApplications(mode: ComposeRedisMode, services: JsonRecord): void {
   for (const serviceName of ['authorization', 'backend']) {
     const service = record(services[serviceName], `services.${serviceName}`);
     const environment = composeEnvironment(service, `services.${serviceName}`);
@@ -107,13 +107,10 @@ function validateComposeApplications(mode: RedisMode, services: JsonRecord): voi
     for (const target of ['/run/secrets/redis/url', '/run/secrets/redis/rate-limit-hmac']) {
       if (!targets.includes(target)) fail(`Compose ${mode}/${serviceName} lacks ${target}`);
     }
-    if (mode === 'external' && !targets.includes('/run/secrets/redis/ca.crt')) {
-      fail(`Compose external/${serviceName} lacks the Redis CA`);
-    }
   }
 }
 
-function validateCompose(mode: RedisMode, files: string[], expectedImage: string): void {
+function validateCompose(mode: ComposeRedisMode, files: string[], expectedImage: string): void {
   const rendered = compose(files);
   const services = composeServices(rendered);
   validateComposeApplications(mode, services);
@@ -131,13 +128,6 @@ function validateCompose(mode: RedisMode, files: string[], expectedImage: string
     }
   } else if (redis !== null) {
     fail(`Compose ${mode} unexpectedly contains a Redis workload`);
-  }
-
-  if (mode === 'external') {
-    const networks = record(rendered.networks, 'compose.networks');
-    if (!Object.hasOwn(networks, 'redis-external-net')) {
-      fail('Compose external lacks the dedicated Redis egress network');
-    }
   }
 }
 
@@ -235,7 +225,10 @@ const modes = record(contract.modes, 'contract.modes');
 
 for (const mode of ['disabled', 'local', 'external'] as const) {
   const definition = record(modes[mode], `modes.${mode}`);
-  validateCompose(mode, stringArray(definition.compose, `modes.${mode}.compose`), expectedImage);
+  // External Redis on Compose needs a client-specific overlay; clusters keep the full matrix.
+  if (mode !== 'external') {
+    validateCompose(mode, stringArray(definition.compose, `modes.${mode}.compose`), expectedImage);
+  }
   const clusters = record(definition.clusters, `modes.${mode}.clusters`);
   for (const platform of ['kubernetes', 'k3s'] as const) {
     validateCluster(
@@ -248,11 +241,7 @@ for (const mode of ['disabled', 'local', 'external'] as const) {
 }
 
 const productionLocal = compose(
-  [
-    'docker-compose.no-rustfs.yml',
-    'docker-compose.production.yml',
-    'docker-compose.redis.local.yml',
-  ],
+  ['docker-compose.base.yml', 'docker-compose.production.yml', 'docker-compose.redis.local.yml'],
   '.env.production.example',
 );
 const productionRedis = record(composeServices(productionLocal).redis, 'production.services.redis');
@@ -268,5 +257,5 @@ if (
 }
 
 console.log(
-  'Redis profile policy OK: disabled, local and external are isolated and consistent across Compose, Kubernetes and K3s.',
+  'Redis profile policy OK: disabled and local on Compose, plus external on Kubernetes and K3s, are isolated and consistent.',
 );

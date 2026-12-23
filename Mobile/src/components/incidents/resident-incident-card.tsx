@@ -1,5 +1,6 @@
 import { Pressable, View } from '@/components/ui/native';
 import type { CurrentIncidentListItemDto, PublicWhiteLabelConfig } from '@zglosto/contracts';
+import { DEPLOYMENT_TIMEZONE, formatDateTime } from '@zglosto/i18n';
 import { Link } from 'expo-router';
 
 import { useTranslation } from 'react-i18next';
@@ -60,14 +61,14 @@ export function ResidentIncidentCard({ config, incident }: ResidentIncidentCardP
             <View className="flex-row justify-between gap-4">
               <Text variant="caption">{t(($) => $.mobile.resident.reportedAt)}</Text>
               <Text className="shrink text-right font-semibold">
-                {incident.data_godzina_zgloszenia}
+                {formatDateTime(incident.data_godzina_zgloszenia, locale, DEPLOYMENT_TIMEZONE)}
               </Text>
             </View>
             {incident.data_godzina_rozwiazania === null ? null : (
               <View className="flex-row justify-between gap-4">
                 <Text variant="caption">{t(($) => $.mobile.resident.resolvedAt)}</Text>
                 <Text className="shrink text-right font-semibold">
-                  {incident.data_godzina_rozwiazania}
+                  {formatDateTime(incident.data_godzina_rozwiazania, locale, DEPLOYMENT_TIMEZONE)}
                 </Text>
               </View>
             )}

@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import { ensureDashboardIncidentData } from '../app/dashboard-query-options';
 import { requireUserRole } from '../app/router-auth';
-import { ServiceDashboardRouteView } from '../app/route-views';
+import { ServiceDashboardRouteView } from '../app/route-views/service-dashboard';
 import { IncidentRouteError } from '../components/IncidentRouteError';
 
 export const Route = createFileRoute('/_app/dashboard/sluzby')({

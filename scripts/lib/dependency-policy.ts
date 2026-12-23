@@ -54,11 +54,28 @@ export function validateRelease(
   if (record.versions[version].deprecated)
     throw new Error(`Deprecated release: ${name}@${version}`);
 }
-export function assertCleanAudit(status: number | null, stdout: string): void {
+function isAcceptedAdvisory(advisory: unknown, acceptedAdvisories: readonly string[]): boolean {
+  if (!advisory || typeof advisory !== 'object' || !('url' in advisory)) return false;
+  return acceptedAdvisories.some((id) => advisory.url === `https://github.com/advisories/${id}`);
+}
+// `bun audit --json` applies --ignore to the exit code only and still lists the advisory.
+export function assertCleanAudit(
+  status: number | null,
+  stdout: string,
+  acceptedAdvisories: readonly string[] = [],
+): void {
   const audit: unknown = JSON.parse(stdout);
   if (!audit || typeof audit !== 'object' || Array.isArray(audit))
     throw new Error('Invalid Bun audit response');
   if (status !== 0) throw new Error(`Bun audit failed (exit ${String(status)})`);
-  if (Object.keys(audit).length !== 0)
-    throw new Error(`Production advisories or registry error: ${Object.keys(audit).join(', ')}`);
+  const blocking = Object.entries(audit).filter(
+    ([, advisories]: [string, unknown]) =>
+      !Array.isArray(advisories) ||
+      advisories.length === 0 ||
+      !advisories.every((advisory) => isAcceptedAdvisory(advisory, acceptedAdvisories)),
+  );
+  if (blocking.length !== 0)
+    throw new Error(
+      `Production advisories or registry error: ${blocking.map(([name]) => name).join(', ')}`,
+    );
 }

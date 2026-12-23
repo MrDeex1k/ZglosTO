@@ -177,6 +177,14 @@ test('test email outbox is unavailable in production', async () => {
   ).toBe(404);
 });
 
+test('passes a valid IPv6 address to Better Auth without a CIDR suffix', async () => {
+  await app.request('/api/auth/get-session', {
+    headers: { 'x-forwarded-for': '2001:db8:1234:5678::42' },
+  });
+  const forwarded = mocks.handler.mock.calls[0]?.[0] as Request | null;
+  expect(forwarded?.headers.get('x-zglosto-client-ip')).toBe('2001:db8:1234:5678::42');
+});
+
 test('overwrites a client-supplied internal IP header before Better Auth', async () => {
   const response = await app.request('/api/auth/get-session', {
     headers: {

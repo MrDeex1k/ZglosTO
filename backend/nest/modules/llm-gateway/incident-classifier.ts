@@ -1,6 +1,6 @@
 import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { addCounter, recordHistogram } from '@zglosto/observability';
-import { validateLlmEnvironment } from '../../../config/env.ts';
+import { validateLlmEnvironment, type LlmEnvironment } from '../../../config/env.ts';
 import { classifyIncident, type IncidentClassification } from '../../../lib/llm-classification.ts';
 import { createLlmGatewayClient, type LlmGatewayClient } from '../../../lib/llm-gateway-client.ts';
 
@@ -14,17 +14,19 @@ export abstract class IncidentClassifier {
 @Injectable()
 export class LlmGatewayIncidentClassifier extends IncidentClassifier implements OnModuleDestroy {
   #client: LlmGatewayClient | null = null;
+  #environment: LlmEnvironment | null = null;
 
   onModuleDestroy(): void {
     this.#client?.close();
     this.#client = null;
+    this.#environment = null;
   }
 
   async classify(
     description: string,
     requestedServiceKey: string,
   ): Promise<IncidentClassification> {
-    const environment = validateLlmEnvironment();
+    const environment = (this.#environment ??= validateLlmEnvironment());
     this.#client ??= createLlmGatewayClient(environment);
     const startedAt = performance.now();
     try {

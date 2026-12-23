@@ -7,7 +7,8 @@ rate limitingu, cache publicznej listy incydentów i krótkie dzierżawy chroni�
 stampede. Nie przechowuje sesji Better Auth, danych domenowych ani zadań RabbitMQ i nie
 jest objęty backupem danych biznesowych.
 
-Obsługiwane są dokładnie trzy tryby:
+Obsługiwane są dokładnie trzy tryby. Kubernetes i K3s mają gotowe profile dla wszystkich,
+a Compose dla `disabled` i `local`:
 
 | Tryb       | Zastosowanie                                                   |
 | ---------- | -------------------------------------------------------------- |
@@ -18,6 +19,37 @@ Obsługiwane są dokładnie trzy tryby:
 Zmiana trybu jest zmianą deploymentu. Wymaga podmiany konfiguracji i kontrolowanego
 restartu Authorization oraz backendu; nie wykonuje się jej dynamicznie w działającym
 procesie.
+
+## Kontrakt cache i limitów
+
+| Tryb                 | Limity żądań                            | Cache publicznej listy               |
+| -------------------- | --------------------------------------- | ------------------------------------ |
+| `disabled`           | tylko lokalne, dla jednej repliki       | Nginx przez 900 s                    |
+| `local` i `external` | lokalne oraz wspólne dla replik w Redis | Redis przez 900 s i Nginx przez 30 s |
+
+**Limity żądań.** Lokalny limiter działa zawsze. Liczy żądania w stałych oknach i ma
+ograniczoną pamięć: po jej wypełnieniu odrzuca nieznane klucze. Klucze powstają przez
+HMAC-SHA-256 z adresu IP lub `user.id`, z osobną przestrzenią nazw dla każdej operacji.
+Usługi współdzielą sekret z `RATE_LIMIT_HMAC_KEY_FILE`. `CLIENT_IP_TRUSTED_PROXY_HOPS` ma
+wartość `1` w Compose i `2` w klastrze.
+
+Better Auth używa `rateLimit.customStorage`, bez globalnego `secondaryStorage`, dlatego
+sesje pozostają w PostgreSQL. Authorization nadpisuje nagłówek `x-zglosto-client-ip`
+przysłany przez klienta.
+
+Wysyłanie zgłoszeń ma limity dla adresu IP, użytkownika i całej instalacji. Przekroczenie
+zwraca `429` z `Retry-After` i `Cache-Control: no-store`. Adres e-mail nie jest kluczem
+blokady, więc nikt nie zablokuje cudzego konta.
+
+**Cache.** Obejmuje wyłącznie `GET /api/mieszkaniec/incydenty/glowna`. Klucz zawiera wersję
+formatu, skrót konfiguracji miasta i numer rewizji. Zmiana statusu, służby lub zdjęcia
+rozwiązania podnosi rewizję i unieważnia listę. Dzierżawa na 5 s ogranicza równoczesne
+odświeżanie, a w razie awarii Redis dane pochodzą z PostgreSQL, gdzie zapytanie wspiera
+indeks `idx_incydenty_public_resolved_order`.
+
+Backend ustala czas cache Nginx przez `X-Accel-Expires`. Nginx zapisuje tylko odpowiedzi
+`200` na `GET` i `HEAD`, nie przekazuje dla tej trasy `Cookie` ani `Authorization` i podaje
+wynik w `X-Cache-Status`.
 
 ## Wymagane sekrety
 
@@ -48,12 +80,9 @@ docker compose up -d
 docker compose \
   -f docker-compose.yml \
   -f docker-compose.redis.local.yml up -d
-
-# Redis zewnętrzny
-docker compose \
-  -f docker-compose.yml \
-  -f docker-compose.redis.external.yml up -d
 ```
+
+Redis zewnętrzny na Compose wymaga [własnej nakładki klienta](production-compose-runbook.md#własna-konfiguracja-klienta).
 
 Kubernetes lub K3s:
 
@@ -93,6 +122,8 @@ Awaria wyłącznie Redisa daje HTTP `200` i `status: degraded`. Pod pozostaje w 
 ponieważ:
 
 - zawsze aktywny limiter lokalny nadal chroni endpoint;
+- limity Better Auth (np. 3 próby logowania na 10 s) są egzekwowane w pamięci repliki,
+  więc w trakcie awarii obowiązują osobno dla każdej repliki;
 - publiczna lista przechodzi do PostgreSQL;
 - sesje nadal korzystają z PostgreSQL;
 - zapis zgłoszenia nie zależy od dostępności cache’u.

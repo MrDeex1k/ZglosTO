@@ -1,5 +1,6 @@
 import { ScrollView, View } from '@/components/ui/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { DEPLOYMENT_TIMEZONE, formatDateTime } from '@zglosto/i18n';
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { Linking, Platform } from 'react-native';
@@ -157,11 +158,15 @@ function ReadyIncidentDetailsScreen({
           </View>
           <View className="gap-1">
             <Text variant="caption">{t(($) => $.mobile.incidentDetails.reportedAt)}</Text>
-            <Text>{incident.data_godzina_zgloszenia}</Text>
+            <Text>
+              {formatDateTime(incident.data_godzina_zgloszenia, locale, DEPLOYMENT_TIMEZONE)}
+            </Text>
           </View>
           <View className="gap-1">
             <Text variant="caption">{t(($) => $.mobile.incidentDetails.resolvedAt)}</Text>
-            <Text>{incident.data_godzina_rozwiazania}</Text>
+            <Text>
+              {formatDateTime(incident.data_godzina_rozwiazania, locale, DEPLOYMENT_TIMEZONE)}
+            </Text>
           </View>
           <View className="gap-1">
             <Text variant="caption">{t(($) => $.mobile.incidentDetails.address)}</Text>

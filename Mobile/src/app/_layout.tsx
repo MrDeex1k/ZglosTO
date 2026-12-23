@@ -3,12 +3,15 @@ import '../../global.css';
 // oxlint-disable-next-line import/no-unassigned-import
 import '@/performance/runtime-clock';
 
+import { type ErrorBoundaryProps } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import { useTranslation } from 'react-i18next';
 import { Platform, StatusBar } from 'react-native';
 
 import { canAccessPublicIncidents, canAccessRole } from '@/auth/route-access';
 import { useSession } from '@/auth/session-provider';
+import { StatePanel } from '@/components/feedback/state-panel';
+import { SafeAreaView } from '@/components/ui/native';
 import { useRuntimeConfig } from '@/config/runtime-config';
 import { MobileProviders } from '@/providers/mobile-providers';
 import {
@@ -70,6 +73,20 @@ function RootNavigator() {
         </Stack.Protected>
       </Stack>
     </ThemeProvider>
+  );
+}
+
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  const { t } = useTranslation();
+  return (
+    <SafeAreaView className="flex-1 justify-center bg-canvas p-6">
+      <StatePanel
+        actionLabel={t(($) => $.mobile.publicFeed.retry)}
+        description={t(($) => $.mobile.publicFeed.errorDescription)}
+        onAction={retry}
+        title={t(($) => $.mobile.publicFeed.errorTitle)}
+      />
+    </SafeAreaView>
   );
 }
 

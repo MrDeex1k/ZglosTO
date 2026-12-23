@@ -75,3 +75,32 @@ describe('PostgresIncidentAdapter.listPage', () => {
     expect(parameters).toEqual([6, 'roads']);
   });
 });
+
+describe('PostgresIncidentAdapter lists without pagination', () => {
+  const newestFirst =
+    'i.data_zgloszenia DESC, i.godzina_zgloszenia DESC, i.id_zgloszenia DESC LIMIT 500';
+
+  it.each([
+    [
+      'admin',
+      (adapter: PostgresIncidentAdapter) => adapter.listAdminIncidents(),
+      `ORDER BY ${newestFirst}`,
+    ],
+    [
+      'resident',
+      (adapter: PostgresIncidentAdapter) => adapter.listResidentIncidents('user-1'),
+      `ORDER BY ${newestFirst}`,
+    ],
+    [
+      'service',
+      (adapter: PostgresIncidentAdapter) => adapter.listServiceIncidents('roads'),
+      `ORDER BY ${newestFirst} )`,
+    ],
+  ])('keeps the newest reports within the %s limit', async (_list, load, expectedOrder) => {
+    const { adapter, query } = adapterWithRecordedQueries();
+
+    await load(adapter);
+
+    expect(query.mock.calls.at(-1)?.[0].replaceAll(/\s+/g, ' ')).toContain(expectedOrder);
+  });
+});

@@ -25,6 +25,9 @@ interface JobTopology {
   readonly routingKey: string;
 }
 
+// Must match on every declaration: RabbitMQ rejects a redeclared queue with different arguments.
+const PROCESSING_DELIVERY_LIMIT = 20;
+
 const topologies: readonly JobTopology[] = [
   MEDIA_PROCESSING_TOPOLOGY_V1,
   LLM_CLASSIFICATION_TOPOLOGY_V1,
@@ -42,6 +45,7 @@ async function assertTopology(
     {
       'x-dead-letter-exchange': topology.deadLetterExchange,
       'x-dead-letter-routing-key': topology.deadLetterRoutingKey,
+      'x-delivery-limit': PROCESSING_DELIVERY_LIMIT,
       'x-queue-type': 'quorum',
     },
   );

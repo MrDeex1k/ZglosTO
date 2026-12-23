@@ -1,6 +1,6 @@
 # Polityka zależności
 
-Projekt używa Bun 1.4.5 jako menedżera pakietów. Bezpośrednie zależności mają dokładne wersje. Nowe wersje bezpośrednie i tranzytywne obowiązuje kwarantanna 3 godzin, bez wyjątków.
+Projekt używa Bun 1.5.0 jako menedżera pakietów. Bezpośrednie zależności mają dokładne wersje. Nowe wersje bezpośrednie i tranzytywne obowiązuje kwarantanna 3 godzin, bez wyjątków.
 
 ## Instalacja i aktualizacja
 
@@ -24,7 +24,22 @@ Nie używamy bezpośrednio `bun add` ani `bun update`. SFW ocenia ryzyko pakietu
 
 ## Audyt wydaniowy
 
-`bun run audit:release` wywołuje `bun audit --prod --json`. Akceptuje wyłącznie poprawny, pusty obiekt i kod wyjścia 0. Każde advisory, błąd rejestru, brak odpowiedzi lub niepoprawny JSON blokuje wydanie. Nie ma wyjątków zależnych od severity. Historyczna akceptacja ryzyka image-size pozostaje wyłącznie zapisem poprzedniego wydania.
+`bun run audit:release` wywołuje `bun audit --prod --json` z jednym jawnym wyjątkiem opisanym niżej. Akceptuje wyłącznie poprawny, pusty obiekt i kod wyjścia 0. Każde inne advisory, błąd rejestru, brak odpowiedzi lub niepoprawny JSON blokuje wydanie. Nie ma wyjątków zależnych od severity. Historyczna akceptacja ryzyka image-size pozostaje wyłącznie zapisem poprzedniego wydania.
+
+### Tymczasowy wyjątek: `plist` (GHSA-rwwr-mcmf-whxp)
+
+Właściciel repozytorium zaakceptował ten wyjątek 2026-12-22 dla wydania 2.0.0.
+
+- `plist` 3.1.1 trafia do grafu przez narzędzia budujące Desktop: `@electron/packager`,
+  `@electron/osx-sign`, `@electron/universal` i `simple-plist`. Serwisy backendowe go nie używają.
+- Advisory dotyczy parsera binarnych plików plist. Wersja 3.1.1 nie ma funkcji `parseBinary`
+  i czyta wyłącznie XML.
+- Poprawione wydanie 5.0.1 nie ma domyślnego eksportu, który importuje `@electron/osx-sign`
+  2.7.2. Wymuszenie go przez override psuje pakowanie Desktop.
+
+Wyjątek trzeba usunąć ze `scripts/check-release-dependency-risk.ts`, gdy narzędzia Electron
+zaczną wspierać poprawioną wersję `plist`. Sprawdzamy to przy każdej ich aktualizacji i przed
+każdym wydaniem.
 
 ## Runtime
 
@@ -44,7 +59,7 @@ testów odpowiedniego workspace, nie tylko zmiany numeru zależności.
 
 ### Bun, Expo/Metro i Electron
 
-Bun 1.4.5 wykonuje usługi, skrypty repo, kompilatory, Vite, Vitest, Knip, Oxlint/Oxfmt oraz wrapper SFW i hooki Git. CLI uruchamiamy przez `bun run --bun <narzędzie>`, a Turbo bez globalnego `--bun`, przez jego plik wejściowy. Dzięki temu wymuszenie Bun nie przechodzi do procesów Expo.
+Bun 1.5.0 wykonuje usługi, skrypty repo, kompilatory, Vite, Vitest, Knip, Oxlint/Oxfmt oraz wrapper SFW i hooki Git. CLI uruchamiamy przez `bun run --bun <narzędzie>`, a Turbo bez globalnego `--bun`, przez jego plik wejściowy. Dzięki temu wymuszenie Bun nie przechodzi do procesów Expo.
 
 Node >=26.8.1 pozostaje wymagany dla Expo/Metro, Expo Doctor i natywnego toolchainu Mobile. Node wykonuje też e2e Mobile i narzędzia pakowania Electron. Klient Desktop działa na runtime Electron. Testy Vitest i typecheck Mobile wykonuje Bun; aplikacja na urządzeniu nadal działa na Hermes. `node:*`, `@types/node` i `NODE_ENV` są kontraktami kompatybilnych API i nie oznaczają uruchomienia Node.
 
@@ -57,6 +72,37 @@ Operacje `deps:install`, `deps:add` i `deps:update` używają wspólnej wyłącz
 Druga operacja kończy się błędem bez zmian. Po przerwaniu procesu blokada może pozostać:
 usuń ten katalog dopiero po potwierdzeniu, że wrapper i procesy instalatora już nie działają.
 Kontrola ręcznych zmian manifestów przed zapisem nadal obowiązuje.
+
+## Aktualizacja 2026-12-22
+
+`domutils` jest przypięty w `overrides` do 4.1.2 z powodu sześciu advisory obejmujących wersje
+do 4.0.2, m.in. GHSA-42h4-gpjh-8xhf i GHSA-67qx-9g9r-35qr. Pakiet trafia do grafu tylko przez
+dokumentację (`svgo` i `css-select` 6). Przypięcie można usunąć, gdy `svgo` przejdzie na
+`css-select` 7, który sam wymaga `domutils` 4.
+
+Mobile wrócił do TypeScript 6.0.3 po aktualizacji z 2026-12-21, która podniosła go do 7.1.2.
+
+Od aktualizacji z 2026-12-21 Mobile celowo odchodzi od macierzy Expo SDK 58. `expo install --check`
+wymienia 12 pakietów i kończy się błędem; do czasu zmiany SDK jest to oczekiwany wynik:
+
+| Pakiet                                      | Używana wersja | Wersja z macierzy |
+| ------------------------------------------- | -------------- | ----------------- |
+| `@expo/ui`                                  | 58.2.0         | ~58.2.1           |
+| `@react-native-async-storage/async-storage` | 3.2.1          | 2.2.0             |
+| `@react-native-community/netinfo`           | 12.1.2         | 12.0.1            |
+| `expo`                                      | 58.1.4         | ~58.1.5           |
+| `expo-linking`                              | 58.0.17        | ~58.0.18          |
+| `expo-router`                               | 58.1.1         | ~58.1.2           |
+| `react`, `react-dom`                        | 19.3.1         | 19.3.0            |
+| `react-native-gesture-handler`              | 3.5.1          | ~3.3.0            |
+| `react-native-reanimated`                   | 4.8.1          | 4.7.1             |
+| `react-native-web`                          | 0.22.0         | ^0.21.4           |
+| `react-native-worklets`                     | 0.14.2         | 0.13.3            |
+
+Na tych wersjach natywny build deweloperski Androida przeszedł 2026-12-23 regresję e2e na emulatorze
+z Androidem 17 oraz ręczne zgłoszenie ze zdjęciem z galerii. Każdy inny pakiet na liście
+`expo install --check` wymaga wyjaśnienia. Zmiana wersji z tabeli wymaga ponownego buildu
+natywnego i `bun run mobile:regression` na iOS i Androidzie.
 
 ## Aktualizacja 2026-12-14
 
@@ -82,7 +128,7 @@ Expo SDK 58.0.26 zachowuje macierz natywną Expo. Expo Router ładuje moduł Exp
 Bun zaktualizowano do 1.4.4 razem z digestami builderów. Bezpośrednie pakiety
 i graf tranzytywny odświeżono przez SFW i kontrolę wieku publikacji. Advisory
 `glob`, `minimatch` i `systeminformation` usunięto przez jawne overrides;
-`bun run audit:release` wymaga nadal zera advisory produkcyjnych.
+`bun run audit:release` wymagał wtedy zera advisory produkcyjnych, bez wyjątków.
 
 Mobile zachowuje macierz natywną zainstalowanego Expo SDK 58: React/React DOM
 19.3.0, AsyncStorage 2.2.0, gesture-handler 3.3.0 i worklets 0.13.0. Najnowsze

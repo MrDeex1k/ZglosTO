@@ -11,7 +11,7 @@ pomoc administratora.
 
 1. Zaloguj się kontem pracownika i wybierz „Panel Służby” w nagłówku.
 2. Sprawdź nazwę przypisanej służby pod nazwą użytkownika.
-3. Filtruj listę według statusu: wszystkie, zgłoszone, w trakcie naprawy albo naprawione.
+3. Filtruj listę według statusu: „Wszystkie”, „Zgłoszone”, „W naprawie” albo „Naprawione”.
 4. Otwórz kartę sprawy. Zobaczysz m.in. adres, opis, datę, e-mail zgłaszającego i
    dostępne zdjęcia. Przycisk „Wczytaj więcej” pokazuje kolejne karty z bieżącej listy.
 

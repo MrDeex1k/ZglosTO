@@ -3,8 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 
 type JsonRecord = Record<string, unknown>;
-type ObjectStorageMode = 'external' | 'local';
-type OptionalMode = 'disabled' | 'external' | 'local';
+type ObjectStorageMode = 'local';
+type OptionalMode = 'disabled' | 'local';
 type Modes = {
   objectStorage: ObjectStorageMode;
   redis: OptionalMode;
@@ -122,15 +122,13 @@ function assertSame(actual: Iterable<string>, expected: Iterable<string>, path: 
 }
 
 function parseOptionalMode(value: string, path: string): OptionalMode {
-  return value === 'disabled' || value === 'external' || value === 'local'
+  return value === 'disabled' || value === 'local'
     ? value
-    : fail(`${path} must be disabled, external or local`);
+    : fail(`${path} must be disabled or local`);
 }
 
 function parseObjectStorageMode(value: string): ObjectStorageMode {
-  return value === 'external' || value === 'local'
-    ? value
-    : fail('--object-storage must be external or local');
+  return value === 'local' ? value : fail('--object-storage must be local');
 }
 
 function optionValue(cliArguments: string[], name: string): string | null {
@@ -261,14 +259,8 @@ function renderProductionCompose(contract: JsonRecord, options: Options, modes: 
   for (const name of Object.keys(imageRepositories)) delete environment[name];
   Object.assign(environment, {
     GRAFANA_ADMIN_PASSWORD_FILE: 'tests/fixtures/secrets/better_auth_secret',
-    LLM_EXTERNAL_API_KEY_FILE: 'tests/fixtures/llm/api-key',
-    LLM_EXTERNAL_MODEL: 'municipal-classifier',
-    LLM_EXTERNAL_URL: 'https://llm.example.invalid/v1',
-    OTEL_EXTERNAL_AUTHORIZATION_FILE: 'tests/fixtures/secrets/better_auth_secret',
-    OTEL_EXTERNAL_ENDPOINT: 'https://otel.example.invalid',
     RATE_LIMIT_HMAC_KEY_SECRET_FILE: 'tests/fixtures/redis/rate-limit-hmac',
     REDIS_ACL_FILE: 'tests/fixtures/redis/users.acl',
-    REDIS_TLS_CA_FILE: 'tests/fixtures/redis/ca.crt',
     REDIS_URL_SECRET_FILE: 'tests/fixtures/redis/url',
   });
   const output = execFileSync('docker', composeArguments, {
@@ -379,11 +371,6 @@ function validateOptionalServiceHardening(serviceName: string, service: JsonReco
   ) {
     fail(`${serviceName} must use bounded local log rotation`);
   }
-}
-
-function serviceNetworks(service: JsonRecord, path: string): Set<string> {
-  const networks = asRecord(service.networks, `${path}.networks`);
-  return new Set(Object.keys(networks));
 }
 
 function validateModes(
@@ -500,62 +487,45 @@ function validateModes(
   ) {
     fail('public Object Storage uploads must use HTTPS');
   }
-  if (modes.objectStorage === 'local') {
-    const rustfs = asRecord(services.rustfs, 'services.rustfs');
-    validateOptionalServiceHardening('rustfs', rustfs);
-    const rustfsEnvironment = asRecord(rustfs.environment, 'services.rustfs.environment');
-    const provision = asRecord(services.storage_provision, 'services.storage_provision');
-    const provisionTmpfs = Array.isArray(provision.tmpfs) ? provision.tmpfs : [];
-    if (
-      provisionTmpfs.length !== 1 ||
-      provisionTmpfs[0] !== '/tmp:rw,noexec,nosuid,nodev,size=16m,uid=10001,gid=10001,mode=0700'
-    ) {
-      fail('storage bootstrap must use one private hardened tmpfs');
-    }
+  const rustfs = asRecord(services.rustfs, 'services.rustfs');
+  validateOptionalServiceHardening('rustfs', rustfs);
+  const rustfsEnvironment = asRecord(rustfs.environment, 'services.rustfs.environment');
+  const provision = asRecord(services.storage_provision, 'services.storage_provision');
+  const provisionTmpfs = Array.isArray(provision.tmpfs) ? provision.tmpfs : [];
+  if (
+    provisionTmpfs.length !== 1 ||
+    provisionTmpfs[0] !== '/tmp:rw,noexec,nosuid,nodev,size=16m,uid=10001,gid=10001,mode=0700'
+  ) {
+    fail('storage bootstrap must use one private hardened tmpfs');
+  }
 
-    if (
-      provision.image !==
-        'rustfs/rc:v0.1.40@sha256:2efea3a709947d58b6d501aa62272dad09970de8225664875e7b3f733d558f43' ||
-      backendEnvironment.S3_AUTO_CREATE_BUCKET !== 'false' ||
-      workerEnvironment.S3_AUTO_CREATE_BUCKET !== 'false'
-    ) {
-      fail('local storage requires pinned IAM bootstrap and runtime bucket auto-create disabled');
-    }
+  if (
+    provision.image !==
+      'rustfs/rc:v0.1.40@sha256:2efea3a709947d58b6d501aa62272dad09970de8225664875e7b3f733d558f43' ||
+    backendEnvironment.S3_AUTO_CREATE_BUCKET !== 'false' ||
+    workerEnvironment.S3_AUTO_CREATE_BUCKET !== 'false'
+  ) {
+    fail('local storage requires pinned IAM bootstrap and runtime bucket auto-create disabled');
+  }
 
-    if (Object.hasOwn(rustfs, 'ports') || Object.hasOwn(rustfs, 'expose')) {
-      fail('local RustFS API must remain private on the internal Docker network');
-    }
-    if (
-      rustfs.image !== 'rustfs/rustfs:1.1.0' ||
-      rustfsEnvironment.RUSTFS_TLS_PATH !== '/run/secrets/rustfs-tls' ||
-      backendEnvironment.S3_ENDPOINT !== 'https://rustfs:9000' ||
-      workerEnvironment.S3_ENDPOINT !== 'https://rustfs:9000' ||
-      backendEnvironment.S3_TLS_CA_PATH !== '/run/secrets/service_ca' ||
-      workerEnvironment.S3_TLS_CA_PATH !== '/run/secrets/service_ca' ||
-      rustfsEnvironment.RUSTFS_ACCESS_KEY_FILE !== '/run/secrets/rustfs-root/access-key-id' ||
-      rustfsEnvironment.RUSTFS_SECRET_KEY_FILE !== '/run/secrets/rustfs-root/secret-access-key' ||
-      Object.hasOwn(rustfsEnvironment, 'RUSTFS_ACCESS_KEY') ||
-      Object.hasOwn(rustfsEnvironment, 'RUSTFS_SECRET_KEY')
-    ) {
-      fail(
-        'local Object Storage must use pinned internal RustFS over verified TLS with file-backed credentials',
-      );
-    }
-  } else {
-    if (Object.hasOwn(services, 'rustfs')) fail('external Object Storage contains RustFS');
-    for (const { S3_ENDPOINT: endpoint } of [backendEnvironment, workerEnvironment]) {
-      if (typeof endpoint !== 'string' || URL.parse(endpoint)?.protocol !== 'https:') {
-        fail('external Object Storage traffic must use HTTPS');
-      }
-    }
-    for (const [name, service] of [
-      ['backend', backend],
-      ['media_worker', worker],
-    ] as const) {
-      if (!serviceNetworks(service, `services.${name}`).has('object-storage-external-net')) {
-        fail(`${name} lacks external Object Storage egress`);
-      }
-    }
+  if (Object.hasOwn(rustfs, 'ports') || Object.hasOwn(rustfs, 'expose')) {
+    fail('local RustFS API must remain private on the internal Docker network');
+  }
+  if (
+    rustfs.image !== 'rustfs/rustfs:1.1.0' ||
+    rustfsEnvironment.RUSTFS_TLS_PATH !== '/run/secrets/rustfs-tls' ||
+    backendEnvironment.S3_ENDPOINT !== 'https://rustfs:9000' ||
+    workerEnvironment.S3_ENDPOINT !== 'https://rustfs:9000' ||
+    backendEnvironment.S3_TLS_CA_PATH !== '/run/secrets/service_ca' ||
+    workerEnvironment.S3_TLS_CA_PATH !== '/run/secrets/service_ca' ||
+    rustfsEnvironment.RUSTFS_ACCESS_KEY_FILE !== '/run/secrets/rustfs-root/access-key-id' ||
+    rustfsEnvironment.RUSTFS_SECRET_KEY_FILE !== '/run/secrets/rustfs-root/secret-access-key' ||
+    Object.hasOwn(rustfsEnvironment, 'RUSTFS_ACCESS_KEY') ||
+    Object.hasOwn(rustfsEnvironment, 'RUSTFS_SECRET_KEY')
+  ) {
+    fail(
+      'local Object Storage must use pinned internal RustFS over verified TLS with file-backed credentials',
+    );
   }
 
   const authorization = asRecord(services.authorization, 'services.authorization');
@@ -574,51 +544,19 @@ function validateModes(
   if (modes.redis === 'local') {
     validateOptionalServiceHardening('redis', asRecord(services.redis, 'services.redis'));
   }
-  if (
-    modes.redis === 'external' &&
-    (!serviceNetworks(authorization, 'services.authorization').has('redis-external-net') ||
-      !serviceNetworks(backend, 'services.backend').has('redis-external-net'))
-  ) {
-    fail('external Redis lacks application egress');
-  }
-
   const expectedObservabilityServices =
     modes.observability === 'local'
       ? ['alertmanager', 'grafana', 'loki', 'otel-collector', 'prometheus', 'tempo']
-      : modes.observability === 'external'
-        ? ['otel-collector']
-        : [];
+      : [];
   for (const name of expectedObservabilityServices) {
     if (!Object.hasOwn(services, name)) fail(`${modes.observability} observability lacks ${name}`);
     validateOptionalServiceHardening(name, asRecord(services[name], `services.${name}`));
   }
-  if (
-    modes.observability === 'external' &&
-    !serviceNetworks(
-      asRecord(services['otel-collector'], 'services.otel-collector'),
-      'services.otel-collector',
-    ).has('observability-external-net')
-  ) {
-    fail('external observability Collector lacks egress');
-  }
-
   const gateway = asRecord(services.llm_gateway, 'services.llm_gateway');
   const llmEnvironment = asRecord(gateway.environment, 'services.llm_gateway.environment');
-  const expectedRuntime =
-    modes.llm === 'local'
-      ? 'docker-model-runner'
-      : modes.llm === 'external'
-        ? 'openai-compatible'
-        : 'disabled';
+  const expectedRuntime = modes.llm === 'local' ? 'docker-model-runner' : 'disabled';
   if (llmEnvironment.LLM_RUNTIME !== expectedRuntime) {
     fail(`LLM ${modes.llm} rendered runtime ${String(llmEnvironment.LLM_RUNTIME)}`);
-  }
-  if (
-    modes.llm === 'external' &&
-    (!serviceNetworks(gateway, 'services.llm_gateway').has('llm-external-net') ||
-      !JSON.stringify(gateway.secrets).includes('/run/secrets/llm/api-key'))
-  ) {
-    fail('external LLM lacks isolated API-key secret or egress');
   }
 }
 
@@ -688,9 +626,9 @@ if (
   contract.phase !== '11.10' ||
   contract.status !== 'implemented' ||
   contract.forbiddenMode !== 'both' ||
-  contract.supportedCombinationCount !== 54
+  contract.supportedCombinationCount !== 8
 ) {
-  fail('contract must identify implemented Phase 11 step 10 and all 54 supported combinations');
+  fail('contract must identify implemented Phase 11 step 10 and all 8 supported combinations');
 }
 
 const nginxProductionConfig = readFileSync('nginx/production.conf', 'utf8');
@@ -726,20 +664,18 @@ if (options.manifestFile !== null) {
 }
 
 const combinations: Modes[] = options.matrix
-  ? (['local', 'external'] as const).flatMap((objectStorage: ObjectStorageMode) =>
-      (['disabled', 'local', 'external'] as const).flatMap((redis: OptionalMode) =>
-        (['disabled', 'local', 'external'] as const).flatMap((observability: OptionalMode) =>
-          (['disabled', 'local', 'external'] as const).map((llm: OptionalMode) => ({
-            objectStorage,
-            redis,
-            observability,
-            llm,
-          })),
-        ),
+  ? (['disabled', 'local'] as const).flatMap((redis: OptionalMode) =>
+      (['disabled', 'local'] as const).flatMap((observability: OptionalMode) =>
+        (['disabled', 'local'] as const).map((llm: OptionalMode) => ({
+          objectStorage: 'local' as const,
+          redis,
+          observability,
+          llm,
+        })),
       ),
     )
   : [options.modes];
-if (combinations.length !== (options.matrix ? 54 : 1)) {
+if (combinations.length !== (options.matrix ? 8 : 1)) {
   fail('mode matrix has an unexpected size');
 }
 

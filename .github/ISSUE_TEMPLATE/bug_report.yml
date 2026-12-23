@@ -25,7 +25,7 @@ body:
     id: version
     attributes:
       label: Wersja lub commit
-      placeholder: v1.0.0 albo SHA commita
+      placeholder: v2.0.0 albo SHA commita
     validations:
       required: true
   - type: textarea

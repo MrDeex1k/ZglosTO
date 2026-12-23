@@ -20,18 +20,17 @@ docker compose -f docker-compose.yml -f docker-compose.llm.yml -f docker-compose
 Wymagany jest włączony [Docker Model Runner](https://docs.docker.com/ai/model-runner/) oraz
 Docker Compose obsługujący top-level `models` (minimum 2.38).
 
-W produkcyjnym selektorze ustaw `LLM_MODE=local` oraz `REDIS_MODE=local` lub
-`REDIS_MODE=external`. `LLM_MODE=external` nie
-uruchamia DMR: dodaje adapter API zgodnego z OpenAI, izolowaną sieć egress i plik klucza
-API montowany wyłącznie do gatewaya. `LLM_MODE=disabled` pozostaje domyślne.
+W produkcyjnym selektorze ustaw `LLM_MODE=local` oraz `REDIS_MODE=local`.
+`LLM_MODE=disabled` pozostaje domyślne. Gateway ma też adapter API zgodnego z OpenAI; model
+zewnętrzny na Compose wymaga [własnej nakładki klienta](production-compose-runbook.md#własna-konfiguracja-klienta).
 
 ## Przypięta konfiguracja
 
 Domyślny lokalny klasyfikator to **Basal 2.0 Mini 1,5B Q5_K_M**, pakowany jako
 `zglosto/basal-2.0-mini:q5_k_m`. Pobieramy oficjalny plik autora bez konwersji.
 Rewizja Hugging Face: `9926cd8a62e7e65cba57aaab51d56c18b38f0a6b` z repozytorium
-`Remek/basal-2.0-mini-GGUF`. Historia testów Q4 i aktualny pomiar Mini Q5:
-[plan migracji i benchmark](basal-model-migration.md).
+`Remek/basal-2.0-mini-GGUF`. Protokół
+i pomiar opisuje [klasyfikator Basal](basal-model-migration.md).
 
 Przed pierwszym uruchomieniem profilu lokalnego przygotuj model:
 

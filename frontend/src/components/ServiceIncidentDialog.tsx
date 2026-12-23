@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form';
 import { isIncidentStatus } from '@zglosto/contracts';
-import { Calendar, CheckCircle2, Image as ImageIcon } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,16 +11,13 @@ import { getIncidentStatusLabel } from '../lib/incident-status';
 import { ApiResponseError, fetchServiceIncident } from '../services/api';
 import { mapServiceIncident } from '../queries/incidents';
 import type { ServiceIncident } from '../types/incident';
-import { formatPolishDate } from '../utils/dateUtils';
 import { FieldErrors } from './forms/field-errors';
-import { IncidentAddressDirectionsLink } from './IncidentAddressDirectionsLink';
-import { ServiceTag } from './ServiceTag';
+import { IncidentImages, IncidentInformation } from './IncidentManagementSections';
 import {
   INCIDENT_DIALOG_DIVIDED_SECTION_CLASS_NAME,
   INCIDENT_DIALOG_THREE_SECTION_CLASS_NAME,
   INCIDENT_MANAGEMENT_DIALOG_CONTENT_CLASS_NAME,
 } from './incident-dialog-styles';
-import { StatusTrack } from './StatusTrack';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -28,131 +25,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 interface ServiceIncidentDialogProps {
   incident: ServiceIncident;
   onClose: () => void;
-}
-
-function SelectedResolutionImagePreview({ file }: Readonly<{ file: File }>) {
-  const { t } = useTranslation();
-  return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <ImageIcon aria-hidden="true" className="h-4 w-4" />
-        {t(($) => $.incidents.serviceDialog.preview)}
-      </div>
-      <img
-        ref={(element) => {
-          if (element === null) return;
-          const previewUrl = URL.createObjectURL(file);
-          element.src = previewUrl;
-          return () => URL.revokeObjectURL(previewUrl);
-        }}
-        alt={t(($) => $.incidents.serviceDialog.previewAlt, { name: file.name })}
-        className="h-72 w-full rounded-lg border bg-background object-contain"
-      />
-    </div>
-  );
-}
-
-function ServiceIncidentInformation({ incident }: Readonly<{ incident: ServiceIncident }>) {
-  const { t } = useTranslation();
-  return (
-    <section className="min-w-0 space-y-6 xl:pr-6" aria-labelledby="service-incident-info">
-      <h3 id="service-incident-info" className="font-semibold text-foreground">
-        {t(($) => $.incidents.serviceDialog.information)}
-      </h3>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <ServiceTag service={incident.service} withFullName />
-      </div>
-
-      <StatusTrack status={incident.adminStatus} />
-
-      <div className="flex items-start gap-2">
-        <Calendar aria-hidden="true" className="mt-0.5 h-4 w-4 text-muted-foreground" />
-        <div>
-          <div className="text-muted-foreground">{t(($) => $.incidents.details.reportedAt)}</div>
-          <div className="text-foreground">{formatPolishDate(incident.createdAt)}</div>
-        </div>
-      </div>
-
-      {incident.resolvedAt !== null && (
-        <div className="flex items-start gap-2">
-          <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 text-success" />
-          <div>
-            <div className="text-muted-foreground">{t(($) => $.incidents.details.resolvedAt)}</div>
-            <div className="text-foreground">{formatPolishDate(incident.resolvedAt)}</div>
-          </div>
-        </div>
-      )}
-
-      <div>
-        <div className="mb-1 text-muted-foreground">
-          {t(($) => $.incidents.details.descriptionLabel)}
-        </div>
-        <p className="text-foreground">{incident.description}</p>
-      </div>
-
-      <div>
-        <div className="mb-1 text-muted-foreground">{t(($) => $.incidents.details.address)}</div>
-        <IncidentAddressDirectionsLink address={incident.address} />
-      </div>
-
-      <div>
-        <div className="mb-1 text-muted-foreground">
-          {t(($) => $.incidents.serviceDialog.reporterEmail)}
-        </div>
-        <div className="break-all text-foreground">{incident.email}</div>
-      </div>
-    </section>
-  );
-}
-
-function ServiceIncidentImages({
-  incident,
-  file,
-}: Readonly<{ incident: ServiceIncident; file: File | null }>) {
-  const { t } = useTranslation();
-  return (
-    <section
-      className={INCIDENT_DIALOG_DIVIDED_SECTION_CLASS_NAME + ' xl:pr-6'}
-      aria-labelledby="service-incident-images"
-    >
-      <h3 id="service-incident-images" className="font-semibold text-foreground">
-        {t(($) => $.incidents.details.photos)}
-      </h3>
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        {incident.imageUrl !== null && (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <ImageIcon aria-hidden="true" className="h-4 w-4" />
-              {t(($) => $.incidents.details.reportPhoto)}
-            </div>
-            <img
-              src={incident.imageUrl}
-              alt={t(($) => $.incidents.details.reportPhoto)}
-              className="h-72 w-full rounded-lg border bg-background object-contain"
-            />
-          </div>
-        )}
-        {incident.resolvedImageUrl !== null && (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-success" />
-              {t(($) => $.incidents.details.resolvedPhoto)}
-            </div>
-            <img
-              src={incident.resolvedImageUrl}
-              alt={t(($) => $.incidents.details.resolvedPhotoAlt)}
-              className="h-72 w-full rounded-lg border bg-background object-contain"
-            />
-          </div>
-        )}
-        {file !== null && <SelectedResolutionImagePreview file={file} />}
-        {file === null && incident.imageUrl === null && incident.resolvedImageUrl === null && (
-          <p className="text-muted-foreground">{t(($) => $.incidents.details.noPhotos)}</p>
-        )}
-      </div>
-    </section>
-  );
 }
 
 type SubmitError = 'conflict' | 'unconfirmed' | null;
@@ -292,10 +164,12 @@ export function ServiceIncidentDialog({
         </DialogHeader>
 
         <div className={INCIDENT_DIALOG_THREE_SECTION_CLASS_NAME}>
-          <ServiceIncidentInformation incident={incident} />
+          <IncidentInformation incident={incident} headingId="service-incident-info" />
 
           <form.Subscribe selector={(state) => state.values.resolvedImageFile}>
-            {(file) => <ServiceIncidentImages incident={incident} file={file} />}
+            {(file) => (
+              <IncidentImages incident={incident} headingId="service-incident-images" file={file} />
+            )}
           </form.Subscribe>
 
           <form

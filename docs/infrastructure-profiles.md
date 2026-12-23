@@ -48,6 +48,45 @@ StorageClass nie instaluje sterownika. Wymusza trzy repliki i wyłącza miękką
 replik wolumenu; dane nie mogą być zredukowane do trzech kopii na jednym węźle.
 Redis i S3 muszą mieć własne gwarancje dostępności i kopie poza klastrem.
 
+## Co jest wspólne, a co się różni
+
+Wszystkie profile mają te same funkcje, API i model danych. Różnią się gwarancjami:
+
+| Obszar         | Docker Compose                            | Kubernetes                     | K3s                                  |
+| -------------- | ----------------------------------------- | ------------------------------ | ------------------------------------ |
+| Zakres         | jeden host                                | klaster                        | jeden węzeł lub mały klaster         |
+| Transport      | HTTPS, TLS/mTLS, sieci Compose i firewall | HTTPS, TLS/mTLS, NetworkPolicy | HTTPS, TLS/mTLS, NetworkPolicy       |
+| Sekrety        | Compose secrets lub zewnętrzny menedżer   | Secret, CSI lub menedżer       | Secret, CSI lub menedżer             |
+| `media_worker` | stała liczba replik                       | KEDA, 1–4 repliki              | KEDA, 1–4 repliki poza `single-node` |
+| `llm_gateway`  | jedna replika albo wyłączony              | opcjonalny scale-to-zero       | opcjonalny scale-to-zero             |
+| Awaria hosta   | odtworzenie na innym hoście               | zależnie od topologii          | odporność tylko w `k3s-ha`           |
+| Aktualizacja   | wymiana usług z procedurą rollbacku       | rolling update i rollback      | rolling update i rollback            |
+| Dane trwałe    | wolumeny hosta lub usługi zewnętrzne      | PVC lub usługi zewnętrzne      | PVC lub usługi zewnętrzne            |
+
+### Konfiguracja, sekrety i wolumeny klastra
+
+- `config/white-label/zglosto.yaml` jest montowany w Authorization i backendzie jako
+  `/app/config/city.yaml`. Publiczne ENV pochodzi z `k8s/base/config/runtime.env`. Obie
+  ConfigMapy są niezmienne i mają hash treści w nazwie.
+- `deploy/cluster-secret-contract.json` określa nazwy, klucze i odbiorców sekretów, bez
+  wartości. Operator dostarcza je poza Kustomize jako pliki tylko do odczytu `0440`.
+- Wolumeny mają retencję `Retain/Retain`: `postgres-data` 20 GiB, `pgbackrest-data` 40 GiB,
+  `rabbitmq-data` 10 GiB i opcjonalnie `rustfs-data` 50 GiB. Kubernetes używa klasy
+  `standard`, a K3s `local-path` (w `k3s-ha`: `zglosto-ha`).
+- W profilach wielowęzłowych PgBouncer jest bezstanowy, ma dwie repliki i PDB.
+
+Zgodność sprawdzają `bun run check:cluster-config` i `bun run check:cluster-stateful`.
+
+### Dozwolony ruch
+
+- ingress → frontend, authorization, backend;
+- backend → authorization, PgBouncer, Object Storage, `llm_gateway`;
+- `llm_gateway` → model;
+- PgBouncer oraz zadania migracji i backupu → PostgreSQL.
+
+Pełny wykaz zawierają NetworkPolicy w `k8s/`. W Compose te same granice tworzą osobne sieci,
+brak zbędnych portów i firewall hosta.
+
 ## Wdrożenie i walidacja
 
 `deploy.sh` przyjmuje dotychczasowe argumenty oraz zmienne `CLUSTER_PROFILE`, `REDIS_MODE`
@@ -167,3 +206,18 @@ kontroler ingress. Pełne testy wymagają działającego Docker Engine i kontrol
 [Traefik Helm](https://github.com/traefik/traefik-helm-chart),
 [parametry Longhorn](https://longhorn.io/docs/1.12.1/references/storage-class-parameters/),
 [snapshot i restore K3s](https://docs.k3s.io/cli/etcd-snapshot).
+
+## Kontrola po wdrożeniu
+
+Wykonaj osobno dla każdego środowiska:
+
+1. Wszystkie usługi poza opcjonalnym modelem są gotowe.
+2. Strona odpowiada przez publiczny adres HTTPS.
+3. Logowanie działa.
+4. Zgłoszenie ze zdjęciem zapisuje się, a zdjęcie przechodzi w stan `ready`.
+5. Backend łączy się z bazą przez PgBouncer.
+6. Zgłoszenie zapisuje się także przy wyłączonym modelu.
+7. Jeśli model jest włączony, odpowiada wyłącznie przez `llm_gateway`.
+8. Baza, broker i storage nie mają zbędnych publicznych portów.
+9. Sekrety nie występują w obrazach, publicznej konfiguracji ani logach.
+10. Backup, odtworzenie i rollback zostały sprawdzone na tym środowisku.

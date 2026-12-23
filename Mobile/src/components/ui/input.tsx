@@ -29,8 +29,9 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
     <TextInput
       ref={ref}
       accessibilityState={{ ...accessibilityState, disabled: editable === false }}
+      // Android replaces `px-*` and `py-*` (logical padding) with its theme default.
       className={cn(
-        'min-h-12 rounded-xl border border-border bg-surface px-4 py-3 text-base leading-[1.5] text-ink',
+        'min-h-12 rounded-xl border border-border bg-surface pt-3 pr-4 pb-3 pl-4 text-base leading-[1.5] text-ink',
         className,
       )}
       editable={editable}

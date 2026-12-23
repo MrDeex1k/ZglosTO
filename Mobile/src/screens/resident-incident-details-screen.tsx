@@ -1,13 +1,12 @@
 import { ScrollView, View } from '@/components/ui/native';
 import { useQuery } from '@tanstack/react-query';
-import { fetch as expoFetch } from 'expo/fetch';
+import { DEPLOYMENT_TIMEZONE, formatDateTime } from '@zglosto/i18n';
 import { router, Stack } from 'expo-router';
 
 import { useTranslation } from 'react-i18next';
 
-import { createAuthenticatedFetch } from '@/api/authenticated-fetch';
-import { createApiClient } from '@/api/client';
 import { useSession } from '@/auth/session-provider';
+import { useAuthenticatedApiClient } from '@/hooks/use-authenticated-api-client';
 import { PrivateIncidentImage } from '@/components/incidents/private-incident-image';
 import { ConnectivityNotice } from '@/components/feedback/connectivity-notice';
 import { StatePanel } from '@/components/feedback/state-panel';
@@ -34,12 +33,7 @@ export function ResidentIncidentDetailsScreen({ incidentId }: { incidentId: stri
   }
 
   return (
-    <ReadyResidentIncidentDetails
-      incidentId={incidentId}
-      runtime={runtime}
-      session={session}
-      sessionContext={sessionContext}
-    />
+    <ReadyResidentIncidentDetails incidentId={incidentId} runtime={runtime} session={session} />
   );
 }
 
@@ -47,27 +41,16 @@ function ReadyResidentIncidentDetails({
   incidentId,
   runtime,
   session,
-  sessionContext,
 }: {
   incidentId: string;
   runtime: Extract<ReturnType<typeof useRuntimeConfig>, { status: 'ready' }>;
   session: Extract<ReturnType<typeof useSession>['session'], { status: 'authenticated' }>;
-  sessionContext: ReturnType<typeof useSession>;
 }) {
   const { locale } = useLocale();
   const { t } = useTranslation();
   const networkAvailability = useNetworkAvailability();
   const isOffline = networkAvailability === 'offline';
-  const authenticatedFetch = createAuthenticatedFetch({
-    fetcher: expoFetch,
-    getCookie: sessionContext.getCookie,
-    onForbidden: sessionContext.handleForbidden,
-    onUnauthorized: sessionContext.handleUnauthorized,
-  });
-  const client = createApiClient({
-    fetcher: authenticatedFetch,
-    origin: runtime.environment.apiOrigin,
-  });
+  const client = useAuthenticatedApiClient(runtime.environment.apiOrigin);
   const query = useQuery(
     residentIncidentsQueryOptions({
       client,
@@ -152,7 +135,7 @@ function ReadyResidentIncidentDetails({
             {service?.label[locale] ?? incident.typ_sluzby}
           </Detail>
           <Detail label={t(($) => $.mobile.resident.reportedAt)}>
-            {incident.data_godzina_zgloszenia}
+            {formatDateTime(incident.data_godzina_zgloszenia, locale, DEPLOYMENT_TIMEZONE)}
           </Detail>
           <Detail label={t(($) => $.mobile.residentDetails.verification)}>
             {incident.sprawdzenie_incydentu

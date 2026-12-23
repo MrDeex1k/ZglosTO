@@ -20,6 +20,9 @@ import { betterAuthRateLimitOptions } from './distributed-rate-limit.ts';
 const dbPool = new Pool({
   connectionString: env.databaseUrl,
   ...env.databasePool,
+  // The server cancels first; the client limit covers an unresponsive connection.
+  statement_timeout: 15_000,
+  query_timeout: 20_000,
   ssl: {
     ca: readFileSync(env.databaseTlsCaPath, 'utf8'),
     minVersion: 'TLSv1.3',

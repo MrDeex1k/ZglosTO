@@ -1,6 +1,6 @@
 import { setTimeout as waitForRetry } from 'node:timers/promises';
 import { Injectable } from '@nestjs/common';
-import type { AMQPChannel, AMQPMessage } from '@cloudamqp/amqp-client';
+import type { AMQPChannel, AMQPConsumer, AMQPMessage } from '@cloudamqp/amqp-client';
 import {
   addCounter,
   extractedTraceContext,
@@ -12,6 +12,9 @@ import { GracefulShutdownRegistry } from '../../platform/graceful-shutdown.regis
 import { StructuredLogger } from '../../platform/structured-logger.ts';
 import { MessageBrokerPublisher, RabbitMqService } from './rabbitmq.service.ts';
 import { declareRabbitMqTopology } from './rabbitmq-topology.ts';
+
+// Fits the 30 s container grace period together with the channel and connection close limits.
+const DRAIN_TIMEOUT_MS = 20_000;
 
 export type MessageDisposition =
   | { kind: 'ack' }
@@ -36,12 +39,14 @@ export interface RabbitMqSubscription {
 interface SubscriptionRegistration {
   channel: AMQPChannel | null;
   consecutiveFailures: number;
+  consumer: AMQPConsumer | null;
   definition: RabbitMqSubscription;
 }
 
 @Injectable()
 export class RabbitMqConsumerService {
   private readonly subscriptions = new Map<string, SubscriptionRegistration>();
+  private readonly inFlight = new Set<Promise<void>>();
   private readonly shutdownSignal = new AbortController();
   private supervisor: NodeJS.Timeout | null = null;
   private activeReconciliation: Promise<void> | null = null;
@@ -61,7 +66,12 @@ export class RabbitMqConsumerService {
     if (this.subscriptions.has(subscription.consumerName)) {
       throw new Error(`RabbitMQ consumer is already registered: ${subscription.consumerName}`);
     }
-    const registration = { channel: null, consecutiveFailures: 0, definition: subscription };
+    const registration: SubscriptionRegistration = {
+      channel: null,
+      consecutiveFailures: 0,
+      consumer: null,
+      definition: subscription,
+    };
     this.subscriptions.set(subscription.consumerName, registration);
     try {
       await this.activate(registration);
@@ -78,14 +88,35 @@ export class RabbitMqConsumerService {
     this.scheduleSupervisor();
   }
 
+  async check(): Promise<void> {
+    if (this.subscriptions.size === 0) throw new Error('No RabbitMQ consumer is registered');
+    for (const registration of this.subscriptions.values()) {
+      if (!this.isActive(registration)) {
+        throw new Error(`RabbitMQ consumer is not active: ${registration.definition.consumerName}`);
+      }
+    }
+  }
+
+  /** The broker can cancel a consumer, e.g. when its queue is deleted, and keep the channel open. */
+  private isActive({ channel, consumer }: SubscriptionRegistration): boolean {
+    return (
+      channel !== null &&
+      !channel.closed &&
+      consumer !== null &&
+      channel.consumers.has(consumer.tag)
+    );
+  }
+
   private async activate(registration: SubscriptionRegistration): Promise<void> {
     const channel = await this.rabbitMq.createChannel();
     try {
       await declareRabbitMqTopology(channel);
       await channel.prefetch(registration.definition.prefetch);
-      await channel.basicConsume(registration.definition.queue, { noAck: false }, (message) => {
-        void this.handleDelivery(message, registration);
-      });
+      registration.consumer = await channel.basicConsume(
+        registration.definition.queue,
+        { noAck: false },
+        (message) => this.trackDelivery(message, registration),
+      );
       registration.channel = channel;
     } catch (error: unknown) {
       await this.rabbitMq.closeChannel(channel);
@@ -100,11 +131,43 @@ export class RabbitMqConsumerService {
     if (this.supervisor !== null) clearTimeout(this.supervisor);
     this.supervisor = null;
     await this.activeReconciliation;
+    await this.drainDeliveries();
     const channels = [...this.subscriptions.values()].flatMap(({ channel }) =>
       channel === null ? [] : [channel],
     );
     this.subscriptions.clear();
     await Promise.all(channels.map((channel) => this.rabbitMq.closeChannel(channel)));
+  }
+
+  private trackDelivery(message: AMQPMessage, registration: SubscriptionRegistration): void {
+    // Closing the channel returns deliveries that arrive during shutdown to the queue.
+    if (this.stopping) return;
+    const delivery = this.handleDelivery(message, registration).finally(() => {
+      this.inFlight.delete(delivery);
+    });
+    this.inFlight.add(delivery);
+  }
+
+  private async drainDeliveries(): Promise<void> {
+    const drained = (async (): Promise<true> => {
+      await Promise.allSettled(
+        [...this.subscriptions.values()].map(async ({ consumer }) => consumer?.cancel()),
+      );
+      await Promise.allSettled(this.inFlight);
+      return true;
+    })();
+    let timer: NodeJS.Timeout | null = null;
+    const timeout = new Promise<false>((resolve) => {
+      timer = setTimeout(() => resolve(false), DRAIN_TIMEOUT_MS);
+    });
+    const completed = await Promise.race([drained, timeout]);
+    if (timer !== null) clearTimeout(timer);
+    if (!completed) {
+      this.logger.warn(
+        { event: 'rabbitmq.consumer.drain_timeout', inFlight: this.inFlight.size },
+        RabbitMqConsumerService.name,
+      );
+    }
   }
 
   private scheduleSupervisor(): void {
@@ -122,9 +185,16 @@ export class RabbitMqConsumerService {
   private async reconcileSubscriptions(): Promise<void> {
     for (const registration of this.subscriptions.values()) {
       if (this.stopping) return;
-      if (registration.channel !== null && !registration.channel.closed) continue;
+      if (this.isActive(registration)) continue;
+      const previousChannel = registration.channel;
       registration.channel = null;
+      registration.consumer = null;
       try {
+        if (previousChannel !== null && !previousChannel.closed) {
+          // Closing the channel returns its unacknowledged deliveries to the queue.
+          // oxlint-disable-next-line no-await-in-loop -- Each durable subscription recovers independently.
+          await this.rabbitMq.closeChannel(previousChannel);
+        }
         // oxlint-disable-next-line no-await-in-loop -- Each durable subscription recovers independently.
         await this.activate(registration);
         this.logger.log(

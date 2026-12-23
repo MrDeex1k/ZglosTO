@@ -2,7 +2,7 @@
 
 ## Cel
 
-Ten dokument jest źródłem prawdy o obecnym kontrakcie HTTP, sesji, rol, statusow, zdjec i LLM przed migracjami opisanymi w [planie modernizacji](release.md). Status decyzji wpływających na kontrakty znajduje się w [rejestrze decyzji](architecture-decisions.md).
+Ten dokument jest źródłem prawdy o obecnym kontrakcie HTTP, sesji, rol, statusow, zdjec i LLM. Status decyzji wpływających na kontrakty znajduje się w [rejestrze decyzji](architecture-decisions.md).
 
 Baseline powstal jako pierwszy krok modernizacji i jest aktualizowany po zmianach kontraktów.
 Bun workspace, `packages/contracts`, White-Label i Object Storage są już wdrożone. Dokument
@@ -31,9 +31,9 @@ Dokument obejmuje:
 | Usluga              | Obecny katalog       | Obecny runtime                     | Odpowiedzialnosc               |
 | ------------------- | -------------------- | ---------------------------------- | ------------------------------ |
 | `frontend`          | `frontend/`          | TanStack Start SPA + React         | UI i wywolania API             |
-| `backend`           | `backend/`           | Bun 1.4.5 + NestJS                 | API incydentow, admina i sluzb |
-| `authorization`     | `authorization/`     | Bun 1.4.5 + Hono + Better Auth     | auth, sesje i role             |
-| `llm_gateway`       | `llm_gateway/`       | Bun 1.4.5 + Hono + TypeScript      | granica klasyfikacji LLM       |
+| `backend`           | `backend/`           | Bun 1.5.0 + NestJS                 | API incydentow, admina i sluzb |
+| `authorization`     | `authorization/`     | Bun 1.5.0 + Hono + Better Auth     | auth, sesje i role             |
+| `llm_gateway`       | `llm_gateway/`       | Bun 1.5.0 + Hono + TypeScript      | granica klasyfikacji LLM       |
 | Docker Model Runner | poza kodem aplikacji | llama.cpp + Basal 2.0 Mini 1,5B Q5 | opcjonalny runtime modelu      |
 | `database`          | `database/`          | PostgreSQL                         | dane domenowe i auth           |
 
@@ -440,7 +440,6 @@ Baseline jest gotowy, gdy:
 
 - ten dokument jest aktualny wzgledem kodu;
 - `docs/current-architecture-audit.md` wskazuje na ten kontrakt;
-- [plan modernizacji](release.md) wskazuje ten dokument jako warunek Fazy 0;
 - konsumenci korzystają z istniejącego `packages/contracts`, bez ponownego definiowania modeli.
 
-Definicja jest spelniona. Zgodnosc kontraktow sesji, rol, incydentow, zdjec i LLM chroni [zestaw integracyjny Fazy 0](phase-0-integration-tests.md).
+Definicja jest spelniona. Zgodnosc kontraktow sesji, rol, incydentow, zdjec i LLM chroni zestaw `bun run test:integration`.

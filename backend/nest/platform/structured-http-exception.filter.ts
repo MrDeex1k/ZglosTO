@@ -91,7 +91,16 @@ function exceptionStatus(exception: unknown): number {
 }
 
 function exceptionSummary(exception: unknown): Record<string, string> {
-  return exception instanceof Error ? { name: exception.name } : { type: 'unknown' };
+  if (!(exception instanceof Error)) return { type: 'unknown' };
+  const summary: Record<string, string> = { name: exception.name };
+  if (
+    'code' in exception &&
+    typeof exception.code === 'string' &&
+    /^[0-9A-Z]{5}$/.test(exception.code)
+  ) {
+    summary.pgCode = exception.code;
+  }
+  return summary;
 }
 
 @Catch()

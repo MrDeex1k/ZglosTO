@@ -12,8 +12,8 @@
 !packages/
 !packages/**
 !scripts/
-!scripts/bun-phase1-probe.ts
-!scripts/bun-phase1-otel-probe.ts
+!scripts/bun-runtime-probe.ts
+!scripts/bun-otel-probe.ts
 **/node_modules
 **/dist
 **/*.tsbuildinfo

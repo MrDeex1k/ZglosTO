@@ -289,7 +289,8 @@ export function createAuthorizationApp(
       context.req.path,
       500,
       false,
-      `Unhandled error: ${error.message}`,
+      null,
+      error.name || 'Error',
     );
     return context.json({ error: 'Internal server error' }, 500);
   });

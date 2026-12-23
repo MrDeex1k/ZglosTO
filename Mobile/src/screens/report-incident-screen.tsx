@@ -14,7 +14,6 @@ import type {
   CurrentCreateIncidentRequest,
   CurrentCreateIncidentResponse,
 } from '@zglosto/contracts';
-import { fetch as expoFetch } from 'expo/fetch';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -22,10 +21,9 @@ import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
 
-import { createAuthenticatedFetch } from '@/api/authenticated-fetch';
-import { createApiClient } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import { useSession } from '@/auth/session-provider';
+import { useAuthenticatedApiClient } from '@/hooks/use-authenticated-api-client';
 import { ConnectivityNotice } from '@/components/feedback/connectivity-notice';
 import { FormFieldError } from '@/components/feedback/form-field-error';
 import { StatePanel } from '@/components/feedback/state-panel';
@@ -184,16 +182,7 @@ function ReadyReportIncidentScreen({
   const abortController = useRef<AbortController | null>(null);
   const submission = useRef<{ signature: string; attempt: IncidentSubmissionAttempt } | null>(null);
 
-  const fetcher =
-    residentSession === null
-      ? expoFetch
-      : createAuthenticatedFetch({
-          fetcher: expoFetch,
-          getCookie: sessionContext.getCookie,
-          onForbidden: sessionContext.handleForbidden,
-          onUnauthorized: sessionContext.handleUnauthorized,
-        });
-  const client = createApiClient({ fetcher, origin: runtime.environment.apiOrigin });
+  const client = useAuthenticatedApiClient(runtime.environment.apiOrigin, residentSession !== null);
   const mutation = useMutation({
     mutationFn: ({
       attempt,

@@ -153,13 +153,13 @@ if (
 const moduleModes = asRecord(contract.moduleModes, 'contract.moduleModes');
 expectSame(
   asStringArray(moduleModes.objectStorage, 'moduleModes.objectStorage'),
-  ['local', 'external'],
+  ['local'],
   'Object Storage modes',
 );
 for (const moduleName of ['redis', 'observability', 'llm']) {
   expectSame(
     asStringArray(moduleModes[moduleName], `moduleModes.${moduleName}`),
-    ['disabled', 'external', 'local'],
+    ['disabled', 'local'],
     `${moduleName} modes`,
   );
 }

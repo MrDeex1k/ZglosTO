@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { releaseVersion } from './lib/release-version.ts';
 
-const requiredFiles = ['LICENSE', 'SECURITY.md', 'CONTRIBUTING.md', 'CLA.md'] as const;
+const requiredFiles = ['LICENSE', 'SECURITY.md', 'CONTRIBUTING.md'] as const;
 const forbiddenGovernanceCopies = [
   'Mobile/LICENSE',
   'Mobile/SECURITY.md',
   'Mobile/CONTRIBUTING.md',
-  'Mobile/CLA.md',
 ] as const;
 
 function fail(message: string): never {
@@ -108,10 +108,18 @@ for (const path of workspaceManifests) {
   const depth = path.split('/').length - 1;
   const expectedLicense = `SEE LICENSE IN ${'../'.repeat(depth)}LICENSE`;
   if (manifest.private !== true) fail(`${path} must be private`);
-  if (manifest.version !== '1.0.0') fail(`${path} must use version 1.0.0`);
+  if (manifest.version !== releaseVersion) fail(`${path} must use version ${releaseVersion}`);
   if (manifest.license !== expectedLicense) {
     fail(`${path} must point to the root PolyForm LICENSE file`);
   }
+}
+
+for (const [path, marker] of [
+  ['Mobile/app.config.ts', `version: '${releaseVersion}'`],
+  ['backend/nest/application.ts', `.setVersion('${releaseVersion}')`],
+  ['CHANGELOG.md', `## [${releaseVersion}]`],
+] as const) {
+  if (!readFileSync(path, 'utf8').includes(marker)) fail(`${path} must declare: ${marker}`);
 }
 
 const findings: string[] = [];

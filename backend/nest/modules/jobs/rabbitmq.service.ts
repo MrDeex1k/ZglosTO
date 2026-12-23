@@ -27,6 +27,7 @@ export abstract class MessageBrokerPublisher {
 export class RabbitMqService extends MessageBrokerPublisher {
   private connection: AMQPClient | null = null;
   private connectionPromise: Promise<AMQPClient> | null = null;
+  private topologyConnection: unknown = null;
   private closed = false;
 
   constructor(
@@ -49,11 +50,7 @@ export class RabbitMqService extends MessageBrokerPublisher {
     };
 
     try {
-      await this.withTimeout(
-        declareRabbitMqTopology(channel),
-        10_000,
-        'RabbitMQ topology declaration timed out',
-      );
+      await this.ensureTopology(channel);
       await channel.confirmSelect();
       for (const message of messages) {
         const traceHeaders = injectTraceContext();
@@ -88,6 +85,7 @@ export class RabbitMqService extends MessageBrokerPublisher {
         });
       }
       if (returnedMessageIds.size > 0) {
+        this.topologyConnection = null;
         throw new Error(
           `RabbitMQ returned unroutable messages: ${[...returnedMessageIds].join(', ')}`,
         );
@@ -112,10 +110,13 @@ export class RabbitMqService extends MessageBrokerPublisher {
   async check(): Promise<void> {
     const channel = await this.createChannel();
     try {
-      await declareRabbitMqTopology(channel);
+      await this.ensureTopology(channel);
       await channel.exchangeDeclare(MEDIA_PROCESSING_TOPOLOGY_V1.exchange, 'topic', {
         passive: true,
       });
+    } catch (error: unknown) {
+      this.topologyConnection = null;
+      throw error;
     } finally {
       await this.closeChannel(channel);
     }
@@ -127,6 +128,7 @@ export class RabbitMqService extends MessageBrokerPublisher {
     const connection = this.connection ?? (await this.connectionPromise?.catch(() => null)) ?? null;
     this.connection = null;
     this.connectionPromise = null;
+    this.topologyConnection = null;
     if (connection !== null) {
       const closed = await this.settleWithin(connection.close(), 2_000);
       if (!closed) {
@@ -134,6 +136,18 @@ export class RabbitMqService extends MessageBrokerPublisher {
         this.destroySocket(connection);
       }
     }
+  }
+
+  // Durable topology is declared once per connection and again after a failed check
+  // or an unroutable message, which can mean that it was deleted.
+  private async ensureTopology(channel: AMQPChannel): Promise<void> {
+    if (this.topologyConnection === channel.connection) return;
+    await this.withTimeout(
+      declareRabbitMqTopology(channel),
+      10_000,
+      'RabbitMQ topology declaration timed out',
+    );
+    this.topologyConnection = channel.connection;
   }
 
   private connect(): Promise<AMQPClient> {
@@ -163,6 +177,7 @@ export class RabbitMqService extends MessageBrokerPublisher {
       };
       client.ondisconnect = (error): void => {
         if (this.connection === client) this.connection = null;
+        if (this.topologyConnection === client) this.topologyConnection = null;
         if (error instanceof Error) {
           this.logger.warn(
             { error: error.message, event: 'rabbitmq.connection.disconnected' },

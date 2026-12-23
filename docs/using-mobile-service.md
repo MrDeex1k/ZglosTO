@@ -8,7 +8,7 @@ umożliwia wylogowanie. Uprawnienia nadaje administrator w
 ## Praca z kolejką
 
 Na górze ekranu widzisz nazwę przypisanej służby. Filtry „Wszystkie”, „Zgłoszone”,
-„W trakcie” i „Naprawione” zawężają listę; liczniki pomagają ocenić obciążenie.
+„W naprawie” i „Naprawione” zawężają listę; liczniki pomagają ocenić obciążenie.
 Otwórz kartę, aby zobaczyć opis, adres, dane zgłaszającego i prywatne zdjęcie.
 Lista dotyczy wyłącznie Twojej służby, nie całego miasta.
 

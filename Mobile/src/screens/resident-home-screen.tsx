@@ -1,17 +1,16 @@
 import { ActivityIndicator, FlatList, View, SafeAreaView } from '@/components/ui/native';
 import type { CurrentIncidentListItemDto, PublicWhiteLabelConfig } from '@zglosto/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { fetch as expoFetch } from 'expo/fetch';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type ListRenderItemInfo } from 'react-native';
 
-import { createAuthenticatedFetch } from '@/api/authenticated-fetch';
 import { createApiClient } from '@/api/client';
 import { MobileAuthOperationError } from '@/auth/errors';
 import type { MobileSessionState } from '@/auth/route-access';
 import { useSession } from '@/auth/session-provider';
+import { useAuthenticatedApiClient } from '@/hooks/use-authenticated-api-client';
 import { ResidentIncidentCard } from '@/components/incidents/resident-incident-card';
 import { ConnectivityNotice } from '@/components/feedback/connectivity-notice';
 import { StatePanel } from '@/components/feedback/state-panel';
@@ -81,16 +80,7 @@ function ReadyResidentHomeScreen({
     'idle',
   );
 
-  const authenticatedFetch = createAuthenticatedFetch({
-    fetcher: expoFetch,
-    getCookie: sessionContext.getCookie,
-    onForbidden: sessionContext.handleForbidden,
-    onUnauthorized: sessionContext.handleUnauthorized,
-  });
-  const client = createApiClient({
-    fetcher: authenticatedFetch,
-    origin: runtime.environment.apiOrigin,
-  });
+  const client = useAuthenticatedApiClient(runtime.environment.apiOrigin);
   const query = useQuery(
     residentIncidentsQueryOptions({
       client,

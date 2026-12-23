@@ -41,5 +41,5 @@ seedu prezentacyjnego i nie mogą pojawić się na publicznych screenshotach.
 
 Demo udowadnia funkcjonalność, role, kontrakty i powtarzalny start lokalny. Produkcja
 wymaga osobno zatwierdzonej domeny HTTPS, legalnych dokumentów operatora, sekretów,
-monitoringu, kopii zapasowych, konfiguracji sklepów, testów fizycznych urządzeń i procesu
+monitoringu, kopii zapasowych, konfiguracji sklepów i procesu
 wydaniowego. Materiał prezentacyjny nie zastępuje tych bramek.

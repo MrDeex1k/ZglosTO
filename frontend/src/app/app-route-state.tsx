@@ -18,14 +18,15 @@ import {
 } from 'react';
 
 import type { IncidentPagination } from '../components/IncidentPageControls';
-import type { NavigationProps } from '../components/AppViews';
+import type { NavigationProps } from '../components/AppShell';
 import { Toaster } from '../components/ui/sonner';
 import { useIncidentData } from '../hooks/use-incident-data';
 import { signOut, useSession, type AuthSession } from '../lib/auth-client';
 import { incidentQueryKeys } from '../queries/incidents';
 import type { Incident, ServiceIncident } from '../types/incident';
 import { getDashboardPath, operationsSessionKey } from './app-route-paths';
-import { homePathForUser, parseLocalRedirect } from './route-access';
+import { homePathForUser, isProtectedPath, parseLocalRedirect } from './route-access';
+import { nextSessionBoundary, sessionScope } from './session-boundary';
 
 interface AppRouteState {
   navigation: NavigationProps;
@@ -63,12 +64,12 @@ const AppRouteStateContext = createContext<AppRouteState | null>(null);
 
 export function AppRouteStateProvider({ children }: Readonly<{ children: ReactNode }>) {
   const { data: session, isPending } = useSession();
+  const [previous, setBoundary] = useState(() => nextSessionBoundary(null, session, isPending));
+  const boundary = nextSessionBoundary(previous, session, isPending);
+  // Updating during render discards the old state before anything of the new session shows.
+  if (boundary !== previous) setBoundary(boundary);
   return (
-    <ScopedAppRouteStateProvider
-      key={sessionScope(session)}
-      session={session}
-      isSessionLoading={isPending}
-    >
+    <ScopedAppRouteStateProvider key={boundary.key} session={session} isSessionLoading={isPending}>
       {children}
     </ScopedAppRouteStateProvider>
   );
@@ -83,17 +84,6 @@ interface SessionAppRouteStateProps {
 
 export function SessionAppRouteStateProvider(props: Readonly<SessionAppRouteStateProps>) {
   return <ScopedAppRouteStateProvider key={sessionScope(props.session)} {...props} />;
-}
-
-function sessionScope(session: AuthSession | null): string {
-  // Remount local dialogs/forms at the session boundary: query eviction alone does
-  // not discard a selected private incident or an unfinished report from React state.
-  return JSON.stringify([
-    session?.session.id ?? null,
-    session?.user.id ?? null,
-    session?.user.uprawnienia ?? null,
-    session?.user.serviceKey ?? null,
-  ]);
 }
 
 function ScopedAppRouteStateProvider({
@@ -168,10 +158,10 @@ function ScopedAppRouteStateProvider({
     await router.invalidate();
     const safeRedirectPath = parseLocalRedirect(redirectPath);
     if (safeRedirectPath !== null) {
-      router.history.push(safeRedirectPath);
+      router.history.replace(safeRedirectPath);
       return;
     }
-    await navigate({ to: getDashboardPath(role) });
+    await navigate({ to: getDashboardPath(role), replace: true });
   };
   const navigation: NavigationProps = {
     operations,
@@ -219,7 +209,8 @@ function ScopedAppRouteStateProvider({
     completeAuthentication,
   };
 
-  if (isSessionLoading) {
+  // Public views stay usable while the session loads or when the auth service is down.
+  if (isSessionLoading && isProtectedPath(pathname)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center">

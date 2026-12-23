@@ -3,7 +3,7 @@
 ## Status produktu
 
 Kod ma status **SOURCE READY / CLIENT-BUILT / NOT STORE-PUBLISHED**. Funkcjonalny zakres
-Mobile 1.0 jest zaimplementowany. ZgłosTO przekazuje repozytorium źródłowe; każdy
+Mobile jest zaimplementowany. ZgłosTO przekazuje repozytorium źródłowe; każdy
 licencjonowany klient konfiguruje, buduje, podpisuje, wdraża i utrzymuje własny wariant
 połączony wyłącznie z jego własną instancją systemu.
 
@@ -11,10 +11,10 @@ połączony wyłącznie z jego własną instancją systemu.
 
 - aplikację Expo/React Native dla iOS, iPadOS i Androida;
 - publiczny feed i szczegóły, część mieszkańca oraz część przypisanej służby;
-- blokadę administratora na Mobile 1.0 — komunikat o wymaganym komputerze i wylogowanie;
+- blokadę administratora na Mobile — komunikat o wymaganym komputerze i wylogowanie;
 - jeden kontrakt White-Label konsumowany także przez WEB/backend;
 - syntetyczne demo, wersjonowane testy i dokumentację architektury;
-- wspólne zasady bezpieczeństwa, współtworzenia i licencjonowania monorepo.
+- wspólne zasady bezpieczeństwa, zgłoszeń i licencjonowania monorepo.
 
 Punkty wejścia: [QUICK_START.md](QUICK_START.md),
 [CLIENT_CONFIGURATION.md](CLIENT_CONFIGURATION.md), [ARCHITECTURE.md](ARCHITECTURE.md),
@@ -52,22 +52,23 @@ bun run test:white-label-builds
 
 Mobile jest klientem API i nie jest źródłem prawdy dla danych. Backend oraz baza odpowiadają
 za retencję, backup, odtwarzanie, audyt i usuwanie danych. Na urządzeniu pozostają tylko
-SecureStore, kontrolowany cache prywatnych obrazów i cache zapytań opisane w
-[STATE_AND_STORAGE.tsv](STATE_AND_STORAGE.tsv). Wylogowanie i zmiana zakresu sesji czyszczą
+sesja w SecureStore, publiczna konfiguracja i język oraz tymczasowe pliki zdjęć. Pełną listę
+podaje sekcja [Dane na urządzeniu](API_AND_AUTH.md#dane-na-urządzeniu). Wylogowanie i zmiana zakresu sesji czyszczą
 stan prywatny.
 
 Właściciel wdrożenia musi przed produkcją ustalić:
 
 - RPO/RTO, harmonogram backupów i regularny test restore;
 - retencję zgłoszeń, zdjęć, logów i kont;
-- procedurę incydentową oraz osoby z [OWNERS.tsv](OWNERS.tsv);
+- procedurę incydentową oraz osoby odpowiedzialne za bezpieczeństwo, prywatność,
+  infrastrukturę i wydania aplikacji;
 - cykl aktualizacji Expo/React Native i zależności z osobną regresją obu platform;
 - monitoring dostępności API i bezpieczny crash reporting bez PII.
 
 ## Licencja i bezpieczeństwo
 
-Mobile podlega głównym [LICENSE](../LICENSE), [SECURITY.md](../SECURITY.md),
-[CONTRIBUTING.md](../CONTRIBUTING.md) i [CLA.md](../CLA.md). PolyForm Internal Use License
+Mobile podlega głównym [LICENSE](../LICENSE), [SECURITY.md](../SECURITY.md) i
+[CONTRIBUTING.md](../CONTRIBUTING.md). PolyForm Internal Use License
 1.0.0 jest licencją source-available, nie klasyczną licencją open source. Użycie wykraczające
 poza jej warunki, w tym uzgodnienia komercyjne, wymaga osobnego porozumienia z
 licencjodawcą. Podatności należy zgłaszać wyłącznie prywatnym kanałem z `SECURITY.md`.
@@ -87,8 +88,9 @@ Przed betą lub wdrożeniem należy:
 6. skonfigurować identyfikatory aplikacji, entitlements i lokalne warianty buildów klienta;
 7. zabezpieczyć signing; konta Apple Developer/Google Play są potrzebne tylko przy wyborze
    dystrybucji w odpowiednim sklepie;
-8. przetestować fizycznego iPhone'a, fizycznego Androida, iPada, minimalne systemy,
-   aparat, bibliotekę zdjęć, Keychain/Keystore i rzeczywistą sieć;
+8. sprawdzić minimalne wersje systemów, aparat, bibliotekę zdjęć, Keychain/Keystore (także
+   po reinstalacji), deep linki i słabą sieć, a na iPadzie Split View, Stage Manager
+   i klawiaturę; sprawdzić ręcznie VoiceOver i TalkBack;
 9. wykonać security review, test restore backupu, test obciążenia oraz plan rollbacku;
 10. jeśli klient wybiera sklepy, przejść TestFlight/Internal Testing i kontrolowany rollout.
 
@@ -98,14 +100,14 @@ Przed betą lub wdrożeniem należy:
 - brak wspólnego binarnego artefaktu release — binaria buduje konkretny klient;
 - brak stałej domeny i aktywnych Universal/App Links;
 - brak analityki i crash reportingu;
-- brak testów na fizycznych urządzeniach, iPadzie i starszych systemach w bieżącej macierzy;
+- iPad i starsze systemy nie są objęte bieżącą macierzą testów;
 - brak wspólnych kont sklepowych i signingów — należą do konkretnego klienta;
-- pełny tryb offline submit, push, mapa w aplikacji i panel administratora są poza 1.0.
+- pełny tryb offline submit, push, mapa w aplikacji i panel administratora są poza zakresem 2.0.
 
 ## Checklista odbioru repozytorium
 
 - [ ] Quick Start działa na maszynie odbiorcy z syntetycznymi danymi;
-- [ ] odbiorca rozumie rozłączne role Mobile 1.0;
+- [ ] odbiorca rozumie rozłączne role Mobile;
 - [ ] wybrany wariant White-Label przechodzi obie bramki konfiguracji;
 - [ ] nie użyto credentials ani danych demonstracyjnych jako produkcyjnych;
 - [ ] zaakceptowano licencję source-available i kanał security;

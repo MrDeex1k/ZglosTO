@@ -16,6 +16,7 @@ import {
 import type { DatabaseClient } from '../../../types.ts';
 import { badRequest, forbidden, notFound, unauthorized } from '../../application-error.ts';
 import { CorrelationContext } from '../../platform/correlation-context.ts';
+import { StructuredLogger } from '../../platform/structured-logger.ts';
 import { IncidentImageAccessPolicy } from '../auth-bridge/incident-image-access.policy.ts';
 import { DatabaseService } from '../database/database.service.ts';
 import { ObjectStorageService } from '../storage/object-storage.service.ts';
@@ -46,6 +47,7 @@ export class IncidentMediaService {
     private readonly storage: ObjectStorageService,
     private readonly accessPolicy: IncidentImageAccessPolicy,
     private readonly correlationContext: CorrelationContext,
+    private readonly logger: StructuredLogger,
   ) {}
 
   async verifyUpload(
@@ -90,7 +92,10 @@ export class IncidentMediaService {
         try {
           await this.storage.deleteObject(key);
         } catch {
-          console.error('Could not remove replaced incident image object');
+          this.logger.warn(
+            { event: 'incident_media.replaced_object.cleanup_failed', objectKey: key },
+            IncidentMediaService.name,
+          );
         }
       }),
     );

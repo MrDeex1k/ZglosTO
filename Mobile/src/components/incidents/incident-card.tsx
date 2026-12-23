@@ -1,5 +1,6 @@
 import { Pressable, View } from '@/components/ui/native';
 import type { CurrentResolvedIncidentDto, PublicWhiteLabelConfig } from '@zglosto/contracts';
+import { DEPLOYMENT_TIMEZONE, formatDateTime } from '@zglosto/i18n';
 import { Link } from 'expo-router';
 
 import { useTranslation } from 'react-i18next';
@@ -51,7 +52,8 @@ export function IncidentCard({ config, incident }: IncidentCardProps) {
             {incident.adres_zgloszenia}
           </Text>
           <Text variant="caption">
-            {t(($) => $.mobile.publicFeed.resolvedAt)} {incident.data_godzina_rozwiazania}
+            {t(($) => $.mobile.publicFeed.resolvedAt)}{' '}
+            {formatDateTime(incident.data_godzina_rozwiazania, locale, DEPLOYMENT_TIMEZONE)}
           </Text>
         </Card>
       </Pressable>

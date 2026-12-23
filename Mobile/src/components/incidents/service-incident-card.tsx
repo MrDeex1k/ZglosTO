@@ -1,5 +1,6 @@
 import { Pressable, View } from '@/components/ui/native';
 import type { CurrentIncidentListItemDto } from '@zglosto/contracts';
+import { DEPLOYMENT_TIMEZONE, formatDateTime } from '@zglosto/i18n';
 import { Link } from 'expo-router';
 
 import { useTranslation } from 'react-i18next';
@@ -7,8 +8,10 @@ import { useTranslation } from 'react-i18next';
 import { formatIncidentStatusLabel, StatusTrackMini } from '@/components/incidents/status-track';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
+import { useLocale } from '@/i18n/i18n-provider';
 
 export function ServiceIncidentCard({ incident }: { incident: CurrentIncidentListItemDto }) {
+  const { locale } = useLocale();
   const { t } = useTranslation();
   const statusLabel = formatIncidentStatusLabel(t, incident.status_incydentu);
 
@@ -38,7 +41,9 @@ export function ServiceIncidentCard({ incident }: { incident: CurrentIncidentLis
           <Text className="text-muted" numberOfLines={2}>
             {incident.adres_zgloszenia}
           </Text>
-          <Text variant="caption">{incident.data_godzina_zgloszenia}</Text>
+          <Text variant="caption">
+            {formatDateTime(incident.data_godzina_zgloszenia, locale, DEPLOYMENT_TIMEZONE)}
+          </Text>
         </Card>
       </Pressable>
     </Link>

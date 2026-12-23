@@ -18,6 +18,8 @@ export interface Incident {
   resolvedAt: string | null;
 }
 
-export interface ServiceIncident extends Incident {
+export interface VersionedIncident extends Incident {
   revision: number;
 }
+
+export type ServiceIncident = VersionedIncident;

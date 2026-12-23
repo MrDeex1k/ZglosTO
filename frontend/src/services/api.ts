@@ -3,6 +3,7 @@ import {
   parseCurrentCreateIncidentResponse,
   AdminIncidentStatisticsItemSchema,
   CurrentIncidentPageSchema,
+  CurrentResolvedIncidentSchema,
   parseCurrentResolvedIncidents,
   ServiceIncidentPageSchema,
   ServiceIncidentListItemSchema,
@@ -10,6 +11,7 @@ import {
   ServiceIncidentMutationResponseSchema,
   UpdateUserPermissionsRequestSchema,
   InitiateImageUploadResponseSchema,
+  type AdminIncidentStatusRequest,
   type CurrentCreateIncidentRequest,
   type CurrentCreateIncidentResponse,
   type CurrentIncidentListItemDto,
@@ -111,6 +113,21 @@ export async function fetchResolvedIncidents(
   return parseCurrentResolvedIncidents(await readJson(response));
 }
 
+export async function fetchPublicResolvedIncident(
+  incidentId: string,
+  signal?: AbortSignal,
+): Promise<CurrentResolvedIncidentDto | null> {
+  const response = await fetch(
+    `${API_BASE_URL}/mieszkaniec/incydenty/glowna/${encodeURIComponent(incidentId)}`,
+    {
+      credentials: 'omit',
+      signal: signal ?? null,
+    },
+  );
+  if (response.status === 404) return null;
+  return CurrentResolvedIncidentSchema.parse(await readJson(response));
+}
+
 export interface IncidentPageParameters {
   cursor: string | null;
   status?: IncidentStatusCode;
@@ -130,8 +147,8 @@ function privateIncidentPage(path: string, page: IncidentPageParameters, signal:
 export async function fetchAllIncidents(
   page: IncidentPageParameters,
   signal: AbortSignal,
-): Promise<IncidentPage<CurrentIncidentListItemDto>> {
-  return CurrentIncidentPageSchema.parse(
+): Promise<IncidentPage<ServiceIncidentListItemDto>> {
+  return ServiceIncidentPageSchema.parse(
     await privateIncidentPage('admin/incydenty', page, signal),
   );
 }
@@ -152,20 +169,18 @@ export async function fetchServiceIncidentStatistics(signal: AbortSignal) {
   return ServiceIncidentStatisticsItemSchema.array().parse(await readJson(response));
 }
 
-export async function updateIncidentStatus(
+export async function updateAdminIncidentState(
   incidentId: string,
   status: IncidentStatusCode,
-): Promise<void> {
-  const body: UpdateIncidentStatusRequest = { status_incydentu: status };
-  await sendMutation(`${API_BASE_URL}/admin/incydenty/${incidentId}/status`, 'PATCH', body);
-}
-
-export async function updateIncidentVerification(
-  incidentId: string,
   checked: boolean,
+  expectedRevision: number,
 ): Promise<void> {
-  const body: UpdateIncidentVerificationRequest = { sprawdzenie_incydentu: checked };
-  await sendMutation(`${API_BASE_URL}/admin/incydenty/${incidentId}/sprawdzenie`, 'PATCH', body);
+  const body: AdminIncidentStatusRequest = {
+    status_incydentu: status,
+    sprawdzenie_incydentu: checked,
+    expectedRevision,
+  };
+  await sendMutation(`${API_BASE_URL}/admin/incydenty/${incidentId}/status`, 'PATCH', body);
 }
 
 export async function updateIncidentService(incidentId: string, serviceKey: string): Promise<void> {

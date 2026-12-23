@@ -96,10 +96,7 @@ i logami Loki powiązanymi przez `traceId` albo `correlationId`.
 
 ## Wdrożenie
 
-### Faza 9 — wdrożony fundament
-
-Kolejność wdrożenia i test nieblokującej awarii opisuje
-[plan wykonawczy Fazy 9](phase-9-execution-plan.md).
+### Wdrożony fundament
 
 Wdrożono współdzielony pakiet `@zglosto/observability`, inicjalizowany przed modułami
 aplikacji w `authorization`, `backend`, `media_worker` i `llm_gateway`. Zapewnia on
@@ -109,7 +106,8 @@ RED i operacyjne oraz propagację W3C Trace Context przez HTTP i envelope Rabbit
 Instrumentacja jest bezpiecznym dodatkiem: błędny albo niedostępny Collector nie blokuje
 startu usługi ani przepływu produktu.
 
-Każdy profil wdrożeniowy oferuje dokładnie jeden z trzech wzajemnie wyłącznych trybów:
+Wdrożenie używa dokładnie jednego z trzech wzajemnie wyłącznych trybów. Kubernetes i K3s mają
+gotowe profile dla wszystkich, a Compose dla `disabled` i `local`:
 
 | Tryb       | SDK w aplikacji | Collector       | Lokalne backendy                                        |
 | ---------- | --------------- | --------------- | ------------------------------------------------------- |
@@ -130,16 +128,13 @@ Docker Compose:
 # disabled — domyślny profil podstawowy
 docker compose up -d
 
-# external — wymagane OTEL_EXTERNAL_ENDPOINT i plik autoryzacji
-docker compose \
-  -f docker-compose.yml \
-  -f docker-compose.observability.external.yml up -d
-
 # local — wymagany plik z hasłem administratora Grafany
 docker compose \
   -f docker-compose.yml \
   -f docker-compose.observability.local.yml up -d
 ```
+
+Tryb `external` na Compose wymaga [własnej nakładki klienta](production-compose-runbook.md#własna-konfiguracja-klienta).
 
 W trybie lokalnym Grafana jest dostępna wyłącznie z hosta pod
 `http://127.0.0.1:${GRAFANA_PORT:-3001}`. Kubernetes i K3s wybierają odpowiadający overlay
@@ -153,8 +148,6 @@ kubectl -n zglosto port-forward service/grafana 3001:3000
 Maszynowym źródłem prawdy jest `deploy/observability-contract.json`, a
 `bun run check:observability` renderuje wszystkie wspierane warianty Compose/Kubernetes/K3s,
 także połączenia z RustFS, odrzuca `both` oraz sprawdza nieblokującą awarię Collectora.
-Szczegółowy wynik wdrożenia opisuje
-[Faza 9 / krok 8](phase-9-step-8-observability.md).
 
 ### Faza 12 — bramka produkcyjna
 

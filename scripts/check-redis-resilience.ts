@@ -72,7 +72,7 @@ for (const alert of strings(contract.alerts, 'contract.alerts')) {
   if (!clusterRules.includes(`alert: ${alert}`)) fail(`cluster rules lack ${alert}`);
 }
 
-const failureTest = source('scripts/test-phase0-integration.sh');
+const failureTest = source('scripts/test-integration.sh');
 for (const fragment of [
   'compose stop redis',
   'backend degraded down',
@@ -87,7 +87,7 @@ for (const fragment of [
 for (const [path, fragment] of [
   [
     'authorization/src/distributed-rate-limit.test.ts',
-    'rejects authentication attempts when Redis cannot enforce the endpoint limit',
+    'enforces the endpoint limit in local memory when Redis is unavailable',
   ],
   [
     'backend/nest/modules/residents/distributed-incident-rate-limiter.test.ts',

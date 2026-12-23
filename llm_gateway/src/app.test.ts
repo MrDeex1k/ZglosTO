@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import {
   LLM_CLASSIFICATION_CONTENT_TYPE,
   LLM_CLASSIFICATION_HTTP_METHOD,
@@ -161,16 +161,46 @@ test('limits concurrent classifications per replica', async () => {
       error: 'model_disabled',
     }),
   };
-  const limited = protection();
-  limited.maxConcurrentClassifications = 1;
-  const app = createApp(runtime, limited);
+  const consumeNonce = vi.fn(async () => true);
+  const app = createApp(runtime, {
+    ...protection(),
+    consumeNonce,
+    maxConcurrentClassifications: 1,
+  });
   const body = JSON.stringify({ description: 'test', address: null, city: null });
   const first = app.request(LLM_CLASSIFICATION_PATH, authenticatedRequest(body));
   await startedPromise;
   const second = await app.request(LLM_CLASSIFICATION_PATH, authenticatedRequest(body));
   expect(second.status).toBe(429);
+  expect(consumeNonce).toHaveBeenCalledOnce();
   release();
   expect((await first).status).toBe(200);
+});
+
+test('counts requests waiting for the shared nonce store and releases rejected slots', async () => {
+  let settleNonce = (_accepted: boolean): void => {};
+  const consumeNonce = vi
+    .fn<(identifier: string) => Promise<boolean>>()
+    .mockResolvedValue(true)
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          settleNonce = resolve;
+        }),
+    );
+  const app = createApp(new DisabledRuntime(), {
+    ...protection(),
+    consumeNonce,
+    maxConcurrentClassifications: 1,
+  });
+  const body = JSON.stringify({ description: 'test', address: null, city: null });
+  const send = () => app.request(LLM_CLASSIFICATION_PATH, authenticatedRequest(body));
+  const first = send();
+  await vi.waitFor(() => expect(consumeNonce).toHaveBeenCalledOnce());
+  expect((await send()).status).toBe(429);
+  settleNonce(false);
+  expect((await first).status).toBe(401);
+  expect((await send()).status).toBe(200);
 });
 
 test('does not expose incident content in gateway logs', async () => {

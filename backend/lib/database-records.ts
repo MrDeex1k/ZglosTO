@@ -99,10 +99,6 @@ export function parseAdminStatisticRow(value: unknown, path: string): AdminIncid
   };
 }
 
-export function parseUserIdRow(value: unknown, path: string): string {
-  return expectString(expectRecord(value, path).id, `${path}.id`);
-}
-
 export function parseUpdatedUserPermissionsRow(
   value: unknown,
   path: string,

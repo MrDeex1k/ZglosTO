@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form';
 import { isIncidentStatus } from '@zglosto/contracts';
-import { Calendar, CheckCircle2, Image as ImageIcon, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,82 +14,26 @@ import {
 import { submitClientForm } from '../forms/submit';
 import { getCurrentLocale } from '../i18n';
 import { getIncidentStatusLabel } from '../lib/incident-status';
-import type { Incident } from '../types/incident';
-import { formatPolishDate } from '../utils/dateUtils';
+import { ApiResponseError } from '../services/api';
+import type { VersionedIncident } from '../types/incident';
 import { FieldErrors } from './forms/field-errors';
 import { fieldErrorProps } from '../forms/field-a11y';
-import { IncidentAddressDirectionsLink } from './IncidentAddressDirectionsLink';
-import { ServiceTag } from './ServiceTag';
+import { IncidentImages, IncidentInformation } from './IncidentManagementSections';
 import {
   INCIDENT_DIALOG_DIVIDED_SECTION_CLASS_NAME,
   INCIDENT_DIALOG_THREE_SECTION_CLASS_NAME,
   INCIDENT_MANAGEMENT_DIALOG_CONTENT_CLASS_NAME,
 } from './incident-dialog-styles';
-import { StatusTrack } from './StatusTrack';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 interface AdminIncidentDialogProps {
-  incident: Incident | null;
+  incident: VersionedIncident | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUpdateService: (incidentId: string, newService: string) => Promise<void>;
-  onUpdate: (incident: Incident, values: IncidentStatusFormValues) => Promise<void>;
-}
-
-function AdminIncidentInformation({ incident }: Readonly<{ incident: Incident }>) {
-  const { t } = useTranslation();
-  return (
-    <section className="min-w-0 space-y-6 xl:pr-6" aria-labelledby="admin-incident-info">
-      <h3 id="admin-incident-info" className="font-semibold text-foreground">
-        {t(($) => $.incidents.serviceDialog.information)}
-      </h3>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <ServiceTag service={incident.service} withFullName />
-      </div>
-
-      <StatusTrack status={incident.adminStatus} />
-
-      <div className="flex items-start gap-2">
-        <Calendar aria-hidden="true" className="mt-0.5 h-4 w-4 text-muted-foreground" />
-        <div>
-          <div className="text-muted-foreground">{t(($) => $.incidents.details.reportedAt)}</div>
-          <div className="text-foreground">{formatPolishDate(incident.createdAt)}</div>
-        </div>
-      </div>
-
-      {incident.resolvedAt !== null && (
-        <div className="flex items-start gap-2">
-          <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 text-success" />
-          <div>
-            <div className="text-muted-foreground">{t(($) => $.incidents.details.resolvedAt)}</div>
-            <div className="text-foreground">{formatPolishDate(incident.resolvedAt)}</div>
-          </div>
-        </div>
-      )}
-
-      <div>
-        <div className="mb-1 text-muted-foreground">
-          {t(($) => $.incidents.details.descriptionLabel)}
-        </div>
-        <p className="text-foreground">{incident.description}</p>
-      </div>
-
-      <div>
-        <div className="mb-1 text-muted-foreground">{t(($) => $.incidents.details.address)}</div>
-        <IncidentAddressDirectionsLink address={incident.address} />
-      </div>
-
-      <div>
-        <div className="mb-1 text-muted-foreground">
-          {t(($) => $.incidents.serviceDialog.reporterEmail)}
-        </div>
-        <p className="break-all text-foreground">{incident.email}</p>
-      </div>
-    </section>
-  );
+  onUpdate: (incident: VersionedIncident, values: IncidentStatusFormValues) => Promise<void>;
 }
 
 interface AdminIncidentAlertProps {
@@ -125,54 +69,6 @@ function AdminIncidentAlert({ type, message, onClose }: Readonly<AdminIncidentAl
   );
 }
 
-function AdminIncidentImages({ incident }: Readonly<{ incident: Incident }>) {
-  const { t } = useTranslation();
-  return (
-    <section
-      className={`${INCIDENT_DIALOG_DIVIDED_SECTION_CLASS_NAME} xl:pr-6`}
-      aria-labelledby="admin-incident-images"
-    >
-      <h3 id="admin-incident-images" className="font-semibold text-foreground">
-        {t(($) => $.incidents.details.photos)}
-      </h3>
-
-      {incident.imageUrl === null && incident.resolvedImageUrl === null ? (
-        <p className="text-muted-foreground">{t(($) => $.incidents.details.noPhotos)}</p>
-      ) : (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          {incident.imageUrl !== null && (
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <ImageIcon aria-hidden="true" className="h-4 w-4" />
-                {t(($) => $.incidents.details.reportPhoto)}
-              </div>
-              <img
-                src={incident.imageUrl}
-                alt={t(($) => $.incidents.details.reportPhoto)}
-                className="h-72 w-full rounded-lg border bg-background object-contain"
-              />
-            </div>
-          )}
-
-          {incident.resolvedImageUrl !== null && (
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-success" />
-                {t(($) => $.incidents.details.resolvedPhoto)}
-              </div>
-              <img
-                src={incident.resolvedImageUrl}
-                alt={t(($) => $.incidents.details.resolvedPhotoAlt)}
-                className="h-72 w-full rounded-lg border bg-background object-contain"
-              />
-            </div>
-          )}
-        </div>
-      )}
-    </section>
-  );
-}
-
 export function AdminIncidentDialog({
   incident,
   open,
@@ -200,7 +96,7 @@ function AdminIncidentDialogContent({
   onOpenChange,
   onUpdateService,
   onUpdate,
-}: Omit<AdminIncidentDialogProps, 'incident'> & { incident: Incident }) {
+}: Omit<AdminIncidentDialogProps, 'incident'> & { incident: VersionedIncident }) {
   const { t } = useTranslation();
   const saving = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -250,7 +146,7 @@ function AdminIncidentDialogContent({
       setIsSaving(false);
     },
   });
-  const [statusSaveFailed, setStatusSaveFailed] = useState(false);
+  const [saveError, setSaveError] = useState<'conflict' | 'unconfirmed' | null>(null);
   const statusDefaultValues: IncidentStatusFormValues = {
     checked: incident.checked,
     adminStatus: incident.adminStatus,
@@ -261,15 +157,18 @@ function AdminIncidentDialogContent({
       onSubmit: incidentStatusFormSchema,
     },
     onSubmit: async ({ value }) => {
-      if (saving.current || statusSaveFailed) return;
+      if (saving.current) return;
       const status = incidentStatusFormSchema.parse(value);
       saving.current = true;
       setIsSaving(true);
+      setSaveError(null);
       try {
         await onUpdate(incident, status);
         onOpenChange(false);
-      } catch {
-        setStatusSaveFailed(true);
+      } catch (error) {
+        setSaveError(
+          error instanceof ApiResponseError && error.status === 409 ? 'conflict' : 'unconfirmed',
+        );
       }
       saving.current = false;
       setIsSaving(false);
@@ -291,7 +190,7 @@ function AdminIncidentDialogContent({
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!statusForm.state.isSubmitting && !serviceForm.state.isSubmitting) {
+        if (!isSaving && !statusForm.state.isSubmitting && !serviceForm.state.isSubmitting) {
           onOpenChange(nextOpen);
         }
       }}
@@ -311,9 +210,9 @@ function AdminIncidentDialogContent({
             />
           )}
 
-          <AdminIncidentInformation incident={incident} />
+          <IncidentInformation incident={incident} headingId="admin-incident-info" />
 
-          <AdminIncidentImages incident={incident} />
+          <IncidentImages incident={incident} headingId="admin-incident-images" />
 
           <section
             className={INCIDENT_DIALOG_DIVIDED_SECTION_CLASS_NAME}
@@ -412,7 +311,9 @@ function AdminIncidentDialogContent({
                         aria-pressed={field.state.value}
                         variant={field.state.value ? 'default' : 'outline'}
                         className={field.state.value ? 'bg-success hover:bg-success/90' : ''}
-                        onClick={() => field.handleChange(true)}
+                        onClick={() => {
+                          field.handleChange(true);
+                        }}
                       >
                         {t(($) => $.incidents.serviceDialog.yes)}
                       </Button>
@@ -421,7 +322,9 @@ function AdminIncidentDialogContent({
                         aria-pressed={!field.state.value}
                         variant={!field.state.value ? 'default' : 'outline'}
                         className={!field.state.value ? 'bg-foreground hover:bg-foreground/85' : ''}
-                        onClick={() => field.handleChange(false)}
+                        onClick={() => {
+                          field.handleChange(false);
+                        }}
                       >
                         {t(($) => $.incidents.serviceDialog.no)}
                       </Button>
@@ -443,7 +346,8 @@ function AdminIncidentDialogContent({
                       items={statusItems}
                       value={field.state.value}
                       onValueChange={(value) => {
-                        if (isIncidentStatus(value)) field.handleChange(value);
+                        if (!isIncidentStatus(value)) return;
+                        field.handleChange(value);
                       }}
                     >
                       <SelectTrigger id="admin-incident-status" className="w-full">
@@ -467,9 +371,11 @@ function AdminIncidentDialogContent({
                 )}
               </statusForm.Field>
 
-              {statusSaveFailed && (
+              {saveError !== null && (
                 <p role="alert" className="text-sm text-destructive">
-                  {t(($) => $.incidents.management.saveUnconfirmed)}
+                  {saveError === 'conflict'
+                    ? t(($) => $.incidents.management.adminConflict)
+                    : t(($) => $.incidents.management.saveUnconfirmed)}
                 </p>
               )}
               <statusForm.Subscribe
@@ -479,7 +385,7 @@ function AdminIncidentDialogContent({
                   <Button
                     type="submit"
                     className="w-full bg-brand-primary hover:bg-brand-primary/90"
-                    disabled={!canSubmit || isSubmitting || isSaving || statusSaveFailed}
+                    disabled={!canSubmit || isSubmitting || isSaving || saveError !== null}
                   >
                     {t(($) => $.admin.incidentDialog.saveStatus)}
                   </Button>

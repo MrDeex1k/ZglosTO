@@ -45,6 +45,18 @@ test('lock comparison covers transitive and scoped releases plus integrity chang
 });
 test('audit accepts only successful empty registry object', () => {
   assertCleanAudit(0, '{}');
+  const accepted = { url: 'https://github.com/advisories/GHSA-accepted' };
+  const other = { url: 'https://github.com/advisories/GHSA-other' };
+  assertCleanAudit(0, JSON.stringify({ a: [accepted] }), ['GHSA-accepted']);
+  for (const [status, audit] of [
+    [1, { a: [accepted] }],
+    [0, { a: [accepted, other] }],
+    [0, { a: [accepted], b: [other] }],
+    [0, { a: [] }],
+    [0, { error: 'registry' }],
+  ] as const) {
+    assert.throws(() => assertCleanAudit(status, JSON.stringify(audit), ['GHSA-accepted']));
+  }
   for (const [status, output] of [
     [1, '{}'],
     [null, '{}'],

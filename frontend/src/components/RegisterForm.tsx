@@ -8,6 +8,7 @@ import { createRegisterFormSchema, type RegisterFormValues } from '../forms/sche
 import { fieldErrorProps, identifierInputProps } from '../forms/field-a11y';
 import { submitClientForm } from '../forms/submit';
 import { signUp } from '../lib/auth-client';
+import { registerErrorKey } from '../lib/auth-error';
 import { FieldErrors } from './forms/field-errors';
 import { PasswordInput } from './forms/PasswordInput';
 import { Button } from './ui/button';
@@ -52,7 +53,7 @@ export function RegisterForm({ onLoginClick, onRegisterSuccess }: RegisterFormPr
           name: registration.name,
         },
         {
-          onSuccess: (context) => {
+          onSuccess: async (context) => {
             toast.success(
               t(($) => $.auth.registerSuccess),
               {
@@ -67,30 +68,17 @@ export function RegisterForm({ onLoginClick, onRegisterSuccess }: RegisterFormPr
               : 'mieszkaniec';
             const userEmail = user?.email ?? registration.email;
 
-            setTimeout(() => {
-              void onRegisterSuccess(userRole, userEmail);
-            }, 2000);
+            // Sign-up also signs the resident in, which remounts this form, so a delayed
+            // redirect would either leak past the unmount or be lost with it.
+            await onRegisterSuccess(userRole, userEmail);
           },
           onError: (context) => {
-            let errorMessage = t(($) => $.auth.genericError);
-
-            if (
-              context.error?.message?.includes('already exists') ||
-              context.error?.message?.includes('User already exists')
-            ) {
-              errorMessage = t(($) => $.auth.userExists);
-            } else if (context.error?.code === 'INVALID_EMAIL') {
-              errorMessage = t(($) => $.auth.invalidEmail);
-            } else if (context.error?.code === 'WEAK_PASSWORD') {
-              errorMessage = t(($) => $.auth.weakPassword);
-            } else if (context.error?.message) {
-              errorMessage = context.error.message;
-            }
+            const errorKey = registerErrorKey(context.error);
 
             toast.error(
               t(($) => $.auth.errorTitle),
               {
-                description: errorMessage,
+                description: t(($) => $.auth[errorKey]),
                 duration: 5000,
               },
             );

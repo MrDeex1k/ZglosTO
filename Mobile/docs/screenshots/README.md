@@ -1,18 +1,21 @@
 # Screenshoty Mobile
 
-Wersjonowana galeria pokazuje lokalne demo na iPhone 17 Pro Simulator z iOS 26.5 oraz
-Pixel 9 Android Emulator. Screenshoty wykonano 2026-08-25 przy użyciu `agent-device`.
+Wersjonowana galeria pokazuje lokalne demo wersji 2.0.0 uruchomione 2026-12-23: na iPhone 18
+Pro Simulator z iOS 27.3 oraz na Pixel 9 Emulator z Androidem 17. Do wszystkich zrzutów użyto
+`agent-device`.
 
 ## Galeria
 
-| Platforma | Widok                                           | Plik                                                   |
-| --------- | ----------------------------------------------- | ------------------------------------------------------ |
-| Android   | publiczny feed rozwiązanych zgłoszeń            | [public-feed.png](android/public-feed.png)             |
-| Android   | kolejka i filtry Zarządu Dróg                   | [service-dashboard.png](android/service-dashboard.png) |
-| Android   | profesjonalnie wypełniony formularz ze zdjęciem | [report-with-photo.png](android/report-with-photo.png) |
-| iOS       | szczegóły publicznego zgłoszenia                | [incident-details.png](ios/incident-details.png)       |
-| iOS       | historia syntetycznej mieszkanki                | [resident-dashboard.png](ios/resident-dashboard.png)   |
-| iOS       | granica roli administratora Mobile 1.0          | [admin-boundary.png](ios/admin-boundary.png)           |
+| Platforma | Widok                                                         | Plik                                                   |
+| --------- | ------------------------------------------------------------- | ------------------------------------------------------ |
+| Android   | publiczny feed rozwiązanych zgłoszeń                          | [public-feed.png](android/public-feed.png)             |
+| Android   | kolejka i filtry Zarządu Dróg                                 | [service-dashboard.png](android/service-dashboard.png) |
+| Android   | formularz zgłoszenia ze zdjęciem                              | [report-with-photo.png](android/report-with-photo.png) |
+| iOS       | formularz zgłoszenia ze zdjęciem                              | [report-with-photo.png](ios/report-with-photo.png)     |
+| iOS       | kolejka Zarządu Dróg                                          | [service-dashboard.png](ios/service-dashboard.png)     |
+| iOS       | naprawiona sprawa mieszkanki, zdjęcia przed naprawą i po niej | [incident-details.png](ios/incident-details.png)       |
+| iOS       | historia syntetycznej mieszkanki                              | [resident-dashboard.png](ios/resident-dashboard.png)   |
+| iOS       | granica roli administratora Mobile                            | [admin-boundary.png](ios/admin-boundary.png)           |
 
 ## Zasady publikacji
 
@@ -22,6 +25,6 @@ Pixel 9 Android Emulator. Screenshoty wykonano 2026-08-25 przy użyciu `agent-de
 - fotografie muszą mieć potwierdzone źródło i usunięte identyfikatory osób lub pojazdów;
 - surowe ujęcia diagnostyczne pozostają w ignorowanym `output/` i nie trafiają do Git.
 
-Załączona fotografia autobusu pochodzi od właściciela projektu i została zanonimizowana
-przed użyciem. Pozostałych materiałów źródłowych z widoczną osobą lub podkładem mapowym
-nie opublikowano.
+Zdjęcia jezdni na zrzutach wygenerował model AI; opisuje je
+[README materiałów demo](../../demo/assets/README.md). Materiałów źródłowych z widoczną osobą
+lub podkładem mapowym nie opublikowano.

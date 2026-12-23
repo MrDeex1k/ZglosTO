@@ -21,7 +21,6 @@
   },
   "compose": {
     "disabled": ["docker-compose.yml"],
-    "external": ["docker-compose.yml", "docker-compose.observability.external.yml"],
     "local": ["docker-compose.yml", "docker-compose.observability.local.yml"]
   },
   "clusterOverlays": {

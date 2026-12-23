@@ -3,20 +3,20 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   incidentQueryKeys,
   invalidateIncidentQueries,
+  invalidatePrivateIncidentQueries,
   updateIncidentCache,
 } from '../queries/incidents';
 import {
   attachResolvedImageService,
   createIncident,
   updateIncidentService,
-  updateIncidentStatus,
+  updateAdminIncidentState,
   updateIncidentStatusService,
-  updateIncidentVerification,
   updateIncidentVerificationService,
   stageResolvedImageService,
 } from '../services/api';
 import type { IncidentStatusFormValues, ServiceIncidentFormValues } from '../forms/schemas';
-import type { Incident, ServiceIncident } from '../types/incident';
+import type { ServiceIncident, VersionedIncident } from '../types/incident';
 
 interface IncidentServiceMutation {
   incidentId: string;
@@ -53,15 +53,11 @@ export async function saveServiceIncident(
 }
 
 export async function saveAdminIncidentStatus(
-  incident: Incident,
+  incident: VersionedIncident,
   { checked, adminStatus }: IncidentStatusFormValues,
 ): Promise<void> {
-  if (adminStatus !== incident.adminStatus) {
-    await updateIncidentStatus(incident.id, adminStatus);
-  }
-  if (checked !== incident.checked) {
-    await updateIncidentVerification(incident.id, checked);
-  }
+  if (checked === incident.checked && adminStatus === incident.adminStatus) return;
+  await updateAdminIncidentState(incident.id, adminStatus, checked, incident.revision);
 }
 
 export function useServiceIncidentMutation() {
@@ -75,7 +71,10 @@ export function useServiceIncidentMutation() {
       incident: ServiceIncident;
       values: ServiceIncidentFormValues;
     }) => saveServiceIncident(incident, values),
-    onSettled: () => invalidateIncidentQueries(queryClient),
+    onSettled: (_data, error, { incident, values }) =>
+      error !== null || incident.adminStatus === 'resolved' || values.adminStatus === 'resolved'
+        ? invalidateIncidentQueries(queryClient)
+        : invalidatePrivateIncidentQueries(queryClient),
   });
 }
 
@@ -83,8 +82,13 @@ export function useAdminIncidentStatusMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ incident, values }: { incident: Incident; values: IncidentStatusFormValues }) =>
-      saveAdminIncidentStatus(incident, values),
+    mutationFn: ({
+      incident,
+      values,
+    }: {
+      incident: VersionedIncident;
+      values: IncidentStatusFormValues;
+    }) => saveAdminIncidentStatus(incident, values),
     onSettled: () => invalidateIncidentQueries(queryClient),
   });
 }
@@ -103,6 +107,8 @@ export function useAdminIncidentServiceMutation(owner: string) {
         service,
       }));
     },
+    // The public list shows the service of resolved reports, and another administrator could
+    // have resolved this one since it was loaded.
     onSettled: () => invalidateIncidentQueries(queryClient),
   });
 }

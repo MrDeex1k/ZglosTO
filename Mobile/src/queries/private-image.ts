@@ -4,7 +4,7 @@ import { queryOptions } from '@tanstack/react-query';
 import type { ApiClient } from '@/api/client';
 import { assertRequestActive } from '@/api/errors';
 import { loadPrivateImage } from '@/api/private-image';
-import { storePrivateImage } from '@/storage/private-image-cache';
+import { findCachedPrivateImage, storePrivateImage } from '@/storage/private-image-cache';
 
 import { queryKeys } from './query-keys';
 
@@ -19,10 +19,18 @@ export function privateImageQueryOptions({
   origin: string;
   userId: string;
 }) {
-  const checksumSha256 = image.processed?.checksumSha256 ?? image.original.checksumSha256;
+  const { checksumSha256, mimeType, sizeBytes } = image.processed ?? image.original;
   return queryOptions({
     gcTime: 30 * 60 * 1000,
     queryFn: async ({ signal }) => {
+      const cachedUri = findCachedPrivateImage({
+        checksumSha256,
+        imageId: image.id,
+        mimeType,
+        sizeBytes,
+        userId,
+      });
+      if (cachedUri !== null) return cachedUri;
       const payload = await loadPrivateImage({ client, image, signal });
       assertRequestActive(signal);
       return storePrivateImage({

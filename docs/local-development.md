@@ -9,7 +9,7 @@ oraz najczęstsze problemy.
 
 Do uruchomienia pełnego WEB/API przez Docker Compose potrzebujesz:
 
-- Bun <code>1.4.5</code>;
+- Bun <code>1.5.0</code>;
 - Docker Engine;
 - <code>openssl</code> i <code>curl</code>.
 
@@ -202,9 +202,8 @@ telefonu na 112. Szczegóły opisuje [przyjęcie zgłoszenia](incident-acceptanc
 
 ### Redis
 
-Redis jest przeznaczony dla wspólnego cache i rozproszonego rate limitingu. Tryby
-<code>local</code> i <code>external</code> wymagają plików sekretów oraz osobnego
-override'u. Procedurę przygotowania i testowania opisuje
+Redis jest przeznaczony dla wspólnego cache i rozproszonego rate limitingu. Tryb
+<code>local</code> wymaga plików sekretów oraz osobnego override'u. Procedurę przygotowania i testowania opisuje
 [runbook Redis](redis-operations.md).
 
 Lokalny provider:
@@ -228,18 +227,9 @@ docker compose \
   up -d
 ```
 
-Tryb z zewnętrznym OTLP:
-
-```bash
-docker compose \
-  -f docker-compose.yml \
-  -f docker-compose.observability.external.yml \
-  up -d
-```
-
-Profile <code>local</code> i <code>external</code> są wzajemnie wyłączne. Wymagane
-zmienne i pliki sekretów opisuje
-[docs/environment-variables.md](environment-variables.md).
+Wymagane zmienne i pliki sekretów opisuje
+[docs/environment-variables.md](environment-variables.md). Wysyłanie telemetrii do zewnętrznego
+OTLP wymaga [własnej nakładki](production-compose-runbook.md#własna-konfiguracja-klienta).
 
 ### Zewnętrzny Object Storage
 
@@ -247,7 +237,7 @@ Domyślny Compose używa RustFS. AWS S3, Cloudflare R2 albo inny S3-compatible p
 wymaga konfiguracji <code>S3_*</code>, wyłączenia lokalnego RustFS i walidacji
 publicznego endpointu. Przed zmianą profilu przeczytaj
 [docs/environment-variables.md](environment-variables.md) oraz
-[kontrakt storage](phase-3-database-object-storage.md).
+[kontrakt storage](database-object-storage.md).
 
 ## 8. Praca nad kodem
 
@@ -419,10 +409,9 @@ wygaśnięcie cache albo odtwórz wyłącznie kontener Nginx projektu demo.
 
 ## 11. Dalsza dokumentacja
 
-- [Indeks dokumentacji](README.md) — źródła prawdy, runbooki i archiwum;
+- [Indeks dokumentacji](README.md) — źródła prawdy i runbooki;
 - [audyt architektury obecnej](current-architecture-audit.md) — faktyczny runtime;
-- [docelowa architektura White-Label](target-white-label-architecture.md) — kierunek
-  rozwoju i granice usług;
+- [przegląd techniczny](technical-overview.md) — przepływ zgłoszenia i granice usług;
 - [zmienne środowiskowe](environment-variables.md) — ENV, sekrety i profile;
 - [transport security](transport-security.md) — TLS/mTLS między usługami;
 - [Kubernetes / K3s](../k8s/README_K8s.md) — wdrożenia klastrowe;
@@ -431,6 +420,6 @@ wygaśnięcie cache albo odtwórz wyłącznie kontener Nginx projektu demo.
 
 ## Migracja istniejącego checkoutu na Bun
 
-Przed pierwszą instalacją Bun usuń wygenerowane katalogi `node_modules` w root i workspace albo przenieś je poza repozytorium. Nie mieszaj instalacji pnpm z Bun. Następnie wykonaj `bun install --frozen-lockfile` i `bun run check`. Pin to Bun 1.4.5; Node >=26.8.1 pozostaje wymagany dla toolchainu Expo. Usługi, skrypty, build web, testy i typecheck wykonuje Bun. Polecenie `bun run test` uruchamia Vitest pod Bun; `bun test` jest używany wyłącznie dla wskazanych testów infrastruktury i polityki zależności. Główny bunfig wyłącza automatyczne ładowanie `.env`; konfigurację narzędzi przekazuj jawnie.
+Przed pierwszą instalacją Bun usuń wygenerowane katalogi `node_modules` w root i workspace albo przenieś je poza repozytorium. Nie mieszaj instalacji pnpm z Bun. Następnie wykonaj `bun install --frozen-lockfile` i `bun run check`. Pin to Bun 1.5.0; Node >=26.8.1 pozostaje wymagany dla toolchainu Expo. Usługi, skrypty, build web, testy i typecheck wykonuje Bun. Polecenie `bun run test` uruchamia Vitest pod Bun; `bun test` jest używany wyłącznie dla wskazanych testów infrastruktury i polityki zależności. Główny bunfig wyłącza automatyczne ładowanie `.env`; konfigurację narzędzi przekazuj jawnie.
 
 Backend NestJS w trybie dev jest kompilowany przez `tsc --watch`, a Bun obserwuje wynikowe `dist`. Zachowuje to metadane dekoratorów potrzebne dependency injection. Authorization i gateway wykonują TypeScript bezpośrednio przez Bun. Testy Vitest i pozostałe narzędzia również wykonuje Bun.

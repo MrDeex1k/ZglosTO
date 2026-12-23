@@ -2,7 +2,7 @@
 
 ## Cel
 
-Smoke test potwierdza, ze pelny zestaw uslug Compose buduje sie, uruchamia bez restartow, osiaga wymagane healthchecki i realizuje publiczny routing same-origin. Przeplywy biznesowe pokrywa osobny [zestaw integracyjny Fazy 0](phase-0-integration-tests.md).
+Smoke test potwierdza, ze pelny zestaw uslug Compose buduje sie, uruchamia bez restartow, osiaga wymagane healthchecki i realizuje publiczny routing same-origin. Przeplywy biznesowe pokrywa osobny zestaw integracyjny uruchamiany przez `bun run test:integration`.
 
 ## Pierwsza diagnoza działającej instancji
 
@@ -36,8 +36,8 @@ Skrypt konczy sie kodem `0` po sukcesie, a przy bledzie zwraca kod rozny od zera
 
 ## Izolacja
 
-Test składa provider-neutralny `docker-compose.no-rustfs.yml`, lokalny
-`docker-compose.rustfs.yml` oraz `docker-compose.smoke.yml` w osobnym projekcie
+Test składa provider-neutralny `docker-compose.base.yml`, lokalny
+`docker-compose.rustfs.yml` oraz `tests/compose/docker-compose.smoke.yml` w osobnym projekcie
 `zglosto-smoke`:
 
 - publiczny Nginx: `127.0.0.1:11235`;
@@ -126,4 +126,4 @@ konkretnej instancji klienta. Dokumentację `/docs` sprawdzaj dodatkowo zgodnie 
 
 ## Granica
 
-Smoke test tworzy tylko jedno anonimowe zgloszenie w izolowanej bazie. Rejestracja, logowanie, potwierdzenie e-maila, przejecie anonimowej historii, role, zdjecia, zmiany statusu i wszystkie warianty odpowiedzi LLM sa celowo weryfikowane przez `scripts/test-phase0-integration.sh`.
+Smoke test tworzy tylko jedno anonimowe zgloszenie w izolowanej bazie. Rejestracja, logowanie, potwierdzenie e-maila, przejecie anonimowej historii, role, zdjecia, zmiany statusu i wszystkie warianty odpowiedzi LLM sa celowo weryfikowane przez `scripts/test-integration.sh`.

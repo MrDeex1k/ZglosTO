@@ -13,9 +13,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { releaseManifestPath as manifestPath, releaseVersion } from './lib/release-version.ts';
 
 const root = process.cwd();
-const manifestPath = 'docs/release-1.0.0-file-manifest.txt';
 const keep = process.argv.includes('--keep');
 
 function fail(message: string): never {
@@ -37,7 +37,7 @@ if (paths.length === 0 || new Set(paths).size !== paths.length) {
   fail('manifest must contain unique paths');
 }
 
-const candidate = mkdtempSync(join(tmpdir(), 'zglosto-release-1.0.0-'));
+const candidate = mkdtempSync(join(tmpdir(), `zglosto-release-${releaseVersion}-`));
 try {
   for (const path of paths) {
     const source = resolve(root, path);
@@ -67,7 +67,7 @@ try {
       'commit',
       '--quiet',
       '-m',
-      'chore(repo): verify 1.0.0 source candidate',
+      `chore(repo): verify ${releaseVersion} source candidate`,
     ],
     candidate,
   );

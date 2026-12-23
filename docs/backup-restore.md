@@ -25,12 +25,12 @@ Pełny lokalny stack Compose:
 ./scripts/backup-compose.sh backups/$(date -u +%Y%m%dT%H%M%SZ)
 ```
 
-Wariant NoRustFS z zewnętrznym bucketem:
+Wariant bez RustFS, z zewnętrznym bucketem:
 
 ```bash
 ./scripts/backup-compose.sh backups/manual \
   --env-file .env \
-  --file docker-compose.no-rustfs.yml
+  --file docker-compose.base.yml
 ```
 
 Skrypt zatrzymuje kolejno Nginx, Authorization, backend i wszystkie repliki workera mediów.
@@ -244,7 +244,7 @@ Kod `0` oznacza pełną zgodność, `2` — braki lub osierocone obiekty, a `1` 
 
 ## Automatyczna weryfikacja
 
-`scripts/test-phase0-integration.sh` wykonuje pełny drill na izolowanych wolumenach:
+`scripts/test-integration.sh` wykonuje pełny drill na izolowanych wolumenach:
 
 1. tworzy zgłoszenia i obiekty;
 2. wykonuje wspólny backup;

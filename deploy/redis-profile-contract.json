@@ -23,7 +23,6 @@
       "tlsRequired": false
     },
     "external": {
-      "compose": ["docker-compose.yml", "docker-compose.redis.external.yml"],
       "clusters": {
         "kubernetes": "k8s/overlays/kubernetes-redis-external",
         "k3s": "k8s/overlays/k3s-redis-external"
@@ -38,7 +37,6 @@
     "cluster": ["zglosto-redis-acl", "zglosto-redis-credentials"]
   },
   "externalSecrets": {
-    "compose": ["redis_external_ca", "redis_rate_limit_hmac", "redis_url"],
     "cluster": ["zglosto-redis-credentials", "zglosto-redis-external-ca"]
   },
   "failurePolicy": "application-falls-back-without-making-redis-a-source-of-truth",

@@ -2,9 +2,11 @@ import { addEventListener } from '@react-native-community/netinfo';
 import { focusManager, onlineManager } from '@tanstack/react-query';
 import { AppState, type AppStateStatus } from 'react-native';
 
+import { networkAvailabilityFromState } from './network-availability';
+
 export function startNetworkManager(): () => void {
   onlineManager.setEventListener((setOnline) =>
-    addEventListener((state) => setOnline(Boolean(state.isConnected))),
+    addEventListener((state) => setOnline(networkAvailabilityFromState(state) !== 'offline')),
   );
   return () => onlineManager.setEventListener(() => () => undefined);
 }

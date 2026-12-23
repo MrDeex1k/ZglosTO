@@ -85,7 +85,7 @@ integration_gate() {
   INTEGRATION_PROJECT_NAME="${INTEGRATION_PROJECT_NAME}-${redis_mode}" \
     INTEGRATION_HTTP_PORT="$INTEGRATION_HTTP_PORT" \
     INTEGRATION_REDIS_MODE="$redis_mode" \
-    "$ROOT_DIR/scripts/test-phase0-integration.sh" \
+    "$ROOT_DIR/scripts/test-integration.sh" \
     2>&1 | tee "$ARTIFACT_DIR/integration-${redis_mode}.log"
 }
 
@@ -99,9 +99,9 @@ phase12_load_compose() {
   INTEGRATION_PROJECT_NAME="$project" INTEGRATION_HTTP_PORT="$INTEGRATION_HTTP_PORT" docker compose \
     --project-name "$project" \
     --env-file "$ROOT_DIR/tests/integration/integration.env" \
-    --file "$ROOT_DIR/docker-compose.no-rustfs.yml" \
+    --file "$ROOT_DIR/docker-compose.base.yml" \
     --file "$ROOT_DIR/docker-compose.rustfs.yml" \
-    --file "$ROOT_DIR/docker-compose.integration.yml" \
+    --file "$ROOT_DIR/tests/compose/docker-compose.integration.yml" \
     --file "$ROOT_DIR/docker-compose.redis.local.yml" \
     "$@"
 }
@@ -118,7 +118,7 @@ load_gate() {
     INTEGRATION_HTTP_PORT="$INTEGRATION_HTTP_PORT" \
     INTEGRATION_KEEP_RUNNING=1 \
     INTEGRATION_REDIS_MODE=local \
-    "$ROOT_DIR/scripts/test-phase0-integration.sh" \
+    "$ROOT_DIR/scripts/test-integration.sh" \
     2>&1 | tee "$ARTIFACT_DIR/integration-load.log"
   PHASE12_BASE_URL="http://127.0.0.1:$INTEGRATION_HTTP_PORT" \
     PHASE12_LOAD_SCENARIO=public-read \

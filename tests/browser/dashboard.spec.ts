@@ -275,3 +275,78 @@ test('keeps service edits open and retries against the refreshed incident revisi
     { revision: '"incident-8"', body: { sprawdzenie_incydentu: true } },
   ]);
 });
+
+test('saves the admin status and flag together and stops on a conflicting revision', async ({
+  page,
+}) => {
+  const incident: ServiceIncidentListItemDto = {
+    ...residentIncident,
+    opis_zgloszenia: 'Uszkodzona barierka',
+    revision: 7,
+  };
+  let currentIncident = incident;
+  const writes: unknown[] = [];
+
+  await page.route(session, (route) =>
+    route.fulfill({
+      json: {
+        session: { id: 'test-session', userId: 'test-admin' },
+        user: {
+          id: 'test-admin',
+          email: 'admin@example.test',
+          name: 'Testowy Administrator',
+          emailVerified: true,
+          uprawnienia: 'admin',
+          serviceKey: null,
+        },
+      },
+    }),
+  );
+  await page.route('**/api/admin/statystyki', (route) => route.fulfill({ json: [] }));
+  await page.route(/\/api\/admin\/incydenty\?/, (route) =>
+    route.fulfill({ json: { items: [currentIncident], nextCursor: null } }),
+  );
+  await page.route(`**/api/admin/incydenty/${incident.id_zgloszenia}/status`, async (route) => {
+    writes.push(route.request().postDataJSON());
+    if (writes.length === 1) {
+      currentIncident = { ...incident, status_incydentu: 'in_progress', revision: 8 };
+      await route.fulfill({ status: 409, json: { error: 'Incident has changed' } });
+      return;
+    }
+    await route.fulfill({ json: { success: true } });
+  });
+
+  await page.goto('/dashboard/admin');
+  const card = page.getByRole('button', {
+    name: 'Otwórz szczegóły zgłoszenia Uszkodzona barierka',
+  });
+  const dialog = page.getByRole('dialog');
+  const save = dialog.getByRole('button', { name: 'Zapisz status' });
+  const status = dialog.getByRole('combobox', { name: 'Status' });
+  const verified = dialog.getByRole('button', { name: 'TAK', exact: true });
+
+  await card.click();
+  await verified.click();
+  await status.click();
+  await page.getByRole('option', { name: 'Naprawione' }).click();
+  await save.click();
+  await expect(dialog.getByRole('alert')).toContainText(
+    'Zamknij okno i otwórz zgłoszenie ponownie',
+  );
+  await expect(save).toBeDisabled();
+  await dialog.getByRole('button', { name: 'NIE', exact: true }).click();
+  await expect(save).toBeDisabled();
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByRole('main')).toContainText('W naprawie');
+  await card.click();
+  await expect(status).toContainText('W naprawie');
+  await verified.click();
+  await save.click();
+  await expect(dialog).not.toBeVisible();
+  expect(writes).toEqual([
+    { status_incydentu: 'resolved', sprawdzenie_incydentu: true, expectedRevision: 7 },
+    { status_incydentu: 'in_progress', sprawdzenie_incydentu: true, expectedRevision: 8 },
+  ]);
+});

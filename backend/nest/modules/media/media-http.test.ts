@@ -113,14 +113,27 @@ describe('NestJS media HTTP', () => {
     expect(getObject).toHaveBeenCalledWith('incident/resolution/revision-1.webp');
   });
 
-  it('returns 304 without downloading the object again', async () => {
+  it.each([
+    `"sha256-${CHECKSUM}"`,
+    `W/"sha256-${CHECKSUM}"`,
+    `"sha256-stale", W/"sha256-${CHECKSUM}"`,
+    '*',
+  ])('returns 304 without downloading the object again for %s', async (ifNoneMatch) => {
     const response = await fetch(`${baseUrl}/images/${IMAGE_ID}`, {
-      headers: { 'If-None-Match': `"sha256-${CHECKSUM}"` },
+      headers: { 'If-None-Match': ifNoneMatch },
     });
 
     expect(response.status).toBe(304);
     expect(await response.text()).toBe('');
     expect(getObject).not.toHaveBeenCalled();
+  });
+
+  it('downloads the object when no listed ETag matches', async () => {
+    const response = await fetch(`${baseUrl}/images/${IMAGE_ID}`, {
+      headers: { 'If-None-Match': `"sha256-stale", W/"sha256-other"` },
+    });
+    expect(response.status).toBe(200);
+    expect(getObject).toHaveBeenCalledOnce();
   });
 
   it('protects private processed images while allowing an administrator', async () => {

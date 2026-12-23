@@ -40,7 +40,7 @@ describe('Better Auth distributed rate-limit storage', () => {
     expect(increment.mock.calls[0]?.[0]).not.toContain('203.0.113.7');
   });
 
-  it('rejects authentication attempts when Redis cannot enforce the endpoint limit', async () => {
+  it('enforces the endpoint limit in local memory when Redis is unavailable', async () => {
     const storage = createBetterAuthRateLimitStorage(
       transientStore(async () => {
         throw new Error('Redis unavailable');
@@ -48,9 +48,24 @@ describe('Better Auth distributed rate-limit storage', () => {
       new RateLimitKeyHasher(Buffer.alloc(32, 8)),
     );
 
+    const rule = { max: 3, window: 10 };
+    const attempt = (key: string) => storage.consume?.(key, rule);
+
+    for (let request = 0; request < rule.max; request += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- The counter must observe ordered attempts.
+      await expect(attempt('client-/sign-in/email')).resolves.toEqual({
+        allowed: true,
+        retryAfter: null,
+      });
+    }
+    await expect(attempt('client-/sign-in/email')).resolves.toEqual({
+      allowed: false,
+      retryAfter: 10,
+    });
+    await expect(attempt('other-client-/sign-in/email')).resolves.toMatchObject({ allowed: true });
     await expect(
-      storage.consume?.('client-/sign-up/email', { max: 3, window: 10 }),
-    ).resolves.toEqual({ allowed: false, retryAfter: 10 });
+      storage.consume?.('client-/sign-in/email', { max: 1, window: 60 }),
+    ).resolves.toMatchObject({ allowed: true });
   });
 });
 
@@ -58,12 +73,17 @@ it('resumes enforcing the Redis counter after an outage without failing open dur
   const increment = vi
     .fn<TransientStore['increment']>()
     .mockRejectedValueOnce(new Error('unavailable'))
+    .mockRejectedValueOnce(new Error('unavailable'))
     .mockResolvedValueOnce({ value: 1, resetAfterMs: 60_000 });
   const storage = createBetterAuthRateLimitStorage(
     transientStore(increment),
     new RateLimitKeyHasher(Buffer.alloc(32, 9)),
   );
-  const rule = { max: 3, window: 60 };
+  const rule = { max: 1, window: 60 };
+  await expect(storage.consume?.('client-/request-password-reset', rule)).resolves.toEqual({
+    allowed: true,
+    retryAfter: null,
+  });
   await expect(storage.consume?.('client-/request-password-reset', rule)).resolves.toEqual({
     allowed: false,
     retryAfter: 60,

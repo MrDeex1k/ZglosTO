@@ -1,12 +1,25 @@
 import type { CurrentDatabaseIncidentDto } from '@zglosto/contracts';
 import { afterEach, expect, it, vi } from 'vitest';
 
+const { queryClient } = vi.hoisted(() => ({
+  queryClient: { invalidateQueries: vi.fn(async () => {}) },
+}));
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-query')>()),
+  useMutation: (options: unknown) => options,
+  useQueryClient: () => queryClient,
+}));
 vi.mock('../config/services', () => ({ normalizeServiceKey: (key: string) => key }));
 vi.mock('../lib/incident-status', () => ({ toIncidentDisplayStatus: (status: string) => status }));
 
+import { incidentQueryKeys } from '../queries/incidents';
 import { fetchServiceIncidents, updateUserPermissions } from '../services/api';
 import type { ServiceIncident } from '../types/incident';
-import { saveAdminIncidentStatus, saveServiceIncident } from './use-incident-mutations';
+import {
+  saveAdminIncidentStatus,
+  saveServiceIncident,
+  useAdminIncidentServiceMutation,
+} from './use-incident-mutations';
 
 const incident: ServiceIncident = {
   id: 'report-1',
@@ -196,24 +209,33 @@ it('uploads the photo to staging before changing status or verification', async 
   );
 });
 
-it.each(['admin', 'sluzby'])(
-  'skips status PATCH for verification-only edits in %s',
-  async (panel) => {
-    const fetch = stubFetch().mockResolvedValueOnce(
-      Response.json({ success: true, incydent: updatedIncident, revision: 8 }),
-    );
-    const resolved = { ...incident, adminStatus: 'resolved' } as const;
-    const save = panel === 'admin' ? saveAdminIncidentStatus : saveServiceIncident;
+it('skips status PATCH for verification-only service edits', async () => {
+  const fetch = stubFetch().mockResolvedValueOnce(
+    Response.json({ success: true, incydent: updatedIncident, revision: 8 }),
+  );
+  await saveServiceIncident({ ...incident, adminStatus: 'resolved' }, changes);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch).toHaveBeenCalledWith(
+    '/api/sluzby/incydenty/report-1/sprawdzenie',
+    expect.objectContaining({ body: '{"sprawdzenie_incydentu":true}' }),
+  );
+});
 
-    await save(resolved, changes);
-
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch).toHaveBeenCalledWith(
-      `/api/${panel}/incydenty/report-1/sprawdzenie`,
-      expect.objectContaining({ body: '{"sprawdzenie_incydentu":true}' }),
-    );
-  },
-);
+it('sends one versioned admin update and propagates a stale revision', async () => {
+  const fetch = stubFetch().mockResolvedValueOnce(new Response(null, { status: 409 }));
+  await expect(saveAdminIncidentStatus(incident, changes)).rejects.toMatchObject({ status: 409 });
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch).toHaveBeenCalledWith(
+    '/api/admin/incydenty/report-1/status',
+    expect.objectContaining({
+      body: JSON.stringify({
+        status_incydentu: 'resolved',
+        sprawdzenie_incydentu: true,
+        expectedRevision: 7,
+      }),
+    }),
+  );
+});
 
 it('saves the service role and its service key in one request', async () => {
   const fetch = stubFetch().mockResolvedValueOnce(new Response(null, { status: 204 }));
@@ -229,4 +251,17 @@ it('saves the service role and its service key in one request', async () => {
       body: JSON.stringify({ email: incident.email, uprawnienia: 'sluzby', serviceKey: 'roads' }),
     }),
   );
+});
+
+it('refreshes the public list after every service change, whatever the cached status', async () => {
+  // SAFETY: the mocked useMutation returns its options.
+  const { onSettled } = useAdminIncidentServiceMutation('admin@example.test') as unknown as {
+    onSettled: () => Promise<void>;
+  };
+
+  await onSettled();
+
+  expect(queryClient.invalidateQueries).toHaveBeenCalledExactlyOnceWith({
+    queryKey: incidentQueryKeys.all,
+  });
 });

@@ -5,7 +5,7 @@ import { shutdownObservability } from '@zglosto/observability/register';
 import { decodeWorkloadKey, WorkloadReplayCache } from '@zglosto/workload-auth';
 import { createApp } from './app.ts';
 import { validateEnvironment } from './environment.ts';
-import { startMtlsGatewayServer } from './mtls-server.ts';
+import { closeMtlsServer, startMtlsGatewayServer } from './mtls-server.ts';
 import { createRuntime } from './runtime.ts';
 
 const environment = validateEnvironment();
@@ -31,7 +31,19 @@ const transient = createTransientStoreRuntime(
         connectTimeoutMs: 1_000,
       },
 );
-if (transient.store) await transient.store.connect();
+try {
+  await transient.store?.connect();
+} catch (error) {
+  // Readiness reports 503 and reconnects, so Redis can recover without a restart loop.
+  console.error(
+    JSON.stringify({
+      error: { name: error instanceof Error ? error.name : 'unknown' },
+      event: 'llm_gateway.redis.connection_failed',
+      level: 'error',
+      service: 'llm_gateway',
+    }),
+  );
+}
 const nonceConsumer = sharedNonceConsumer(transient.store, environment.authClockSkewSeconds);
 // Establish the Redis generation during startup rather than on the first resident request.
 if (environment.runtime !== 'disabled') void nonceConsumer.ready().catch(() => {});
@@ -51,12 +63,18 @@ console.info(
   JSON.stringify({ event: 'llm_gateway.started', port: environment.port, runtime: runtime.name }),
 );
 
-const shutdown = (): void => {
-  server.close(() => {
-    transient.store?.close();
-    void shutdownObservability();
-  });
-};
+// Unref'd backstop below the 30 s container grace period, in case resource cleanup hangs.
+const SHUTDOWN_DEADLINE_MS = 20_000;
+let stopping = false;
+async function shutdown(): Promise<void> {
+  if (stopping) return;
+  stopping = true;
+  setTimeout(() => process.exit(1), SHUTDOWN_DEADLINE_MS).unref();
+  await closeMtlsServer(server);
+  transient.store?.close();
+  const [result] = await Promise.allSettled([shutdownObservability()]);
+  process.exit(result.status === 'rejected' ? 1 : 0);
+}
 
-process.once('SIGINT', shutdown);
-process.once('SIGTERM', shutdown);
+process.once('SIGINT', () => void shutdown());
+process.once('SIGTERM', () => void shutdown());

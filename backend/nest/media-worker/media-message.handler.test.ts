@@ -1,3 +1,4 @@
+import { S3ServiceException } from '@aws-sdk/client-s3';
 import { createMessageEnvelopeV1, MEDIA_PROCESS_IMAGE_EVENT } from '@zglosto/contracts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CorrelationContext } from '../platform/correlation-context.ts';
@@ -103,7 +104,7 @@ function setup(processError: Error | null = null) {
         : vi.fn(async () => Promise.reject(processError)),
   };
   const sink = new MemorySink();
-  const originalCleanup = { cleanupOne: vi.fn(async () => Promise.resolve()) };
+  const originalCleanup = { cleanupOne: vi.fn(async () => Promise.resolve(true)) };
   const handler = new MediaMessageHandler(
     new CorrelationContext(),
     jobs as unknown as MediaJobRepository,
@@ -139,6 +140,27 @@ describe('MediaMessageHandler', () => {
       envelope.payload.imageRevision,
       envelope.payload.original.objectKey,
     );
+  });
+
+  it.each([
+    ['NoSuchKey', 404, false],
+    ['NoSuchBucket', 404, true],
+    ['SlowDown', 503, true],
+  ])('classifies source read failure %s (%i) as retryable: %s', async (name, status, retry) => {
+    const { handler, jobs, processor, storage } = setup();
+    storage.getObject.mockRejectedValueOnce(
+      new S3ServiceException({
+        $fault: 'client',
+        $metadata: { httpStatusCode: status },
+        message: name,
+        name,
+      }),
+    );
+    const disposition = await handler.handle(delivery);
+    expect(disposition.kind === 'retry').toBe(retry);
+    expect(jobs.markRetry).toHaveBeenCalledTimes(retry ? 1 : 0);
+    expect(jobs.markTerminalFailure).toHaveBeenCalledTimes(retry ? 0 : 1);
+    expect(processor.process).not.toHaveBeenCalled();
   });
 
   it('publishes retry with an incremented attempt after a transient failure', async () => {

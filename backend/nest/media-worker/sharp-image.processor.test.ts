@@ -122,6 +122,32 @@ describe('SharpImageProcessor', () => {
     },
   );
 
+  it.each(['gif', 'jpeg', 'png'] as const)(
+    'does not retry a %s whose pixel data is corrupt behind a valid header',
+    async (format) => {
+      const width = 64;
+      const pixels = Uint8Array.from({ length: width * width * 3 }, (_, i) => (i * 7919) % 251);
+      const complete = await sharp(pixels, { raw: { channels: 3, height: width, width } })
+        .toFormat(format)
+        .toBuffer();
+      const body = complete.subarray(0, Math.floor(complete.byteLength * 0.75));
+      const checksumSha256 = createHash('sha256').update(body).digest('hex');
+      const expected = {
+        checksumSha256,
+        mimeType: `image/${format}`,
+        objectKey: 'staging/truncated',
+        sizeBytes: body.byteLength,
+      };
+      await expect(
+        new SharpImageProcessor().process(
+          { ...expected, body, contentType: expected.mimeType },
+          expected,
+          'result.webp',
+        ),
+      ).rejects.toMatchObject({ failureCode: 'invalid_content', retryable: false });
+    },
+  );
+
   it('enforces the configured decompression pixel limit', async () => {
     vi.stubEnv('MEDIA_MAX_INPUT_PIXELS', '50');
     const body = await sharp({

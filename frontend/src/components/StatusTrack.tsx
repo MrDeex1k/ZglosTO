@@ -1,5 +1,4 @@
 import type { IncidentStatusCode } from '@zglosto/contracts';
-import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
@@ -19,8 +18,6 @@ const STAGE_TEXT_CLASS_NAMES: Record<IncidentStatusCode, string> = {
   in_progress: 'text-warning-foreground',
   resolved: 'text-success',
 };
-
-const FILL_TRANSITION = { duration: 0.6, ease: [0.25, 1, 0.5, 1] } as const;
 
 function stageIndex(status: IncidentStatusCode): number {
   return STAGES.indexOf(status);
@@ -43,15 +40,12 @@ export function StatusTrack({
         {t(($) => $.incidents.track.label)}: {getIncidentStatusLabel(status)}
       </p>
       <div aria-hidden="true" className="relative mx-2 h-1 rounded-full bg-border">
-        <motion.div
+        <div
           className={cn(
-            'absolute inset-y-0 left-0 origin-left rounded-full',
+            'ease-out-quart absolute inset-y-0 left-0 origin-left rounded-full transition-[width,background-color] duration-500 motion-reduce:transition-none',
             STAGE_FILL_CLASS_NAMES[status],
           )}
           style={{ width: `${(current / (STAGES.length - 1)) * 100}%` }}
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: 1 }}
-          transition={FILL_TRANSITION}
         />
         {STAGES.map((stage, index) => (
           <span

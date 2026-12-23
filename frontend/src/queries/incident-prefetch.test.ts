@@ -16,9 +16,9 @@ vi.mock('../lib/incident-status', () => ({
   toIncidentDisplayStatus: (status: string) =>
     status === 'in_progress' ? 'in-progress' : status === 'reported' ? 'pending' : 'resolved',
 }));
-vi.mock('../services/api', () => apiMocks);
+vi.mock('../services/api', () => ({ ...apiMocks, ApiResponseError: class extends Error {} }));
 
-vi.mock('../app/route-views', () => ({ HomeRouteView: vi.fn() }));
+vi.mock('../app/route-views/home', () => ({ HomeRouteView: vi.fn() }));
 
 import { Route as homeRoute } from '../routes/_app.index';
 import { createAppQueryClient } from '../lib/query-client';
@@ -26,6 +26,7 @@ import {
   adminIncidentsQueryOptions,
   incidentQueryKeys,
   invalidateIncidentQueries,
+  invalidatePrivateIncidentQueries,
   residentIncidentsQueryOptions,
   resolvedIncidentsQueryOptions,
   serviceIncidentsQueryOptions,
@@ -165,9 +166,25 @@ describe('incident route prefetching', () => {
 
     await queryClient.ensureQueryData(publicOptions);
     await queryClient.ensureInfiniteQueryData(privateOptions);
+    const detailKey = incidentQueryKeys.resolvedDetail('incident-public');
+    queryClient.setQueryData(detailKey, resolvedIncident);
     await invalidateIncidentQueries(queryClient);
+    expect(queryClient.getQueryState(detailKey)?.isInvalidated).toBe(true);
 
     expect(queryClient.getQueryState(publicOptions.queryKey)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(privateOptions.queryKey)?.isInvalidated).toBe(true);
+  });
+
+  it('invalidates only private incident caches for private mutations', async () => {
+    const queryClient = new QueryClient();
+    const publicOptions = resolvedIncidentsQueryOptions();
+    const privateOptions = adminIncidentsQueryOptions('admin@example.com');
+
+    await queryClient.ensureQueryData(publicOptions);
+    await queryClient.ensureInfiniteQueryData(privateOptions);
+    await invalidatePrivateIncidentQueries(queryClient);
+
+    expect(queryClient.getQueryState(publicOptions.queryKey)?.isInvalidated).toBe(false);
     expect(queryClient.getQueryState(privateOptions.queryKey)?.isInvalidated).toBe(true);
   });
 });

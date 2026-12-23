@@ -46,9 +46,9 @@ compose() {
   docker compose \
     --project-name "$PROJECT_NAME" \
     --env-file "$ROOT_DIR/tests/integration/integration.env" \
-    --file "$ROOT_DIR/docker-compose.no-rustfs.yml" \
+    --file "$ROOT_DIR/docker-compose.base.yml" \
     --file "$ROOT_DIR/docker-compose.rustfs.yml" \
-    --file "$ROOT_DIR/docker-compose.integration.yml" \
+    --file "$ROOT_DIR/tests/compose/docker-compose.integration.yml" \
     --file "$ROOT_DIR/docker-compose.redis.local.yml" \
     "$@"
 }
@@ -130,7 +130,7 @@ run_profile() {
 
   INTEGRATION_KEEP_RUNNING=1 \
     INTEGRATION_REDIS_MODE=local \
-    "$ROOT_DIR/scripts/test-phase0-integration.sh"
+    "$ROOT_DIR/scripts/test-integration.sh"
 
   PHASE12_BASE_URL="http://127.0.0.1:$HTTP_PORT" \
     PHASE12_LOAD_SCENARIO=public-read \

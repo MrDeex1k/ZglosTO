@@ -1,15 +1,14 @@
 import { ScrollView, View } from '@/components/ui/native';
 import type { IncidentStatusCode } from '@zglosto/contracts';
+import { DEPLOYMENT_TIMEZONE, formatDateTime } from '@zglosto/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetch as expoFetch } from 'expo/fetch';
 import { router, Stack } from 'expo-router';
 import { useRef, useState } from 'react';
 
 import { useTranslation } from 'react-i18next';
 
-import { createAuthenticatedFetch } from '@/api/authenticated-fetch';
-import { createApiClient } from '@/api/client';
 import { ApiError } from '@/api/errors';
+import { useAuthenticatedApiClient } from '@/hooks/use-authenticated-api-client';
 import {
   updateServiceIncidentStatus,
   updateServiceIncidentVerification,
@@ -30,7 +29,8 @@ import { useRuntimeConfig } from '@/config/runtime-config';
 import {
   serviceMutationFailureAction,
   type ServiceMutationFailureAction,
-} from '@/features/service-incidents/service-phase5-policy';
+} from '@/features/service-incidents/service-incident-policy';
+import { useLocale } from '@/i18n/i18n-provider';
 import { useNetworkAvailability } from '@/queries/network-state';
 import { logger } from '@/observability/logger';
 import { queryKeys } from '@/queries/query-keys';
@@ -47,7 +47,6 @@ export function ServiceIncidentDetailsScreen({ incidentId }: { incidentId: strin
       runtime={runtime}
       serviceKey={session.serviceKey}
       session={session}
-      sessionContext={sessionContext}
     />
   );
 }
@@ -57,14 +56,13 @@ function ReadyServiceIncidentDetails({
   runtime,
   serviceKey,
   session,
-  sessionContext,
 }: {
   incidentId: string;
   runtime: Extract<ReturnType<typeof useRuntimeConfig>, { status: 'ready' }>;
   serviceKey: string;
   session: Extract<ReturnType<typeof useSession>['session'], { status: 'authenticated' }>;
-  sessionContext: ReturnType<typeof useSession>;
 }) {
+  const { locale } = useLocale();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const networkAvailability = useNetworkAvailability();
@@ -72,16 +70,7 @@ function ReadyServiceIncidentDetails({
     'status-saved' | 'verification-saved' | ServiceMutationFailureAction | null
   >(null);
   const mutationStartedAt = useRef<number | null>(null);
-  const authenticatedFetch = createAuthenticatedFetch({
-    fetcher: expoFetch,
-    getCookie: sessionContext.getCookie,
-    onForbidden: sessionContext.handleForbidden,
-    onUnauthorized: sessionContext.handleUnauthorized,
-  });
-  const client = createApiClient({
-    fetcher: authenticatedFetch,
-    origin: runtime.environment.apiOrigin,
-  });
+  const client = useAuthenticatedApiClient(runtime.environment.apiOrigin);
   const context = {
     client,
     origin: runtime.environment.apiOrigin,
@@ -111,6 +100,9 @@ function ReadyServiceIncidentDetails({
   const statusMutation = useMutation({
     mutationFn: ({ revision, status }: { revision: number; status: IncidentStatusCode }) =>
       updateServiceIncidentStatus({ client, incidentId, revision, status }),
+    onMutate: () => {
+      mutationStartedAt.current = performance.now();
+    },
     onError: async (error) => {
       const action = serviceMutationFailureAction(error);
       if (action === 'silent') return;
@@ -132,6 +124,9 @@ function ReadyServiceIncidentDetails({
   const verificationMutation = useMutation({
     mutationFn: ({ revision, verified }: { revision: number; verified: boolean }) =>
       updateServiceIncidentVerification({ client, incidentId, revision, verified }),
+    onMutate: () => {
+      mutationStartedAt.current = performance.now();
+    },
     onError: async (error) => {
       const action = serviceMutationFailureAction(error);
       if (action === 'silent') return;
@@ -157,7 +152,6 @@ function ReadyServiceIncidentDetails({
     statusMutation.reset();
     verificationMutation.reset();
     setMutationFeedback(null);
-    mutationStartedAt.current = performance.now();
     statusMutation.mutate({ revision: incident.revision, status });
   };
   const startVerificationMutation = (verified: boolean) => {
@@ -165,7 +159,6 @@ function ReadyServiceIncidentDetails({
     statusMutation.reset();
     verificationMutation.reset();
     setMutationFeedback(null);
-    mutationStartedAt.current = performance.now();
     verificationMutation.mutate({ revision: incident.revision, verified });
   };
 
@@ -230,7 +223,7 @@ function ReadyServiceIncidentDetails({
             {incident.mail_zglaszajacego}
           </Detail>
           <Detail label={t(($) => $.mobile.resident.reportedAt)}>
-            {incident.data_godzina_zgloszenia}
+            {formatDateTime(incident.data_godzina_zgloszenia, locale, DEPLOYMENT_TIMEZONE)}
           </Detail>
           <Detail label={t(($) => $.mobile.incidentDetails.address)}>
             {incident.adres_zgloszenia}

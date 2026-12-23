@@ -20,12 +20,12 @@
 1. utrzymuje `Mobile` w `package.json (workspaces)`;
 2. korzysta z `package.json`, `app.config.ts`, `tsconfig.json` i Vitest;
 3. zachowuje jeden główny `bun.lock`;
-4. potwierdza, że Metro używa automatycznej konfiguracji monorepo dla Expo SDK 57,
+4. potwierdza, że Metro używa automatycznej konfiguracji monorepo dla Expo SDK 58,
    bez ręcznych `watchFolders` i `extraNodeModules`;
 5. wykonuje buildy lokalnie przez `expo run:ios` i `expo run:android`.
 
-Expo SDK 57 automatycznie obsługuje Metro w Bun monorepo; ręczna konfiguracja Metro
-nie została dodana.
+Expo automatycznie obsługuje Metro w Bun monorepo. `metro.config.cjs` dodaje tylko
+`withNativewind`.
 
 ## Planowana struktura
 
@@ -143,9 +143,16 @@ Root Stack:
 - służby: Kolejka i jej szczegóły; publiczny start jest niedostępny;
 - admin: wyłącznie komunikat o wymaganym komputerze i wylogowanie; bez linku WEB.
 
-W wersji 1.0 role są rozłączne. Służba ani administrator nie dziedziczą dostępu
-mieszkańca. Szczegóły decyzji zawiera
-[PHASE_6_0_ROLE_BOUNDARIES.md](PHASE_6_0_ROLE_BOUNDARIES.md).
+Role są rozłączne. Służba ani administrator nie dziedziczą dostępu
+mieszkańca. Obowiązują zasady:
+
+- anonimowy użytkownik widzi publiczną listę, a formularz tylko wtedy, gdy pozwala na to
+  konfiguracja miasta;
+- służba zawsze trafia do `/service`, także po otwarciu publicznego deep linku;
+- nieobsługiwana rola widzi komunikat i przycisk wylogowania;
+- zablokowana rola nigdy nie uruchamia zapytania o publiczną listę;
+- te same reguły działają przy zimnym starcie;
+- zmiana użytkownika lub roli usuwa prywatne zapytania i media z pamięci.
 
 Nawigacja nie ufa lokalnej roli jako mechanizmowi bezpieczeństwa. Jest wygodą UI;
 każdy endpoint nadal egzekwuje role.
@@ -214,10 +221,14 @@ Root-relative `logoPath` musi zostać rozwiązany względem publicznego originu.
 
 - preferowaną warstwą stylowania jest NativeWind, ponieważ zachowuje znany zespołowi
   model utility-first i dobrze pasuje do lokalnych komponentów UI;
-- dla produkcyjnego bootstrapu punktem wyjścia jest stabilna linia NativeWind v4 z
-  obsługiwaną przez nią wersją Tailwind CSS; NativeWind v5 i Tailwind CSS v4 można
-  wybrać dopiero wtedy, gdy v5 utraci oficjalny status pre-release i przejdzie
-  checkpoint na aktualnym Expo SDK;
+- Mobile używa NativeWind 5 RC z Tailwind CSS 4, PostCSS i `withNativewind`, bez pluginu
+  Babel; adaptery w `src/components/ui/native.tsx` zachowują `className` i typy komponentów;
+- główny `package.json` przypina przez `overrides` jedną wersję React Native, Lightning CSS
+  `1.30.1` wymagany przez silnik CSS NativeWind 5 RC i stabilny React Compiler `1.0.0`;
+  zmianę tych wersji trzeba sprawdzić buildem obu platform;
+- karty mieszkańca, menu wyboru i arkusz formularza są kontrolkami systemowymi (Expo Router,
+  `@expo/ui`); Liquid Glass działa tylko na obsługiwanym iOS, a pozostałe systemy i ustawienie
+  ograniczenia przezroczystości dostają nieprzezroczyste tło;
 - klas, konfiguracji i arkuszy webowego Tailwind nie współdzielimy automatycznie:
   współdzielone pozostają nazwy tokenów i semantyka, a implementacje web/mobile są
   platformowe;
@@ -252,8 +263,8 @@ projektu, a zależności od RN Primitives pozostają zamknięte w `src/component
 
 Źródła decyzji:
 
-- [NativeWind v4 — instalacja](https://www.nativewind.dev/docs/getting-started/installation);
-- [NativeWind v5 — status pre-release](https://www.nativewind.dev/v5);
+- [NativeWind 5](https://www.nativewind.dev/v5);
+- [Expo UI](https://docs.expo.dev/versions/latest/sdk/ui/);
 - [React Native Reusables — wprowadzenie](https://reactnativereusables.com/docs);
 - [React Native Reusables — instalacja](https://reactnativereusables.com/docs/installation/manual).
 
@@ -287,6 +298,7 @@ Przed wydaniem wymagane są:
 
 ## Buildy lokalne i przyszłe wydania
 
+- po zmianie Expo SDK lub modułu natywnego potrzebny jest nowy development build;
 - obecnie development buildy powstają lokalnie przez `expo run:ios` i
   `expo run:android`;
 - instalacja na symulatorach nie wymaga płatnych kont Apple ani Google;

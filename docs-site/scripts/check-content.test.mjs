@@ -92,11 +92,7 @@ test('Mobile sources are explicitly allowed and resolve links from their own dir
   await writeFile(join(root, 'Mobile/QUICK_START.md'), '# Mobile\n\n[Start](../docs/start.md)\n');
   const mobile = { ...page, slug: 'mobile-start', source: 'Mobile/QUICK_START.md' };
   assert.deepEqual(await checkContent(root, [page, mobile]), { pages: 2, links: 1 });
-  for (const source of [
-    'Mobile/PHASE_2_VERIFICATION.md',
-    'Mobile/../docs/start.md',
-    '../outside.md',
-  ]) {
+  for (const source of ['Mobile/docs/private.md', 'Mobile/../docs/start.md', '../outside.md']) {
     await assert.rejects(checkContent(root, [{ ...mobile, source }]), /approved canonical/);
   }
 });

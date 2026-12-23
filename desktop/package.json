@@ -1,13 +1,13 @@
 {
   "name": "zglosto-desktop",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "ZgłosTO operations panel for municipal services and administrators",
   "license": "SEE LICENSE IN ../LICENSE",
   "author": "ZgłosTO",
   "main": "dist/main.js",
   "scripts": {
-    "build": "bun run --bun tsc -p tsconfig.json",
+    "build": "rm -rf dist && bun run --bun tsc -p tsconfig.json",
     "typecheck": "bun check --no-script -p tsconfig.json",
     "test": "bun test src",
     "dev": "bun run build && electron .",

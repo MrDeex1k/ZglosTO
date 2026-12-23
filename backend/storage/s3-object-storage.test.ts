@@ -114,3 +114,34 @@ describe('S3ObjectStorage custom TLS CA verification', () => {
     }
   });
 });
+
+describe('S3ObjectStorage presigned uploads', () => {
+  it('does not sign a checksum of the empty body', async () => {
+    const storage = new S3ObjectStorage({
+      accessKeyId: 'test-access-key',
+      autoCreateBucket: false,
+      bucket: 'zglosto-test',
+      endpoint: 'http://storage.example',
+      forcePathStyle: true,
+      objectPrefix: '',
+      publicEndpoint: 'http://storage.example',
+      region: 'us-east-1',
+      secretAccessKey: 'test-secret-key',
+      tlsCaPath: null,
+      uploadExpirySeconds: 60,
+    });
+    try {
+      const upload = await storage.createPresignedUpload({
+        checksumSha256: 'a'.repeat(64),
+        contentType: 'image/png',
+        expiresInSeconds: 60,
+        objectKey: 'incidents/photo',
+        sizeBytes: 5,
+      });
+      const names = [...new URL(upload.uploadUrl).searchParams.keys()];
+      expect(names.filter((name) => /checksum/i.test(name))).toEqual([]);
+    } finally {
+      await storage.close();
+    }
+  });
+});

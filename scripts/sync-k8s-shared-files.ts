@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 // Kustomize cannot load files outside a kustomization root, so files shared with
-// Compose keep one source of truth and a byte-identical copy checked in CI.
+// Compose keep one source of truth and a byte-identical copy verified by check:source.
 const repositoryRoot = resolve(import.meta.dirname, '..');
 const synchronizedFiles = [
   {

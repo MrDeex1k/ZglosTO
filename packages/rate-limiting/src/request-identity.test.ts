@@ -22,11 +22,26 @@ describe('request identity', () => {
   it('does not trust a spoofed leftmost address and normalizes mapped IPv4', () => {
     expect(
       resolveClientAddress({
-        forwardedFor: 'attacker.invalid, 203.0.113.7',
+        forwardedFor: 'attacker.invalid, ::FFFF:203.0.113.7',
         peerAddress: '::ffff:172.20.0.4',
         trustedProxyHops: 1,
       }),
     ).toBe('203.0.113.7');
+  });
+
+  it('groups IPv6 addresses by canonical /64 prefix', () => {
+    const first = resolveClientAddress({
+      forwardedFor: '2001:db8:abcd:12::1',
+      peerAddress: '172.20.0.4',
+      trustedProxyHops: 1,
+    });
+    const second = resolveClientAddress({
+      forwardedFor: '2001:0DB8:abcd:0012:ffff::99',
+      peerAddress: '172.20.0.4',
+      trustedProxyHops: 1,
+    });
+    expect(first).toBe('2001:0db8:abcd:0012::/64');
+    expect(second).toBe(first);
   });
 
   it('falls back to the peer or a non-identifying unknown bucket', () => {

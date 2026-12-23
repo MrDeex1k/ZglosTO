@@ -6,6 +6,10 @@ export interface RouteUserRole {
   role: UserRole;
 }
 
+export function isProtectedPath(pathname: string): boolean {
+  return pathname === '/dashboard' || pathname.startsWith('/dashboard/');
+}
+
 export function parseLocalRedirect(value: unknown): string | null {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) {
     return null;

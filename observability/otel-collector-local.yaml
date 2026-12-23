@@ -1,6 +1,9 @@
 extensions:
   health_check:
     endpoint: 0.0.0.0:13133
+    # The container healthcheck loads this response as an empty Collector configuration.
+    response_body:
+      healthy: '{}'
 
 receivers:
   otlp:
@@ -35,7 +38,7 @@ exporters:
     endpoint: 0.0.0.0:9464
     enable_open_metrics: true
     resource_constant_labels:
-      included: ['*']
+      included: ['service.name', 'service.namespace', 'deployment.environment.name']
   otlp/tempo:
     endpoint: tempo:4317
     tls:

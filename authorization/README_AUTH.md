@@ -293,141 +293,7 @@ console.log(data);
 
 ---
 
-### 4. Żądanie resetu hasła
-
-**Endpoint:** `POST /api/auth/request-password-reset`
-
-**Opis:** Wysyła email z linkiem do resetu hasła.
-
-**Request Body:**
-
-```json
-{
-  "email": "jan.kowalski@example.com",
-  "redirectTo": "http://localhost:5173/reset-password"
-}
-```
-
-**Wymagane pola:**
-
-- `email` (string) - Adres email użytkownika
-
-**Opcjonalne pola:**
-
-- `redirectTo` (string) - URL do przekierowania z tokenem resetu
-
-**Przykład curl:**
-
-```bash
-curl -X POST http://localhost:1235/api/auth/request-password-reset \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "jan.kowalski@example.com",
-    "redirectTo": "http://localhost:5173/reset-password"
-  }'
-```
-
-**Przykład fetch (JavaScript):**
-
-```javascript
-const response = await fetch('http://localhost:1235/api/auth/request-password-reset', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  body: JSON.stringify({
-    email: 'jan.kowalski@example.com',
-    redirectTo: 'http://localhost:5173/reset-password',
-  }),
-});
-
-const data = await response.json();
-console.log(data);
-```
-
-**Response (Success):**
-
-```json
-{
-  "message": "Password reset email sent successfully.",
-  "success": true
-}
-```
-
----
-
-### 5. Reset hasła
-
-**Endpoint:** `POST /api/auth/reset-password`
-
-**Opis:** Resetuje hasło przy użyciu tokena z emaila.
-
-**Request Body:**
-
-```json
-{
-  "newPassword": "noweHaslo456!",
-  "token": "token-z-emaila-reset"
-}
-```
-
-**Wymagane pola:**
-
-- `newPassword` (string) - Nowe hasło (min. 8 znaków, max. 128 znaków)
-- `token` (string) - Token weryfikacyjny z emaila
-
-**Przykład curl:**
-
-```bash
-curl -X POST http://localhost:1235/api/auth/reset-password \
-  -H "Content-Type: application/json" \
-  -d '{
-    "newPassword": "noweHaslo456!",
-    "token": "token-z-emaila-reset"
-  }'
-```
-
-**Przykład fetch (JavaScript):**
-
-```javascript
-const response = await fetch('http://localhost:1235/api/auth/reset-password', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  body: JSON.stringify({
-    newPassword: 'noweHaslo456!',
-    token: urlParams.get('token'),
-  }),
-});
-
-const data = await response.json();
-console.log(data);
-```
-
-**Response (Success):**
-
-```json
-{
-  "message": "Password has been successfully reset.",
-  "success": true
-}
-```
-
-**Response (Error):**
-
-```json
-{
-  "error": {
-    "message": "Invalid or expired token",
-    "status": 400
-  }
-}
-```
-
----
-
-### 6. Zmiana hasła
+### 4. Zmiana hasła
 
 **Endpoint:** `POST /api/auth/change-password`
 
@@ -494,9 +360,12 @@ console.log(data);
 }
 ```
 
+> Samodzielny reset hasła nie jest skonfigurowany w tej wersji. Zalogowany użytkownik może
+> zmienić hasło opisanym wyżej endpointem.
+
 ---
 
-### 7. Weryfikacja sesji (dla serwisów backendowych)
+### 5. Weryfikacja sesji (dla serwisów backendowych)
 
 Endpoint jest wewnętrzny i nie jest częścią publicznego routingu Nginx. Przykład zakłada
 kontrolowane opublikowanie portu mTLS na localhost.
@@ -556,7 +425,7 @@ curl --cacert .certs/service/ca.crt \
 
 ---
 
-### 8. Health Check
+### 6. Health Check
 
 **Endpointy:** `GET /health/live`, `GET /health/ready`, kompatybilny `GET /health`
 

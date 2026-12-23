@@ -23,11 +23,11 @@ export function MobileProviders({ children }: PropsWithChildren) {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <MobileI18nProvider>
-          <RuntimeConfigProvider>
+        <RuntimeConfigProvider>
+          <MobileI18nProvider>
             <SessionProvider>{children}</SessionProvider>
-          </RuntimeConfigProvider>
-        </MobileI18nProvider>
+          </MobileI18nProvider>
+        </RuntimeConfigProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
   );

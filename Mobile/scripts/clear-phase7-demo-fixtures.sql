@@ -11,7 +11,8 @@ WHERE email IN (
   'demo.resident@example.test',
   'demo.service@example.test',
   'demo.admin@example.test'
-);
+)
+OR email LIKE 'e2e.resident.%@example.test';
 
 SELECT COUNT(*)
 FROM "user"
@@ -19,4 +20,5 @@ WHERE email IN (
   'demo.resident@example.test',
   'demo.service@example.test',
   'demo.admin@example.test'
-);
+)
+OR email LIKE 'e2e.resident.%@example.test';

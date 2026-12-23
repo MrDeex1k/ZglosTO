@@ -29,17 +29,18 @@ lokalnego `.env` na serwer.
 
 Produkcyjny Compose składa moduły przez cztery jawne zmienne:
 
-| Zmienna               | Domyślna   | Dozwolone wartości              |
-| --------------------- | ---------- | ------------------------------- |
-| `OBJECT_STORAGE_MODE` | `local`    | `local`, `external`             |
-| `REDIS_MODE`          | `disabled` | `disabled`, `local`, `external` |
-| `OBSERVABILITY_MODE`  | `disabled` | `disabled`, `local`, `external` |
-| `LLM_MODE`            | `disabled` | `disabled`, `local`, `external` |
+| Zmienna               | Domyślna   | Dozwolone wartości  |
+| --------------------- | ---------- | ------------------- |
+| `OBJECT_STORAGE_MODE` | `local`    | `local`             |
+| `REDIS_MODE`          | `disabled` | `disabled`, `local` |
+| `OBSERVABILITY_MODE`  | `disabled` | `disabled`, `local` |
+| `LLM_MODE`            | `disabled` | `disabled`, `local` |
 
-Object Storage nie ma trybu `disabled`. Wartości obrazów ZgłosTO nie znajdują się
+Zewnętrzne S3, Redis, OTLP i LLM działają w kodzie aplikacji, ale na Compose wymagają
+[własnej nakładki klienta](production-compose-runbook.md#własna-konfiguracja-klienta). Object Storage nie ma trybu `disabled`. Wartości obrazów ZgłosTO nie znajdują się
 w produkcyjnym ENV: pochodzą wyłącznie z prywatnego `images.env` wygenerowanego przez
 `bun run build:production`. Szczegóły opisuje
-[Faza 11 / krok 10](phase-11-step-10-production-compose-modules.md).
+[runbook Compose](production-compose-runbook.md).
 
 W Kubernetes/K3s publiczny runtime ENV jest źródłowo zapisany w
 `k8s/base/config/runtime.env`, a Kustomize tworzy immutable ConfigMap z hashem treści.
@@ -52,18 +53,16 @@ workloadu; nie ma fallbacku do publicznej ConfigMap.
 
 Obserwowalność ma trzy wzajemnie wyłączne tryby. `both` jest celowo niedozwolony.
 
-| Zmienna                            | Wymagana            | Sekret | Opis                                                           |
-| ---------------------------------- | ------------------- | ------ | -------------------------------------------------------------- |
-| `OBSERVABILITY_MODE`               | nie                 | nie    | `disabled`, `external` albo `local`; domyślnie `disabled`.     |
-| `OTEL_DEPLOYMENT_ENVIRONMENT`      | włączona telemetria | nie    | Stabilna nazwa środowiska, np. `development` lub `production`. |
-| `OTEL_SERVICE_VERSION`             | włączona telemetria | nie    | Niezmienna wersja wydania widoczna w zasobie OTel.             |
-| `OTEL_EXTERNAL_ENDPOINT`           | tryb `external`     | nie    | Docelowy endpoint OTLP używany wyłącznie przez Collector.      |
-| `OTEL_EXTERNAL_AUTH_HEADER_NAME`   | nie                 | nie    | Nazwa nagłówka autoryzacyjnego; domyślnie `Authorization`.     |
-| `OTEL_EXTERNAL_AUTHORIZATION_FILE` | tryb `external`     | tak    | Plik z wartością nagłówka, montowany wyłącznie do Collectora.  |
-| `GRAFANA_ADMIN_USER`               | nie                 | nie    | Lokalny administrator Grafany; domyślnie `admin`.              |
-| `GRAFANA_ADMIN_PASSWORD_FILE`      | tryb `local`        | tak    | Plik z hasłem administratora Grafany.                          |
-| `GRAFANA_PORT`                     | nie                 | nie    | Port loopback lokalnej Grafany Compose; domyślnie `3001`.      |
+| Zmienna                       | Wymagana            | Sekret | Opis                                                                       |
+| ----------------------------- | ------------------- | ------ | -------------------------------------------------------------------------- |
+| `OBSERVABILITY_MODE`          | nie                 | nie    | `disabled` albo `local`; `external` tylko w klastrze lub własnej nakładce. |
+| `OTEL_DEPLOYMENT_ENVIRONMENT` | włączona telemetria | nie    | Stabilna nazwa środowiska, np. `development` lub `production`.             |
+| `OTEL_SERVICE_VERSION`        | włączona telemetria | nie    | Niezmienna wersja wydania widoczna w zasobie OTel.                         |
+| `GRAFANA_ADMIN_USER`          | nie                 | nie    | Lokalny administrator Grafany; domyślnie `admin`.                          |
+| `GRAFANA_ADMIN_PASSWORD_FILE` | tryb `local`        | tak    | Plik z hasłem administratora Grafany.                                      |
+| `GRAFANA_PORT`                | nie                 | nie    | Port loopback lokalnej Grafany Compose; domyślnie `3001`.                  |
 
+W Kubernetes/K3s endpoint i nagłówek trybu `external` pochodzą z Secretu `zglosto-otel-external`.
 Aplikacje nie otrzymują poświadczeń zewnętrznego backendu. W trybach `external` i `local`
 otrzymują tylko `OTEL_EXPORTER_OTLP_ENDPOINT` wskazujący prywatny Collector oraz własne,
 stałe `OTEL_SERVICE_NAME`. Brak Collectora lub błąd eksportu nie może blokować ich startu,
@@ -77,7 +76,8 @@ limitery, krok 3 dostarczył wspólną fabrykę i adapter oficjalnego klienta Re
 powstał w kroku 6, a krok 9 dostarczył profile wdrożeniowe. Authorization i backend
 walidują ustawienia podczas startu.
 `REDIS_MODE` ma
-wzajemnie wyłączne tryby, zgodne dla Compose, Kubernetes i K3s:
+wzajemnie wyłączne tryby. Kubernetes i K3s mają gotowe profile dla wszystkich, Compose dla
+`disabled` i `local`:
 
 | Zmienna                               | Wymagana                  | Sekret | Domyślna | Opis                                                                                         |
 | ------------------------------------- | ------------------------- | ------ | -------- | -------------------------------------------------------------------------------------------- |
@@ -132,17 +132,13 @@ tej wartości i testu negatywnego spoofingu.
 W `disabled` nie przekazujemy usługom adresu ani sekretów Redisa. W `local` profil dostarcza
 Redis, a w `external` operator podaje adres przez Secret. Kod używa lokalnego limitera i
 odpytuje PostgreSQL po cache miss podczas awarii Redis. Authorization i backend raportują
-wtedy `200` + `status: degraded`; metryki i alerty rozróżniają usługę oraz tryb. Szczegółowy
-kontrakt znajduje się w
-[planie Fazy 10](phase-10-redis-cache-rate-limiting.md).
-Procedury wdrożenia, diagnozy i odzyskania opisuje [runbook Redis](redis-operations.md).
+wtedy `200` + `status: degraded`; metryki i alerty rozróżniają usługę oraz tryb.
+Kontrakt oraz procedury wdrożenia, diagnozy i odzyskania opisuje
+[runbook Redis](redis-operations.md).
 
-Profile Compose używają osobnych override’ów:
-
-- `docker-compose.redis.local.yml`: wymaga `REDIS_URL_SECRET_FILE`,
-  `RATE_LIMIT_HMAC_KEY_SECRET_FILE` i `REDIS_ACL_FILE`;
-- `docker-compose.redis.external.yml`: wymaga `REDIS_URL_SECRET_FILE`,
-  `RATE_LIMIT_HMAC_KEY_SECRET_FILE` i `REDIS_TLS_CA_FILE`.
+Compose uruchamia lokalny Redis nakładką `docker-compose.redis.local.yml`. Wymaga ona
+`REDIS_URL_SECRET_FILE`, `RATE_LIMIT_HMAC_KEY_SECRET_FILE` i `REDIS_ACL_FILE`. Zewnętrzny
+Redis na Compose wymaga [własnej nakładki klienta](production-compose-runbook.md#własna-konfiguracja-klienta).
 
 Lokalny URL wskazuje `redis://zglosto:<hasło>@redis:6379/0`, a odpowiadający mu ACL
 ogranicza użytkownika do kluczy `<REDIS_KEY_PREFIX>:*`. Użytkownik `default` jest wyłączony,
@@ -150,6 +146,10 @@ a healthcheck Redis uwierzytelnia się adresem odczytanym z tego samego pliku Se
 aplikacje. Profil zewnętrzny wymaga `rediss://`; połączenie weryfikuje
 hostname, SNI i zamontowany CA. Hasło Redis oraz klucz HMAC muszą być niezależnymi,
 losowymi sekretami.
+
+Użytkownik aplikacji potrzebuje uprawnień `+@connection +@read +@write +eval +evalsha`.
+Bez `+evalsha` `llm_gateway` nie osiąga gotowości, a limity działają tylko w pamięci
+repliki. Wzór pliku zawiera `tests/fixtures/redis/users.acl`.
 
 Kubernetes/K3s oczekują od zewnętrznego mechanizmu sekretów:
 
@@ -287,7 +287,7 @@ jest częścią kontraktu aplikacji.
 
 RustFS otrzymuje provider-specific `RUSTFS_ACCESS_KEY` i `RUSTFS_SECRET_KEY` wyłącznie jako
 mapowanie infrastrukturalne w `docker-compose.rustfs.yml`. Domyślny `docker-compose.yml`
-składa pełny lokalny runtime z RustFS. Provider-neutralny `docker-compose.no-rustfs.yml` nie
+składa pełny lokalny runtime z RustFS. Provider-neutralny `docker-compose.base.yml` nie
 definiuje usługi, wolumenu ani zależności od RustFS i wymaga jawnych `S3_ENDPOINT` oraz
 `S3_PUBLIC_ENDPOINT`. Pierwszy jest adresem wewnętrznym usług, drugi adresem widocznym dla
 przeglądarki i używanym wyłącznie do podpisywania krótkotrwałych PUT. Czas ważności określa
@@ -320,7 +320,7 @@ docker compose up -d --build
 Zewnętrzny bucket bez uruchamiania RustFS:
 
 ```bash
-docker compose -f docker-compose.no-rustfs.yml up -d --build
+docker compose -f docker-compose.base.yml up -d --build
 ```
 
 Readiness backendu nadal wykonuje `HeadBucket`; błędne poświadczenia, endpoint lub brak
@@ -417,23 +417,18 @@ jest sekretem i nie może trafić do ENV, White-Label YAML, obrazu ani repozytor
 | `LLM_GATEWAY_MAX_BODY_BYTES`                 | nie      | nie    | llm_gateway   | Maksymalny rozmiar body przed parsowaniem, domyślnie `32768`.               |
 | `LLM_GATEWAY_MAX_CONCURRENT_CLASSIFICATIONS` | nie      | nie    | llm_gateway   | Limit równoległych klasyfikacji na replikę, domyślnie `4`.                  |
 | `LLM_TIMEOUT_MS`                             | nie      | nie    | backend       | Krańcowy timeout wywołania gatewaya, domyślnie `7000`.                      |
-| `LLM_MODE`                                   | nie      | nie    | selektor      | `disabled`, `local` albo `external`; domyślnie `disabled`.                  |
+| `LLM_MODE`                                   | nie      | nie    | selektor      | `disabled` albo `local`; domyślnie `disabled`.                              |
 | `LLM_RUNTIME`                                | nie      | nie    | llm_gateway   | Wynik selektora: `disabled`, `docker-model-runner` lub `openai-compatible`. |
 | `LLM_UPSTREAM_TIMEOUT_MS`                    | nie      | nie    | llm_gateway   | Timeout adaptera DMR, domyślnie `5000`.                                     |
 | `DOCKER_MODEL_RUNNER_URL`                    | dla DMR  | nie    | llm_gateway   | OpenAI-compatible URL wstrzykiwany przez Compose `models`.                  |
 | `DOCKER_MODEL_RUNNER_MODEL`                  | dla DMR  | nie    | llm_gateway   | `zglosto/basal-2.0-mini:q5_k_m`; backend go nie zna.                        |
 | `DOCKER_MODEL_RUNNER_ENGINE`                 | dla DMR  | nie    | llm_gateway   | Silnik ścieżki OpenAI-compatible, domyślnie `llama.cpp`.                    |
-| `LLM_EXTERNAL_URL`                           | external | nie    | selektor      | Bazowy URL API zgodnego z OpenAI, zawierający właściwą ścieżkę `/v1`.       |
-| `LLM_EXTERNAL_MODEL`                         | external | nie    | selektor      | Dokładny identyfikator modelu zewnętrznego providera.                       |
-| `LLM_EXTERNAL_API_KEY_FILE`                  | external | tak    | Compose       | Hostowy plik klucza montowany wyłącznie do `llm_gateway`.                   |
-| `LLM_EXTERNAL_TEMPERATURE`                   | nie      | nie    | llm_gateway   | Temperatura zewnętrznego modelu; domyślnie `0.1`.                           |
-| `LLM_EXTERNAL_MAX_TOKENS`                    | nie      | nie    | llm_gateway   | Limit odpowiedzi zewnętrznego modelu; domyślnie `64`.                       |
 
 Kontekst `4096` i cache KV `K=q4_0`, `V=q4_0` są parametrami runtime'u w
 `docker-compose.llm.yml`, nie zmiennymi backendu. Plik bazowy pozostawia model wyłączony.
-Nakładka `docker-compose.llm.external.yml` mapuje konfigurację providera na
-`OPENAI_COMPATIBLE_*` wewnątrz gatewaya i montuje klucz pod
-`/run/secrets/llm/api-key`; klucz nigdy nie trafia do zwykłego ENV.
+Model zewnętrzny wymaga [własnej nakładki klienta](production-compose-runbook.md#własna-konfiguracja-klienta), która ustawia
+`OPENAI_COMPATIBLE_*` w gatewayu i montuje klucz pod `/run/secrets/llm/api-key`; klucz
+nigdy nie trafia do zwykłego ENV.
 
 ## Frontend
 
@@ -448,7 +443,7 @@ Są to ścieżki same-origin, a nie adresy usług wewnętrznych. Każda zmienna 
 
 ## Izolowane testy
 
-`tests/integration/integration.env` zawiera wyłącznie deterministyczne, nieprodukcyjne wartości dla jednorazowej bazy w `tmpfs`. Skrypt `scripts/test-phase0-integration.sh` nadpisuje nimi konfigurację usług, uruchamia testy i usuwa kontenery. Tych wartości nie wolno używać poza środowiskiem testowym.
+`tests/integration/integration.env` zawiera wyłącznie deterministyczne, nieprodukcyjne wartości dla jednorazowej bazy w `tmpfs`. Skrypt `scripts/test-integration.sh` nadpisuje nimi konfigurację usług, uruchamia testy i usuwa kontenery. Tych wartości nie wolno używać poza środowiskiem testowym.
 
 ### Rozdzielone sekrety DB
 

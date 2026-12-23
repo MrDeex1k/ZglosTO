@@ -134,6 +134,7 @@ export const plPLTranslation = {
     privacyRequired: 'Musisz zaakceptować politykę prywatności',
     termsRequired: 'Musisz zaakceptować regulamin',
     genericError: 'Coś poszło nie tak. Spróbuj ponownie.',
+    rateLimited: 'Wysłano zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.',
     userExists: 'Użytkownik z tym adresem e-mail już istnieje.',
     weakPassword: 'Hasło jest za słabe. Użyj silniejszego hasła.',
     registerSuccess: 'HURRA! Udało Ci się zarejestrować!',
@@ -144,6 +145,8 @@ export const plPLTranslation = {
     management: {
       conflict:
         'Zgłoszenie zmieniło się w trakcie edycji. Pobierz aktualne dane, aby sprawdzić swoje zmiany przed ponownym zapisem.',
+      adminConflict:
+        'Zgłoszenie zmieniło się w trakcie edycji. Zamknij okno i otwórz zgłoszenie ponownie, aby sprawdzić aktualne dane.',
       serviceSaveUnconfirmed:
         'Zapis nie został potwierdzony. Pobierz aktualne dane, aby sprawdzić, które zmiany zapisano.',
       reloadReport: 'Pobierz aktualne dane',
@@ -153,7 +156,7 @@ export const plPLTranslation = {
       verified: 'sprawdzone',
       unverified: 'niesprawdzone',
       saveUnconfirmed:
-        'Zapis nie został potwierdzony. Zamknij okno i otwórz zgłoszenie ponownie, aby sprawdzić, które zmiany zapisano.',
+        'Nie udało się potwierdzić zapisu. Zamknij okno i otwórz zgłoszenie ponownie, aby sprawdzić aktualne dane.',
       loadFailed: 'Nie udało się pobrać aktualnej listy zgłoszeń.',
       openDetails: 'Otwórz szczegóły zgłoszenia {{description}}',
     },
@@ -220,7 +223,6 @@ export const plPLTranslation = {
         imageTooLarge: 'Obraz może mieć maksymalnie 5 MB.',
       },
     },
-    resolved: 'Rozwiązane',
     reportedAt: 'Zgłoszono {{date}}',
     resolvedAt: 'Naprawiono {{date}}',
     imageAlt: 'Zdjęcie zgłoszenia',
@@ -330,8 +332,7 @@ export const plPLTranslation = {
     },
     publicFeed: {
       openDetailsHint: 'Otwiera szczegóły zgłoszenia.',
-      resolved: 'Rozwiązane',
-      resolvedAt: 'Rozwiązano',
+      resolvedAt: 'Naprawiono',
       viewDetails: 'Szczegóły',
       title: 'Ostatnio rozwiązane',
       loading: 'Ładowanie rozwiązanych zgłoszeń…',
@@ -509,7 +510,7 @@ export const plPLTranslation = {
       loading: 'Ładowanie Twoich zgłoszeń…',
       openDetailsHint: 'Otwiera prywatne szczegóły zgłoszenia.',
       reportedAt: 'Zgłoszono',
-      resolvedAt: 'Rozwiązano',
+      resolvedAt: 'Naprawiono',
       retry: 'Spróbuj ponownie',
       routeTitle: 'Moje zgłoszenia',
       verified: 'Zweryfikowane przez służbę',
@@ -547,9 +548,6 @@ export const plPLTranslation = {
       errorTitle: 'Nie udało się pobrać zgłoszeń służby',
       filters: {
         all: 'Wszystkie',
-        inProgress: 'W realizacji',
-        reported: 'Zgłoszone',
-        resolved: 'Rozwiązane',
       },
       greeting: 'Panel służby: {{name}}',
       incidentsTitle: 'Przypisane zgłoszenia',
@@ -803,6 +801,7 @@ export const enTranslation = {
     privacyRequired: 'You must accept the privacy policy',
     termsRequired: 'You must accept the terms of service',
     genericError: 'Something went wrong. Try again.',
+    rateLimited: 'Too many attempts were made. Wait a moment and try again.',
     userExists: 'A user with this email address already exists.',
     weakPassword: 'The password is too weak. Use a stronger password.',
     registerSuccess: 'Your account has been created!',
@@ -813,6 +812,8 @@ export const enTranslation = {
     management: {
       conflict:
         'The report changed while you were editing it. Reload the current data to review your changes before trying again.',
+      adminConflict:
+        'The report changed while you were editing it. Close this window and reopen the report to check the latest data.',
       serviceSaveUnconfirmed:
         'The save could not be confirmed. Reload the current data to see which changes were saved.',
       reloadReport: 'Reload current data',
@@ -822,7 +823,7 @@ export const enTranslation = {
       verified: 'verified',
       unverified: 'unverified',
       saveUnconfirmed:
-        'The save could not be confirmed. Close this window and reopen the report to see which changes were saved.',
+        'The save could not be confirmed. Close this window and reopen the report to check the latest data.',
       loadFailed: 'Could not load the latest reports.',
       openDetails: 'Open report details for {{description}}',
     },
@@ -889,9 +890,8 @@ export const enTranslation = {
         imageTooLarge: 'The image must be 5 MB or smaller.',
       },
     },
-    resolved: 'Resolved',
     reportedAt: 'Reported {{date}}',
-    resolvedAt: 'Fixed {{date}}',
+    resolvedAt: 'Resolved {{date}}',
     imageAlt: 'Report photo',
     emergencyDisclaimer: {
       title: 'Life at risk? Call 112',
@@ -991,7 +991,6 @@ export const enTranslation = {
     },
     publicFeed: {
       openDetailsHint: 'Opens the report details.',
-      resolved: 'Resolved',
       resolvedAt: 'Resolved',
       viewDetails: 'Details',
       title: 'Recently resolved',
@@ -1209,9 +1208,6 @@ export const enTranslation = {
       errorTitle: 'Service reports could not be loaded',
       filters: {
         all: 'All',
-        inProgress: 'In progress',
-        reported: 'Reported',
-        resolved: 'Resolved',
       },
       greeting: 'Service dashboard: {{name}}',
       incidentsTitle: 'Assigned reports',

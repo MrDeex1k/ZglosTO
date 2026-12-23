@@ -2,7 +2,10 @@ import { afterEach, expect, test, vi } from 'vitest';
 import type { LlmGatewayEnvironment } from './environment.ts';
 import { DockerModelRunnerRuntime, OpenAiCompatibleRuntime } from './runtime.ts';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 const request = { description: 'Dziura w drodze', address: null, city: 'Warszawa' } as const;
 const providerApiKeyFile = new URL('../../tests/fixtures/llm/api-key', import.meta.url).pathname;
@@ -398,3 +401,35 @@ test.each(['unavailable', 'timeout', 'invalid_response'] as const)(
     });
   },
 );
+
+test.each([DockerModelRunnerRuntime, OpenAiCompatibleRuntime])(
+  'shares one upstream health request across concurrent and repeated probes: %s',
+  async (Runtime) => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    const fetchMock = vi.fn(async () => Response.json({ data: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+    const runtime = new Runtime(dockerEnvironment('http://runner:12434'));
+
+    await Promise.all([runtime.health(), runtime.health()]);
+    await runtime.health();
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    vi.advanceTimersByTime(5_000);
+    await runtime.health();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  },
+);
+
+test('uses the Basal Omni prompt format for an Omni model', async () => {
+  const fetchMock = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) =>
+    Response.json({ choices: [{ logprobs: { top_logprobs: [{ A: -1, B: -3 }] } }] }),
+  );
+  vi.stubGlobal('fetch', fetchMock);
+  await new DockerModelRunnerRuntime({
+    ...dockerEnvironment('http://runner:12434'),
+    dockerModelRunnerModel: 'zglosto/basal-omni-1.0-mini:q4_k_m',
+  }).classify(request);
+  expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({
+    prompt: expect.stringMatching(/^<\|turn>system\n/),
+  });
+});

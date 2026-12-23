@@ -253,6 +253,32 @@ describe('RedisTransientStore', () => {
     );
   });
 
+  it('handles a command that rejects after its timeout', async () => {
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    try {
+      const client = new FakeRedisClient();
+      let rejectCommand: (error: Error) => void = () => {};
+      client.get.mockImplementationOnce(
+        () =>
+          new Promise<string | null>((_resolve, reject) => {
+            rejectCommand = reject;
+          }),
+      );
+      const { store } = createStore(client, 10);
+      await expect(store.get('cache:homepage')).rejects.toThrow(
+        'Transient store operation failed: get',
+      );
+
+      rejectCommand(new Error('late provider failure'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
+  });
+
   it('reports successful and failed operations without exposing provider errors', async () => {
     const events: TransientStoreOperationEvent[] = [];
     const client = new FakeRedisClient();

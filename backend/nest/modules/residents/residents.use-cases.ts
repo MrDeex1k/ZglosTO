@@ -24,7 +24,8 @@ export class ResidentsUseCases {
     user: AuthSessionUser,
     page: IncidentPageRequest | null = null,
   ): Promise<readonly CurrentIncidentListItemDto[] | IncidentPage<CurrentIncidentListItemDto>> {
-    await this.incidents.claimAnonymousIncidents(user);
+    // The first page already claimed the anonymous incidents.
+    if (page === null || page.after === null) await this.incidents.claimAnonymousIncidents(user);
     return page === null
       ? this.incidents.listResidentIncidents(user.id)
       : this.incidents.pageResidentIncidents(user.id, page);

@@ -15,7 +15,7 @@ import { useIncidentImagePicker } from '@/features/report-incident/use-incident-
 import {
   serviceMutationFailureAction,
   type ServiceMutationFailureAction,
-} from '@/features/service-incidents/service-phase5-policy';
+} from '@/features/service-incidents/service-incident-policy';
 import { submitServiceResolutionImage } from '@/features/service-incidents/submit-resolution-image';
 import type { NetworkAvailability } from '@/queries/network-availability';
 

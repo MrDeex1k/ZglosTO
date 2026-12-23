@@ -91,6 +91,19 @@ przekaż `nextCursor` jako `cursor` i użyj tych samych filtrów. Wartość `nul
 ostatnią stronę. Strony są sortowane od najnowszego zgłoszenia, a identyfikator
 rozstrzyga remisy daty i godziny. Każde żądanie stosuje bieżący zakres uprawnień.
 
+Pozycje stronicowanej listy administratora i służb zawierają też pole `revision`, czyli numer
+wersji zgłoszenia potrzebny do zapisu z kontrolą konfliktu.
+
+Tablica bez stronicowania zawiera najwyżej 500 zgłoszeń, od najnowszego. Lista służb jest
+najpierw uporządkowana według statusu (`reported`, `in_progress`, `resolved`), więc limit
+pomija najpierw najstarsze rozwiązane zgłoszenia. Pełną historię zwraca stronicowanie.
+
+### Cache odpowiedzi prywatnych
+
+Odpowiedzi endpointów wymagających sesji lub przyjmujących ją opcjonalnie mają nagłówek
+`Cache-Control: private, no-store`. Endpoint obrazów ustawia własny nagłówek zależnie od
+widoczności zdjęcia, a endpointy publiczne nie dostają tej wartości.
+
 ### Publiczna konfiguracja miasta
 
 **Endpoint:** `GET /config/public`
@@ -632,9 +645,18 @@ curl -X PATCH http://localhost:1235/api/admin/incydenty/1/typ \
 
 ```json
 {
-  "status_incydentu": "resolved"
+  "status_incydentu": "resolved",
+  "sprawdzenie_incydentu": true,
+  "expectedRevision": 7
 }
 ```
+
+Pola `sprawdzenie_incydentu` i `expectedRevision` podaje się razem. Serwer zapisuje wtedy status
+i flagę sprawdzenia jedną operacją, ale tylko gdy `expectedRevision` jest równe bieżącemu
+`revision` zgłoszenia. W przeciwnym razie zwraca `409` i niczego nie zmienia; pobierz listę
+ponownie i powtórz zapis z nową wartością. Tak zapisuje panel administratora.
+
+Żądanie z samym `status_incydentu` zmienia tylko status i nie wykrywa konfliktu.
 
 **Przykład curl:**
 
@@ -642,7 +664,7 @@ curl -X PATCH http://localhost:1235/api/admin/incydenty/1/typ \
 curl -X PATCH http://localhost:1235/api/admin/incydenty/1/status \
   -H "Content-Type: application/json" \
   -H "Cookie: better-auth.session_token=YOUR_SESSION_TOKEN" \
-  -d '{"status_incydentu": "resolved"}'
+  -d '{"status_incydentu": "resolved", "sprawdzenie_incydentu": true, "expectedRevision": 7}'
 ```
 
 ---

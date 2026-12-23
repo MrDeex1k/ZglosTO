@@ -38,7 +38,7 @@ services:
       test:
         [
           'CMD-SHELL',
-          'redis-cli --no-auth-warning -u "$$(cat /run/secrets/redis/url)" --raw PING | grep -qx PONG',
+          'url="$$(cat /run/secrets/redis/url)"; creds="$${url#*://}"; creds="$${creds%%@*}"; user="$${creds%%:*}"; pass="$${creds#*:}"; hostport="$${url#*@}"; hostport="$${hostport%%/*}"; host="$${hostport%%:*}"; port="$${hostport#*:}"; [ "$$port" = "$$hostport" ] && port=6379; REDISCLI_AUTH="$$pass" redis-cli --no-auth-warning -h "$$host" -p "$$port" --user "$$user" --raw PING | grep -qx PONG',
         ]
       interval: 5s
       timeout: 3s

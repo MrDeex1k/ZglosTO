@@ -110,7 +110,7 @@ if (
 const externalProfiles = record(contract.externalProfiles, 'externalProfiles');
 if (
   externalProfiles.runtimeCertification !== 'conditional' ||
-  externalProfiles.configurationValidated !== true
+  externalProfiles.configurationValidated !== 'cluster-only'
 ) {
   fail('external profiles must remain conditional on real providers');
 }
@@ -169,14 +169,6 @@ requireText('scripts/phase12-resource-profile.sh', [
   '--exclude-service model_runner_stub',
   '--include-name docker-model-runner',
 ]);
-requireText('docs/release.md', [
-  'Faza 12: Certyfikacja instancji klienta',
-  'minimal',
-  'recommended',
-  'wykonanie per klient',
-  'local-measured-provisional',
-]);
-
 console.log(
   'Phase 12 policy OK: provisional sizing, per-client Ubuntu validation, two Compose profiles, conditional external providers and evidence-gated completion are defined.',
 );

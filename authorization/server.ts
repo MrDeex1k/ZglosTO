@@ -13,7 +13,7 @@ import {
 } from './src/distributed-rate-limit.ts';
 import { env } from './src/env.ts';
 import { logApiRequest } from './src/logger.ts';
-import { startMtlsAuthorizationServer } from './src/mtls-server.ts';
+import { closeMtlsServer, startMtlsAuthorizationServer } from './src/mtls-server.ts';
 
 const loadedWhiteLabelConfig = loadProcessWhiteLabelConfig();
 const configReadiness = createWhiteLabelConfigReadiness(loadedWhiteLabelConfig);
@@ -32,16 +32,19 @@ void logApiRequest(
   // Brak możliwości zapisu logu nie może zatrzymać serwera.
 });
 
+// Unref'd backstop below the 30 s container grace period, in case resource cleanup hangs.
+const SHUTDOWN_DEADLINE_MS = 20_000;
 let stopping = false;
-const shutdown = (): void => {
+async function shutdown(): Promise<void> {
   if (stopping) return;
   stopping = true;
-  server.close(() => {
-    localRateLimiter.close();
-    closeAuthorizationTransientStore();
-    void Promise.all([closeAuthDatabase(), shutdownObservability()]);
-  });
-};
+  setTimeout(() => process.exit(1), SHUTDOWN_DEADLINE_MS).unref();
+  await closeMtlsServer(server);
+  localRateLimiter.close();
+  closeAuthorizationTransientStore();
+  const results = await Promise.allSettled([closeAuthDatabase(), shutdownObservability()]);
+  process.exit(results.some(({ status }) => status === 'rejected') ? 1 : 0);
+}
 
-process.once('SIGINT', shutdown);
-process.once('SIGTERM', shutdown);
+process.once('SIGINT', () => void shutdown());
+process.once('SIGTERM', () => void shutdown());

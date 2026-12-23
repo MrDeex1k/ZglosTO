@@ -73,7 +73,7 @@ CROSS JOIN (
     ),
     (
       '00000000-0000-4000-8000-000000000072',
-      'Latarnia przy przejściu dla pieszych nie działa po zmroku.',
+      'Przepełniony kosz przy przejściu dla pieszych czeka na opróżnienie.',
       'al. Wolności 42', 52.23115::double precision, 21.00695::double precision,
       TRUE, 'in_progress', 'municipal_services', 1, TIME '18:20', 0, TIME '00:00'
     ),
@@ -135,7 +135,7 @@ FROM (
       '00000000-0000-4000-8000-000000000076',
       'Uszkodzony znak przy przejściu dla pieszych został wymieniony.',
       'ul. Lipowa 24', 52.22611::double precision, 21.00428::double precision,
-      TRUE, 'resolved', 'roads', 4, TIME '11:05', 0, TIME '15:30'
+      TRUE, 'resolved', 'roads', 4, TIME '11:05', 1, TIME '15:30'
     ),
     (
       '00000000-0000-4000-8000-000000000077',
@@ -145,7 +145,7 @@ FROM (
     ),
     (
       '00000000-0000-4000-8000-000000000078',
-      'Awaria oświetlenia alejki parkowej została usunięta.',
+      'Odpady porzucone przy alejce parkowej zostały uprzątnięte.',
       'Park Miejski — wejście północne', 52.23724::double precision, 21.00951::double precision,
       TRUE, 'resolved', 'municipal_services', 6, TIME '19:05', 2, TIME '09:20'
     )

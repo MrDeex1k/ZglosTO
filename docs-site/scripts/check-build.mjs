@@ -7,9 +7,18 @@ import { checkBuildArtifacts } from './build-artifacts.mjs';
 const dist = new URL('../dist/', import.meta.url);
 await checkBuildArtifacts(dist, pages);
 const documents = ['index.html', ...pages.map((page) => `${page.slug}/index.html`)];
+const fileCache = new Map();
+async function readCachedFile(target) {
+  const key = target.href;
+  const cached = fileCache.get(key);
+  if (cached !== undefined) return cached;
+  const content = await readFile(target, 'utf8');
+  fileCache.set(key, content);
+  return content;
+}
 let links = 0;
 for (const document of documents) {
-  const html = await readFile(new URL(document, dist), 'utf8');
+  const html = await readCachedFile(new URL(document, dist));
   assert.ok(!html.includes('/docs/docs/'), `${document}: doubled documentation base path`);
   for (const match of html.matchAll(/(?:href|src)="(\/docs\/[^"?]*)(?:\?[^"#]*)?"/g)) {
     const [pathname, anchor] = match[1].split('#');
@@ -21,7 +30,7 @@ for (const document of documents) {
         'index.html',
         target.href.endsWith('/') ? target : new URL(`${target.href}/`),
       );
-    const content = await readFile(target, 'utf8');
+    const content = await readCachedFile(target);
     if (anchor)
       assert.ok(
         content.includes(`id="${decodeURIComponent(anchor)}"`),

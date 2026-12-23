@@ -1,9 +1,21 @@
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, lstatSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { releaseDirectory, releaseManifestPath } from './lib/release-version.ts';
 
-const manifestPath = 'docs/release-1.0.0-file-manifest.txt';
-const checksumsPath = 'docs/release-1.0.0-file-checksums.sha256';
+const checksumsPath = `${releaseDirectory}/file-checksums.sha256`;
+mkdirSync(releaseDirectory, { recursive: true });
+// Both files belong to the release, so they must exist before the tree is listed.
+for (const path of [releaseManifestPath, checksumsPath]) {
+  if (!existsSync(path)) writeFileSync(path, '');
+}
 const paths = execFileSync(
   'git',
   ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
@@ -16,7 +28,7 @@ const paths = execFileSync(
   .filter((path: string) => lstatSync(path).isFile() || lstatSync(path).isSymbolicLink())
   .sort((left: string, right: string) => left.localeCompare(right));
 
-writeFileSync(manifestPath, `${paths.join('\n')}\n`);
+writeFileSync(releaseManifestPath, `${paths.join('\n')}\n`);
 const checksums = paths
   .filter((path: string) => path !== checksumsPath)
   .map((path: string) => {

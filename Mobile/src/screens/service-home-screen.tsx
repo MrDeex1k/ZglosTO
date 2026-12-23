@@ -1,16 +1,14 @@
 import { ActivityIndicator, FlatList, View, SafeAreaView } from '@/components/ui/native';
 import type { CurrentIncidentListItemDto } from '@zglosto/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { fetch as expoFetch } from 'expo/fetch';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type ListRenderItemInfo } from 'react-native';
 
-import { createAuthenticatedFetch } from '@/api/authenticated-fetch';
-import { createApiClient } from '@/api/client';
 import { canAccessRole, canAccessServiceScope } from '@/auth/route-access';
 import { useSession } from '@/auth/session-provider';
+import { useAuthenticatedApiClient } from '@/hooks/use-authenticated-api-client';
 import { ServiceIncidentCard } from '@/components/incidents/service-incident-card';
 import { ConnectivityNotice } from '@/components/feedback/connectivity-notice';
 import { StatePanel } from '@/components/feedback/state-panel';
@@ -20,7 +18,7 @@ import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { useRuntimeConfig } from '@/config/runtime-config';
 import { useLocale } from '@/i18n/i18n-provider';
-import type { ServiceFilter } from '@/features/service-incidents/service-phase5-policy';
+import type { ServiceFilter } from '@/features/service-incidents/service-incident-policy';
 import {
   filterServiceIncidents,
   serviceIncidentCounts,
@@ -89,16 +87,7 @@ function ReadyServiceHome({
   const [filter, setFilter] = useState<ServiceFilter>('all');
   const [isSigningOut, setIsSigningOut] = useState(false);
   const networkAvailability = useNetworkAvailability();
-  const authenticatedFetch = createAuthenticatedFetch({
-    fetcher: expoFetch,
-    getCookie: sessionContext.getCookie,
-    onForbidden: sessionContext.handleForbidden,
-    onUnauthorized: sessionContext.handleUnauthorized,
-  });
-  const client = createApiClient({
-    fetcher: authenticatedFetch,
-    origin: runtime.environment.apiOrigin,
-  });
+  const client = useAuthenticatedApiClient(runtime.environment.apiOrigin);
   const context = {
     client,
     origin: runtime.environment.apiOrigin,
@@ -182,21 +171,21 @@ function ReadyServiceHome({
           active={filter === 'reported'}
           count={counts.reported}
           filter="reported"
-          label={t(($) => $.mobile.service.filters.reported)}
+          label={t(($) => $.incidents.status.reported)}
           onPress={() => setFilter('reported')}
         />
         <FilterButton
           active={filter === 'in_progress'}
           count={counts.in_progress}
           filter="in_progress"
-          label={t(($) => $.mobile.service.filters.inProgress)}
+          label={t(($) => $.incidents.status.inProgress)}
           onPress={() => setFilter('in_progress')}
         />
         <FilterButton
           active={filter === 'resolved'}
           count={counts.resolved}
           filter="resolved"
-          label={t(($) => $.mobile.service.filters.resolved)}
+          label={t(($) => $.incidents.status.resolved)}
           onPress={() => setFilter('resolved')}
         />
       </View>

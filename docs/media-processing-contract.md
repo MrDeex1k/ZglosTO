@@ -38,6 +38,17 @@ RabbitMQ używa durable exchange/queues typu quorum, persistent messages i publi
 Warstwa konsumencka wymusza manual ACK i kontrolowany `prefetch`. Przed ACK retry jest
 publikowane z confirm do odpowiedniej kolejki TTL; trwały błąd jest odrzucany do DLQ.
 
+Kolejki główne (media i klasyfikacja LLM) deklarują `x-delivery-limit: 20`; po jego
+przekroczeniu wiadomość trafia do DLQ. RabbitMQ nie zmienia argumentów istniejącej kolejki:
+ponowna deklaracja kończy się `PRECONDITION_FAILED`, a backend i worker nie osiągają
+readiness. Przy aktualizacji brokera z trwałym wolumenem utworzonym przed tą zmianą:
+
+1. zatrzymaj publikowanie (backend) i poczekaj, aż worker opróżni kolejki główne i retry;
+2. zatrzymaj worker i usuń puste kolejki `zglosto.media.process.v1` oraz
+   `zglosto.llm.classify.v1`
+   (`rabbitmqctl delete_queue --vhost <vhost> --if-empty <kolejka>`);
+3. uruchom nową wersję, która odtworzy kolejki i ich powiązania.
+
 ## Stan i idempotencja
 
 `incident_images.revision` rośnie przy każdym ponownym przesłaniu zdjęcia. Każda para
@@ -90,8 +101,7 @@ Skalowanie w dół nie może przerwać zadania oczekującego na manual ACK. Dok�
 złożoną typu `Value` i celem `1`; zwykłe `QueueLength value: 4` nie gwarantuje drugiej
 repliki przy backlogu równym dokładnie `4`. Okno 180 sekund należy do zachowania scale-down
 HPA, ponieważ `cooldownPeriod` KEDA steruje zejściem do zera. Trigger korzysta z AMQPS i
-Service CA, a fallback przy awarii metryki utrzymuje jedną replikę. Szczegóły i testy
-granic opisuje [Faza 9 / krok 9](phase-9-step-9-media-worker-autoscaling.md).
+Service CA, a fallback przy awarii metryki utrzymuje jedną replikę.
 
 ## Wyniki
 

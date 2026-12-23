@@ -44,23 +44,7 @@ export class DistributedIncidentRateLimiter {
     }
 
     try {
-      const globalRejection = await this.#rejection(
-        'rate-limit:incident-submit:global',
-        'global',
-        this.#configuration.global,
-      );
-      if (globalRejection !== null) return globalRejection;
-
-      const ipRejection = await this.#rejection(
-        `rate-limit:incident-submit:ip:${this.#hasher.hash(
-          'incident-submit:ip',
-          input.clientAddress,
-        )}`,
-        'ip',
-        this.#configuration.ip,
-      );
-      if (ipRejection !== null) return ipRejection;
-
+      // Narrow scopes go first so a rejected client cannot drain the shared global quota.
       if (input.userId !== null) {
         const userRejection = await this.#rejection(
           `rate-limit:incident-submit:user:${this.#hasher.hash(
@@ -72,6 +56,23 @@ export class DistributedIncidentRateLimiter {
         );
         if (userRejection !== null) return userRejection;
       }
+
+      const ipRejection = await this.#rejection(
+        `rate-limit:incident-submit:ip:${this.#hasher.hash(
+          'incident-submit:ip',
+          input.clientAddress,
+        )}`,
+        'ip',
+        this.#configuration.ip,
+      );
+      if (ipRejection !== null) return ipRejection;
+
+      const globalRejection = await this.#rejection(
+        'rate-limit:incident-submit:global',
+        'global',
+        this.#configuration.global,
+      );
+      if (globalRejection !== null) return globalRejection;
 
       return { allowed: true, outcome: 'allowed' };
     } catch {

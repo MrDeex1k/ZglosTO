@@ -17,7 +17,9 @@ Po zalogowaniu wybierz „Panel Administratorski”. Menu ma trzy obszary:
 - „Nadaj uprawnienia służb” — role i przypisania kont pracowników.
 
 W szczegółach zgłoszenia możesz wybrać właściwą aktywną służbę, ustawić status i flagę
-sprawdzenia. Po zapisie wróć do listy i upewnij się, że sprawa jest we właściwej kolejce.
+sprawdzenia. Panel zapisuje status i flagę razem. Jeśli ktoś w międzyczasie zmienił
+zgłoszenie, zamknij okno i otwórz je ponownie, aby sprawdzić aktualne dane.
+Po zapisie wróć do listy i upewnij się, że sprawa jest we właściwej kolejce.
 Zmiana przypisania nie jest zmianą nazwy służby w konfiguracji miasta; katalog służb
 ustala [konfiguracja White-Label](white-label-configuration.md).
 

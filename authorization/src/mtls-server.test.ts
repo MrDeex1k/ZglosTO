@@ -18,7 +18,7 @@ vi.mock('node:crypto', () => ({
 }));
 vi.mock('node:http2', () => ({ createSecureServer: mocks.createServer }));
 vi.mock('@hono/node-server', () => ({ getRequestListener: () => mocks.listener }));
-import { startMtlsAuthorizationServer } from './mtls-server.ts';
+import { closeMtlsServer, startMtlsAuthorizationServer } from './mtls-server.ts';
 
 const environment: MtlsEnvironment = {
   port: 9956,
@@ -81,4 +81,32 @@ test('rejects unverified, unknown and ambiguous certificate identities', () => {
     expect(response.setHeader).toHaveBeenCalledWith('cache-control', 'no-store');
   }
   expect(mocks.listener).not.toHaveBeenCalled();
+});
+
+test('closes gracefully and stops waiting for a hung connection at the limit', async () => {
+  vi.useFakeTimers();
+  try {
+    let finishClose: () => void = () => {};
+    const server = {
+      close: vi.fn((callback: () => void) => {
+        finishClose = callback;
+      }),
+      closeAllConnections: vi.fn(),
+      closeIdleConnections: vi.fn(),
+    };
+
+    const drained = closeMtlsServer(server, 10_000);
+    expect(server.closeIdleConnections).toHaveBeenCalledOnce();
+    finishClose();
+    await drained;
+    expect(vi.getTimerCount()).toBe(0);
+    expect(server.closeAllConnections).not.toHaveBeenCalled();
+
+    const forced = closeMtlsServer(server, 10_000);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await forced;
+    expect(server.closeAllConnections).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
 });

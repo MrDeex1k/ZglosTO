@@ -63,8 +63,10 @@ export async function logApiRequest(
   statusCode: number,
   success: boolean,
   _details: string | null,
+  errorName: string | null = null,
 ): Promise<void> {
   writeLog(success ? 'info' : statusCode >= 500 ? 'error' : 'warn', 'http.request.completed', {
+    ...(errorName === null ? {} : { errorName }),
     method,
     route: path.split('?', 1)[0] ?? '/',
     statusCode,

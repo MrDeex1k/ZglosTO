@@ -5,10 +5,11 @@ Cloudflare Quick Tunnel, Apple Developer, Google Play, EAS ani agent-device.
 
 ## Wymagania
 
-- macOS z Xcode dla iOS Simulator;
+- dla iOS: macOS z Xcode, Command Line Tools i CocoaPods;
 - Bun 1.5.0 (pin w `.bun-version`) i Node.js co najmniej 26.8.1 dla Expo/Metro;
 - Docker Desktop albo OrbStack;
-- Java 17 i Android SDK dla Android Emulator;
+- dla Androida: JDK 17 i Android Studio z SDK, Build-Tools, Platform-Tools i Emulatorem;
+- Watchman, zalecany dla Metro na macOS;
 - co najmniej jeden skonfigurowany symulator lub emulator dla wybranej platformy.
 
 ## Uruchomienie
@@ -52,6 +53,16 @@ iOS łączy się z `http://127.0.0.1:1236`, a Android Emulator z
 HTTP jest dopuszczone wyłącznie dla jawnego środowiska
 `development` i lokalnych hostów.
 
+Wysyłka zdjęć z Android Emulatora używa podpisanego adresu
+`http://uploads.127.0.0.1.nip.io:1236`, który w emulatorze wskazuje na sam emulator.
+Przed dodaniem zdjęcia przekieruj port (po zmianie `MOBILE_DEMO_HTTP_PORT` użyj nowego numeru):
+
+```bash
+adb reverse tcp:1236 tcp:1236
+```
+
+Przekierowanie znika po restarcie emulatora.
+
 ## Status i ponowne utworzenie danych
 
 ```bash
@@ -93,7 +104,8 @@ Polecenie usuwa wyłącznie projekt Compose `zglosto-mobile-demo`, jego wolumeny
   działający kontekst `orbstack`; można go też wskazać przez
   `MOBILE_DEMO_DOCKER_CONTEXT=orbstack`.
 - Brak urządzenia Android: utwórz AVD w Android Studio i uruchom emulator.
+- Zdjęcie z Android Emulatora nie wysyła się, a aplikacja zgłasza brak połączenia
+  z serwerem: wykonaj `adb reverse tcp:1236 tcp:1236` i ponów wysyłkę.
 - Brak symulatora iOS: doinstaluj runtime w Xcode i wybierz aktualny iPhone Simulator.
 - Metro lub development client są nieaktualne: ponów odpowiednio `demo:ios` albo
   `demo:android`; polecenie wykonuje lokalny build natywny.
-- Pełna diagnoza środowiska znajduje się w [READINESS_CHECKLIST.md](READINESS_CHECKLIST.md).

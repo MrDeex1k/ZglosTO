@@ -2,20 +2,18 @@
 
 ## Wspierane wersje
 
-Do czasu opublikowania pierwszego stabilnego wydania gałąź `main` otrzymuje poprawki
-bezpieczeństwa na zasadzie best effort i nie jest deklarowana jako wspierane wydanie
-produkcyjne. Po publikacji wspierane będzie wyłącznie najnowsze stabilne wydanie ZgłosTO.
+Poprawki bezpieczeństwa otrzymuje wyłącznie najnowsze stabilne wydanie ZgłosTO. Gałąź
+`main` pomiędzy wydaniami nie jest wspieranym wydaniem produkcyjnym.
 
-| Wersja                          | Wsparcie    |
-| ------------------------------- | ----------- |
-| najnowsze stabilne wydanie      | tak         |
-| `main` przed pierwszym wydaniem | best effort |
-| wcześniejsze wydania            | nie         |
+| Wersja                     | Wsparcie    |
+| -------------------------- | ----------- |
+| najnowsze stabilne wydanie | tak         |
+| `main` pomiędzy wydaniami  | best effort |
+| wcześniejsze wydania       | nie         |
 
 ## Prywatne zgłaszanie podatności
 
-Nie publikuj podatności, exploita, danych, sekretów ani proof of concept w publicznym issue,
-pull requeście lub dyskusji.
+Nie publikuj podatności, exploita, danych, sekretów ani proof of concept w publicznym issue.
 
 Użyj mechanizmu GitHub Private Vulnerability Reporting:
 
@@ -81,6 +79,27 @@ Bez wykazania konkretnego wpływu poza zakresem pozostają:
   sekretów i systemów;
 - testy obciążeniowe, DoS, skanowanie cudzych instalacji i inne działania bez zgody ich
   właściciela.
+
+## Znane ograniczenia
+
+Poniższe ograniczenia wersji 2.0 są nam znane. Uwzględnij je przed udostępnieniem systemu
+mieszkańcom.
+
+- **Poczta:** projekt nie zawiera produkcyjnej wysyłki e-maili. Weryfikacja adresu
+  wymaga podłączenia własnego dostawcy.
+- **Odzyskiwanie konta:** nie ma jeszcze samodzielnego resetu hasła.
+- **Rejestracja:** odpowiedź formularza pozwala sprawdzić, czy adres e-mail ma już konto.
+  Limity żądań utrudniają masowe sprawdzanie, ale go nie wykluczają.
+- **Logowanie:** nie ma uwierzytelniania wieloskładnikowego. Konta służb i administratorów
+  wymagają silnych, unikalnych haseł oraz monitorowania nieudanych logowań.
+- **Limity żądań:** podczas awarii Redis każda replika liczy limity osobno, więc łączny
+  limit rośnie z liczbą replik.
+- **Ruch wewnętrzny:** nieszyfrowane pozostają połączenia z lokalnym Redis, Docker Model
+  Runner i wewnętrznym kolektorem OpenTelemetry. Host i sieć kontenerów muszą być
+  odizolowane.
+- **Dane w zgłoszeniach:** mieszkaniec może wpisać dane osobowe w opisie, a opis i adres
+  rozwiązanego zgłoszenia trafiają na publiczną listę. Operator odpowiada za moderację
+  i okres przechowywania danych.
 
 ## Zasady testowania w dobrej wierze
 

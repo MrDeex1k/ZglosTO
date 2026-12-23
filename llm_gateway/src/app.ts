@@ -141,30 +141,33 @@ export function createApp(runtime: ModelRuntime, protection: GatewayRequestProte
         addCounter('zglosto_llm_workload_auth_failures', 1, authFailureAttributes(verification));
         return context.json({ error: 'invalid_workload_auth' }, 401);
       }
-      // HMAC is verified before touching Redis; duplicates across replicas fail closed.
-      if (protection.consumeNonce) {
-        try {
-          const identifier = `${verification.keyId}:${context.req.header('x-zglosto-workload-nonce')}`;
-          if (!(await protection.consumeNonce(identifier))) {
-            return context.json({ error: 'invalid_workload_auth' }, 401);
-          }
-        } catch {
-          return context.json({ error: 'replay_protection_unavailable' }, 503);
-        }
-      }
       if (activeClassifications >= protection.maxConcurrentClassifications) {
         context.header('retry-after', '1');
         return context.json({ error: 'classification_capacity_exceeded' }, 429);
       }
-
-      let payload: unknown;
-      try {
-        payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(rawBody)) as unknown;
-      } catch {
-        return context.json({ error: 'invalid_json' }, 400);
-      }
+      // Reserve the slot before awaiting Redis so concurrent requests cannot exceed the limit.
       activeClassifications += 1;
       try {
+        // HMAC is verified before touching Redis; duplicates across replicas fail closed.
+        if (protection.consumeNonce) {
+          try {
+            const identifier = `${verification.keyId}:${context.req.header('x-zglosto-workload-nonce')}`;
+            if (!(await protection.consumeNonce(identifier))) {
+              return context.json({ error: 'invalid_workload_auth' }, 401);
+            }
+          } catch {
+            return context.json({ error: 'replay_protection_unavailable' }, 503);
+          }
+        }
+
+        let payload: unknown;
+        try {
+          payload = JSON.parse(
+            new TextDecoder('utf-8', { fatal: true }).decode(rawBody),
+          ) as unknown;
+        } catch {
+          return context.json({ error: 'invalid_json' }, 400);
+        }
         const request = parseLlmClassificationRequest(payload);
         const result: LlmClassificationResponse = await runtime.classify(request);
         const identifiers = activeTraceIdentifiers();
@@ -172,6 +175,7 @@ export function createApp(runtime: ModelRuntime, protection: GatewayRequestProte
           correlationId: context.res.headers.get('x-correlation-id'),
           event: 'llm.classification.completed',
           level: 'info',
+          reason: result.reason,
           runtime: runtime.name,
           service: 'llm_gateway',
           source: result.source,
