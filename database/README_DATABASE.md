@@ -236,7 +236,7 @@ Obecnie dostępne skrypty:
    - Instaluje rozszerzenie `pg_cron` dla harmonogramu zadań
    - Tworzy kontrolowane funkcje `perform_full_backup()` i `perform_differential_backup()`
    - Konfiguruje pełny backup w niedzielę o 02:00 i różnicowy codziennie o 03:00
-   - Codziennie o 04:00 usuwa wygasłe sesje i weryfikacje, stare wpisy outbox, ledgeru konsumenta i potwierdzeń zgłoszeń
+   - Co 5 minut usuwa partiami (do 5000 rekordów z każdej tabeli) wygasłe sesje i weryfikacje, stare wpisy outbox, ledgeru konsumenta i potwierdzeń zgłoszeń
    - Używa wrappera pgBackRest z dynamiczną rolą i portem PostgreSQL
 
 5. **`05-user-provisioning.sql`** - atomowe nadanie roli mieszkańca przy utworzeniu konta
