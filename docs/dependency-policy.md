@@ -82,6 +82,28 @@ dokumentację (`svgo` i `css-select` 6). Przypięcie można usunąć, gdy `svgo`
 
 Mobile wrócił do TypeScript 6.0.3 po aktualizacji z 2026-12-21, która podniosła go do 7.1.2.
 
+Od aktualizacji z 2026-12-21 Mobile celowo odchodzi od macierzy Expo SDK 58. `expo install --check`
+wymienia 12 pakietów i kończy się błędem; do czasu zmiany SDK jest to oczekiwany wynik:
+
+| Pakiet                                      | Używana wersja | Wersja z macierzy |
+| ------------------------------------------- | -------------- | ----------------- |
+| `@expo/ui`                                  | 58.2.0         | ~58.2.1           |
+| `@react-native-async-storage/async-storage` | 3.2.1          | 2.2.0             |
+| `@react-native-community/netinfo`           | 12.1.2         | 12.0.1            |
+| `expo`                                      | 58.1.4         | ~58.1.5           |
+| `expo-linking`                              | 58.0.17        | ~58.0.18          |
+| `expo-router`                               | 58.1.1         | ~58.1.2           |
+| `react`, `react-dom`                        | 19.3.1         | 19.3.0            |
+| `react-native-gesture-handler`              | 3.5.1          | ~3.3.0            |
+| `react-native-reanimated`                   | 4.8.1          | 4.7.1             |
+| `react-native-web`                          | 0.22.0         | ^0.21.4           |
+| `react-native-worklets`                     | 0.14.2         | 0.13.3            |
+
+Na tych wersjach natywny build deweloperski Androida przeszedł 2026-12-23 regresję e2e na emulatorze
+z Androidem 17 oraz ręczne zgłoszenie ze zdjęciem z galerii. Każdy inny pakiet na liście
+`expo install --check` wymaga wyjaśnienia. Zmiana wersji z tabeli wymaga ponownego buildu
+natywnego i `bun run mobile:regression` na iOS i Androidzie.
+
 ## Aktualizacja 2026-12-14
 
 Do narzędzi Node przypinamy 26.15.0. Expo 58.1.3 zachowuje zgodne wersje React 19.3.0,

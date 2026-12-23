@@ -58,9 +58,9 @@ tags:
           commands:
             - tapOn: '.*(Nie teraz|Not Now).*'
 - extendedWaitUntil:
-    visible: 'Panel służby — Zarząd Dróg Miejskich'
+    visible: 'Panel służby: Zarząd Dróg Miejskich'
     timeout: 30000
-- assertVisible: 'Panel służby — Zarząd Dróg Miejskich'
+- assertVisible: 'Panel służby: Zarząd Dróg Miejskich'
 - assertVisible: 'Zarząd Dróg'
 - scrollUntilVisible:
     element:
@@ -72,7 +72,7 @@ tags:
 - openLink:
     link: 'zglosto://open/incidents/00000000-0000-4000-8000-000000000076?target=public'
 - extendedWaitUntil:
-    visible: 'Panel służby — Zarząd Dróg Miejskich'
+    visible: 'Panel służby: Zarząd Dróg Miejskich'
     timeout: 15000
 - scrollUntilVisible:
     element:

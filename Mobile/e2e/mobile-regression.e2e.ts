@@ -3,10 +3,10 @@ import { credentials, expect, type Screen } from 'e2e';
 
 const expoURL =
   process.env.EXPO_DEV_CLIENT_URL ??
-  'exp+zglosto://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081';
+  'exp+zglosto://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081&disableAutoLaunch=1';
 const publicLink = 'zglosto://open/incidents/00000000-0000-4000-8000-000000000076?target=public';
 const publicIncident = /Uszkodzony znak przy przejściu dla pieszych został wymieniony/;
-const serviceHeading = /^(Panel służby|Service dashboard) — Zarząd Dróg Miejskich$/;
+const serviceHeading = /^(Panel służby|Service dashboard): Zarząd Dróg Miejskich$/;
 const adminHeading = /^(Panel Administratora niedostępny|Administrator Dashboard unavailable)$/;
 const residentHeading = /^(Moje zgłoszenia|My reports)$/;
 const reportHeading = /^(Szczegóły zgłoszenia|Report details)$/;

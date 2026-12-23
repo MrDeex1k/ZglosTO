@@ -8,7 +8,7 @@ appId: pl.zglosto.app
           id: 'admin-mobile-sign-out'
 - runFlow:
     when:
-      visible: 'Panel służby — Zarząd Dróg Miejskich'
+      visible: 'Panel służby: Zarząd Dróg Miejskich'
     commands:
       - scrollUntilVisible:
           element:

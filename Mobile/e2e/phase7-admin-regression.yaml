@@ -63,7 +63,7 @@ tags:
 - assertVisible: 'Panel Administratora niedostępny'
 - assertVisible: 'Wymagany komputer'
 - assertNotVisible: 'Zobacz ostatnio rozwiązane zgłoszenia w mieście.'
-- assertNotVisible: 'Panel służby — Zarząd Dróg Miejskich'
+- assertNotVisible: 'Panel służby: Zarząd Dróg Miejskich'
 - assertNotVisible: '.*(Otwórz panel webowy|Open web dashboard).*'
 - openLink:
     link: 'zglosto://open/incidents/00000000-0000-4000-8000-000000000076?target=public'
