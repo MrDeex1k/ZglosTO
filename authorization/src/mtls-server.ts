@@ -116,24 +116,4 @@ export function startMtlsAuthorizationServer(
   return server;
 }
 
-interface ClosableServer {
-  close(callback: () => void): unknown;
-  closeAllConnections?(): void;
-  closeIdleConnections?(): void;
-}
-
-/** Stops accepting connections and waits for active requests, but never longer than the limit. */
-export function closeMtlsServer(server: ClosableServer, timeoutMs = 10_000): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      // Bun does not implement this for HTTP/2 servers, so callers must still exit explicitly.
-      server.closeAllConnections?.();
-      resolve();
-    }, timeoutMs);
-    server.close(() => {
-      clearTimeout(timer);
-      resolve();
-    });
-    server.closeIdleConnections?.();
-  });
-}
+export { closeMtlsServer } from '@zglosto/observability';
