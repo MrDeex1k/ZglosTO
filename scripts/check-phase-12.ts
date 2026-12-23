@@ -169,14 +169,6 @@ requireText('scripts/phase12-resource-profile.sh', [
   '--exclude-service model_runner_stub',
   '--include-name docker-model-runner',
 ]);
-requireText('docs/archive/modernization-plan.md', [
-  'Faza 12: Certyfikacja instancji klienta',
-  'minimal',
-  'recommended',
-  'wykonanie per klient',
-  'local-measured-provisional',
-]);
-
 console.log(
   'Phase 12 policy OK: provisional sizing, per-client Ubuntu validation, two Compose profiles, conditional external providers and evidence-gated completion are defined.',
 );

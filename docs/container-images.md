@@ -78,56 +78,51 @@ Przy danych wymagających zachowania aktualizacja musi przebiegać przez sprawdz
 
 ## Obrazy aplikacyjne w profilach produkcyjnych
 
-Od Fazy 9 / kroku 1 manifesty nie używają już `latest`. Wspólna baza Kustomize ma techniczny
-tag `phase9-baseline`, który pozwala deterministycznie renderować i walidować strukturę, ale
-nie jest zatwierdzonym artefaktem produkcyjnym. `deploy.sh` nadal podmienia go na jawny tag
-wydania.
+Host instalacji buduje osiem obrazów ze źródeł, natywnie dla własnej architektury. Projekt
+nie używa centralnego registry, QEMU ani `push`.
 
-Historyczny kandydat Compose z Fazy 9 / kroku 2 wymagał obrazów z registry przypiętych
-digestem. Strategię tę zastąpiła Faza 11 / krok 9: host instalacji buduje natywnie osiem
-obrazów ze źródeł dla własnej architektury, bez centralnego registry, GitHub-hosted runnera,
-QEMU i `push`.
-
-Build wymaga czystego checkoutu przy dokładnym tagu Git, nadaje lokalny tag
+Build wymaga czystego checkoutu przy dokładnym tagu Git. Nadaje obrazom lokalny tag
 `wersja-architektura-revision`, zapisuje manifest oraz `images.env` i uruchamia
-`bun run check:images:target`. W stanie ustalonym pozostaje wyłącznie aktywne wydanie. Krok 10
-podłączył manifest i `images.env` do produkcyjnego Compose, który nie pobiera własnych
-obrazów i domyślnie dodaje RustFS. Trivy oraz SBOM występowały w pierwotnej realizacji
-Fazy 11, ale od decyzji właściciela z 2026-08-26 nie są częścią bieżącego pipeline'u ani
-bramki wydania.
+`bun run check:images:target`. Manifesty Kubernetes i K3s nie używają `latest`: wspólna baza
+Kustomize ma techniczny tag `phase9-baseline`, który `deploy.sh` zastępuje tagiem wydania.
 
-Audyt otwierający Fazę 11 wraz z pomiarami rozmiarów, oceną zawartości runtime,
-hardeningu i pipeline'u znajduje się w
-[phase-11-image-audit.md](archive/phases/phase-11-image-audit.md). Krok 1 z 14 został wykonany
-2026-07-26.
+Własne obrazy mają w Compose `pull_policy: never`, a przypięte komponenty zewnętrzne
+`missing`. Restart hosta nie wymaga więc sieci. Po udanej promocji `production-compose.sh`
+usuwa nieaktywne lokalne tagi ZgłosTO i zostawia zestaw z `current.images.env`. Nie usuwa
+aktywnych obrazów ani wolumenów. Procedurę opisuje
+[runbook Compose](production-compose-runbook.md).
 
-Krok 2 zapisał wspólny [kontrakt i budżety obrazów](archive/phases/phase-11-step-2-image-contract.md).
-Maszynowym źródłem prawdy jest `deploy/image-production-contract.json`, a
-`bun run check:image-contract` blokuje niespójność kontraktu i snapshotu. Lokalny
-`bun run check:images:local` sprawdza rzeczywiste obrazy z bieżącym limitem regresji,
-natomiast `bun run check:images:target` jest końcową bramką odchudzenia i hardeningu.
+### Wymagania i limity
 
-Kroki 3–8 wdrożyły [docelowe obrazy runtime](archive/phases/phase-11-steps-3-8-runtime-images.md).
-Wszystkie osiem artefaktów przechodzi `bun run check:images:target`; usługi używają
-minimalnego Alpine z Bun, frontend i edge Nginx działają bez root na portach
-nieuprzywilejowanych, a PgBouncer stale jako UID 70.
+Źródłem prawdy jest `deploy/image-production-contract.json`, a punktem odniesienia dla
+kontroli regresji `deploy/image-audit-baseline.json`.
 
-Krok 9 wdrożył [produkcyjny build ze źródeł](archive/phases/phase-11-step-9-source-build-plan.md).
-Docelowy kontrakt po porządku technicznym ma egzekwować natywną architekturę, domyślny
-RustFS, brak registry, retencję tylko aktywnego wydania i kontrole obrazów bez Trivy/SBOM.
+| Obraz                      | Limit rozmiaru |
+| -------------------------- | -------------- |
+| `authorization`            | 260 MB         |
+| `backend` i `media_worker` | 275 MB         |
+| `llm_gateway`              | 205 MB         |
+| `frontend`                 | 65 MB          |
+| `database`                 | 490 MB         |
+| `pgbouncer`                | 20 MB          |
+| `rabbitmq`                 | 175 MB         |
+| `nginx`                    | 65 MB          |
 
-Krok 10 podłączył lokalne referencje z `images.env` do
-[modułowego produkcyjnego Compose](archive/phases/phase-11-step-10-production-compose-modules.md).
-Własne obrazy mają `pull_policy: never`; polecenie `pull` dotyczy wyłącznie przypiętych
-komponentów zewnętrznych wybranych przez operatora.
+- Rozmiar nie może wzrosnąć o więcej niż 5% względem punktu odniesienia.
+- Obsługiwane platformy to `linux/amd64` i `linux/arm64`.
+- Równoległy build ma trwać najwyżej 900 s bez cache i 240 s z cache.
+- Usługi aplikacyjne i PgBouncer działają bez uprawnień root. Frontend i Nginx nasłuchują na
+  portach nieuprzywilejowanych. PostgreSQL i RabbitMQ używają root tylko podczas
+  inicjalizacji, a potem przechodzą na własnego użytkownika.
+- Obraz runtime nie zawiera sekretów, źródeł, lockfile, testów ani source map. System plików
+  jest tylko do odczytu tam, gdzie usługa to obsługuje.
+- O gotowości usługi decydują healthchecki Compose, Kubernetes i K3s.
 
-Kroki 11–14 zakończyły Fazę 11. Zewnętrzne komponenty mają `pull_policy: missing`, więc
-kontrolowany deploy pobiera wyłącznie brakujące przypięte wersje, a restart hosta nie
-wymaga sieci. Po udanej promocji `production-compose.sh` usuwa nieaktywne lokalne tagi
-ZgłosTO i pozostawia dokładnie zestaw z `current.images.env`. Nie usuwa aktywnego obrazu
-ani danych wolumenów. Procedury i dowody opisują
-[runbook Compose](production-compose-runbook.md) oraz
-[podsumowanie Fazy 11](archive/phases/phase-11-completion.md).
+```bash
+bun run check:image-contract  # spójność kontraktu
+bun run check:images:local    # lokalne obrazy i limit regresji
+bun run check:images:target   # końcowa kontrola rozmiaru i zabezpieczeń
+```
 
 ## Aktualizacja 2026-11-13: region lokalnego storage
 

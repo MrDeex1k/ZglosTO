@@ -89,7 +89,9 @@ Przed betą lub wdrożeniem należy:
 7. zabezpieczyć signing; konta Apple Developer/Google Play są potrzebne tylko przy wyborze
    dystrybucji w odpowiednim sklepie;
 8. przetestować fizycznego iPhone'a, fizycznego Androida, iPada, minimalne systemy,
-   aparat, bibliotekę zdjęć, Keychain/Keystore i rzeczywistą sieć;
+   aparat, bibliotekę zdjęć, Keychain/Keystore (także po reinstalacji), deep linki i słabą
+   sieć, a na iPadzie Split View, Stage Manager i klawiaturę; sprawdzić ręcznie VoiceOver
+   i TalkBack;
 9. wykonać security review, test restore backupu, test obciążenia oraz plan rollbacku;
 10. jeśli klient wybiera sklepy, przejść TestFlight/Internal Testing i kontrolowany rollout.
 

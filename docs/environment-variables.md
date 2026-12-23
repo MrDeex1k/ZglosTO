@@ -40,7 +40,7 @@ Zewnętrzne S3, Redis, OTLP i LLM działają w kodzie aplikacji, ale na Compose 
 [własnej nakładki klienta](production-compose-runbook.md#własna-konfiguracja-klienta). Object Storage nie ma trybu `disabled`. Wartości obrazów ZgłosTO nie znajdują się
 w produkcyjnym ENV: pochodzą wyłącznie z prywatnego `images.env` wygenerowanego przez
 `bun run build:production`. Szczegóły opisuje
-[Faza 11 / krok 10](archive/phases/phase-11-step-10-production-compose-modules.md).
+[runbook Compose](production-compose-runbook.md).
 
 W Kubernetes/K3s publiczny runtime ENV jest źródłowo zapisany w
 `k8s/base/config/runtime.env`, a Kustomize tworzy immutable ConfigMap z hashem treści.
@@ -132,10 +132,9 @@ tej wartości i testu negatywnego spoofingu.
 W `disabled` nie przekazujemy usługom adresu ani sekretów Redisa. W `local` profil dostarcza
 Redis, a w `external` operator podaje adres przez Secret. Kod używa lokalnego limitera i
 odpytuje PostgreSQL po cache miss podczas awarii Redis. Authorization i backend raportują
-wtedy `200` + `status: degraded`; metryki i alerty rozróżniają usługę oraz tryb. Szczegółowy
-kontrakt znajduje się w
-[planie Fazy 10](archive/phases/phase-10-redis-cache-rate-limiting.md).
-Procedury wdrożenia, diagnozy i odzyskania opisuje [runbook Redis](redis-operations.md).
+wtedy `200` + `status: degraded`; metryki i alerty rozróżniają usługę oraz tryb.
+Kontrakt oraz procedury wdrożenia, diagnozy i odzyskania opisuje
+[runbook Redis](redis-operations.md).
 
 Compose uruchamia lokalny Redis nakładką `docker-compose.redis.local.yml`. Wymaga ona
 `REDIS_URL_SECRET_FILE`, `RATE_LIMIT_HMAC_KEY_SECRET_FILE` i `REDIS_ACL_FILE`. Zewnętrzny

@@ -409,10 +409,9 @@ wygaśnięcie cache albo odtwórz wyłącznie kontener Nginx projektu demo.
 
 ## 11. Dalsza dokumentacja
 
-- [Indeks dokumentacji](README.md) — źródła prawdy, runbooki i archiwum;
+- [Indeks dokumentacji](README.md) — źródła prawdy i runbooki;
 - [audyt architektury obecnej](current-architecture-audit.md) — faktyczny runtime;
-- [docelowa architektura White-Label](target-white-label-architecture.md) — kierunek
-  rozwoju i granice usług;
+- [przegląd techniczny](technical-overview.md) — przepływ zgłoszenia i granice usług;
 - [zmienne środowiskowe](environment-variables.md) — ENV, sekrety i profile;
 - [transport security](transport-security.md) — TLS/mTLS między usługami;
 - [Kubernetes / K3s](../k8s/README_K8s.md) — wdrożenia klastrowe;

@@ -4,14 +4,9 @@
 
 Ten plik zawiera pełne, krok po kroku instrukcje uruchomienia aplikacji ZglosTO na Kubernetes (lokalnie i w prostym środowisku testowym). Jeśli chcesz wykonać szybkie lokalne uruchomienie bez Kubernetesa, zobacz główny `README.md` (sekcja Docker Compose).
 
-> **Status:** zakończona Faza 9 / kroki 1-11 ustanowiły neutralną bazę, jawne overlaye
-> Kubernetes/K3s, pełne workloady, wspólny kontrakt konfiguracji i sekretów, usługi stanowe,
-> PKI, izolację sieci, opcjonalną obserwowalność, autoskalowanie workera i scale-to-zero
-> gatewaya oraz automatyczne testy Kind/Kubernetes i K3d/K3s. Końcowa certyfikacja na
-> docelowej infrastrukturze pozostaje Fazą 12. Faza 11 ujednolici
-> obrazy, a Faza 12 przeprowadzi osobną certyfikację. Docelowe wymagania opisują
-> [plan Fazy 9](../docs/archive/phases/phase-9-execution-plan.md) oraz
-> [modernizacja profili wdrożeniowych](../docs/k8s-k3s-modernization.md).
+> Automatyczne testy obejmują Kubernetes (Kind) i K3s (K3d). Docelowy klaster wymaga osobnej
+> [certyfikacji](../docs/phase-12-certification-plan.md). Różnice między profilami opisują
+> [profile infrastruktury](../docs/infrastructure-profiles.md).
 
 ## Struktura katalogu
 
@@ -52,8 +47,8 @@ k8s/
 Maszynowy kontrakt wyborów platformowych znajduje się w
 `deploy/cluster-profiles.json`. K3s single-node nie zapewnia odporności na utratę hosta.
 Rekomendowany wariant HA wymaga minimum trzech serwerów, stałego adresu rejestracji oraz
-replikowanego albo zewnętrznego storage dla danych aplikacji. Szczegóły opisuje
-[krok 3 Fazy 9](../docs/archive/phases/phase-9-step-3-kustomize-profiles.md).
+replikowanego albo zewnętrznego storage dla danych aplikacji. Szczegóły opisują
+[profile infrastruktury](../docs/infrastructure-profiles.md).
 
 ## Profile Redis
 

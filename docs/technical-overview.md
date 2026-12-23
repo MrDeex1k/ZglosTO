@@ -61,6 +61,29 @@ flowchart LR
 - Lokalnie Object Storage dostarcza RustFS. Ten sam kontrakt obsługuje AWS S3,
   Cloudflare R2 i innych dostawców zgodnych z S3.
 
+## Przepływ zgłoszenia
+
+1. Klient WEB lub Mobile wysyła zdjęcie bezpośrednio do Object Storage i otrzymuje
+   `uploadId`.
+2. Backend zapisuje w PostgreSQL zgłoszenie oraz zadanie przetworzenia zdjęcia.
+3. RabbitMQ przekazuje zadanie do `media_worker`, który zmniejsza dłuższy bok do 2000 px,
+   zapisuje WebP o jakości 85, oznacza zdjęcie jako `ready` i usuwa oryginał.
+4. Opcjonalny model językowy otrzymuje krótki limit czasu. Jeśli nie odpowie, zgłoszenie
+   jest już przyjęte, a użytkownik widzi standardowy komunikat.
+
+## Granice odpowiedzialności
+
+| Usługa          | Odpowiada za                                                    | Nie robi                                  |
+| --------------- | --------------------------------------------------------------- | ----------------------------------------- |
+| `frontend`      | widoki, formularze i komunikaty                                 | nie łączy się z bazą, storage ani kolejką |
+| `authorization` | konta, sesje i role                                             | nie obsługuje zgłoszeń                    |
+| `backend`       | reguły zgłoszeń, uprawnienia i zapis danych                     | nie przetwarza zdjęć w żądaniu HTTP       |
+| `media_worker`  | przetwarzanie zdjęć i ponawianie zadań                          | nie udostępnia publicznego API            |
+| `llm_gateway`   | wspólny interfejs do modelu, limity czasu i odpowiedź zastępcza | nie wybiera służby i nie zapisuje danych  |
+
+Jedna instalacja obsługuje jedno miasto. Ma własną konfigurację, bazę, storage, konta
+i sekrety. Zobacz [konfigurację miasta](white-label-configuration.md).
+
 ## Technologie
 
 | Warstwa               | Technologie                                                                          |
@@ -112,7 +135,7 @@ nginx/                    publiczny reverse proxy
 config/white-label/       konfiguracje miast
 k8s/                      manifesty Kubernetes i K3s
 observability/            OpenTelemetry, Prometheus, Grafana, Loki, Tempo, Alertmanager
-docs/                     instrukcje, bezpieczeństwo, wydania i archiwum
+docs/                     instrukcje, decyzje, kontrakty i opis wydania
 docs-site/                portal dokumentacji publikowany pod /docs
 deploy/                   kontrakty obrazów, Compose i certyfikacji
 scripts/                  kontrole, testy, buildy i operacje

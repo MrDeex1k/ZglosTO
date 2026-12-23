@@ -1,7 +1,7 @@
 # Indeks dokumentacji ZgłosTO
 
-Dokumentacja jest podzielona według roli. Dokument historyczny nie jest źródłem prawdy o
-bieżącym runtime; zakończone fazy i migracje znajdują się w `archive/`.
+Dokumentacja jest podzielona według roli i opisuje bieżącą wersję. Dokumenty zakończonych
+prac pozostają w historii Git.
 
 ## A. Bieżące źródła prawdy
 
@@ -10,7 +10,7 @@ opisuje [README serwisu](../docs-site/README.md), a komplet stron wybiera
 [`content-map.mjs`](../docs-site/content-map.mjs). Nawigacja rozdziela pierwsze kroki,
 korzystanie z aplikacji, wdrożenie oraz materiały dla programisty, operatora i klienta
 Mobile. [Macierz pokrycia](documentation-coverage-audit.md) zestawia ścieżki produktu ze
-stronami; archiwum faz pozostaje w repozytorium.
+stronami.
 
 - [README produktu](../README.md) — zakres produktu, model licencji i szybkie wejście;
 - [przegląd techniczny](technical-overview.md) — diagram usług, technologie i struktura repozytorium;
@@ -19,7 +19,7 @@ stronami; archiwum faz pozostaje w repozytorium.
 - [baseline kontraktów API](api-contracts-baseline.md) — HTTP, role, sesje i błędy;
 - [lista zmian](../CHANGELOG.md) i [wydanie 2.0.0](releases/2.0.0/README.md);
 - [polityka zależności](dependency-policy.md) i [zmienne środowiskowe](environment-variables.md);
-- [audyt bezpieczeństwa z 2026-11-13](security/audit-2026-11-13-summary.md) — podsumowanie i raporty szczegółowe w `security/`;
+- [polityka bezpieczeństwa](../SECURITY.md) — zgłaszanie podatności i znane ograniczenia;
 - [stan Mobile](../Mobile/CURRENT_STATE.md) i [architektura Mobile](../Mobile/ARCHITECTURE.md).
 
 ## B. Instrukcje klienta
@@ -52,38 +52,21 @@ opcjonalnym procesem klienta, nie częścią źródłowego wydania.
   [backup/restore](backup-restore.md),
   [przewodnik infrastruktury wdrożeniowej (runbook dla agenta)](deployment-infrastructure-guide.md)
   i [obrazy kontenerowe](container-images.md);
+- [profile Compose, Kubernetes i K3s](infrastructure-profiles.md) — różnice, wolumeny
+  i kontrola po wdrożeniu;
 - [TLS/mTLS](transport-security.md), [Object Storage i baza](database-object-storage.md),
   [Redis](redis-operations.md), [observability](observability.md) i
   [media worker](media-processing-contract.md);
-- [granice frontendu i API](frontend-domain-boundary.md) oraz
+- [granice frontendu i API](frontend-domain-boundary.md),
+  [kontrakt wyglądu WEB](design-system.md) oraz
   [handoff lokalnych obrazów K3s](k3s-local-images-handoff.md);
 - [runbook certyfikacji per klient](phase-12-operations-runbook.md) i
-  [plan certyfikacji](phase-12-certification-plan.md).
-
-## D. Archiwum
-
-Dokumenty w `archive/` opisują zakończone prace. Ich statusy, wersje i komendy dotyczą
-momentu wykonania i nie zastępują dokumentów z grup A–C.
-
-- `archive/phases/` — decyzje, odbiory i dowody Faz 0–11;
-- `archive/bun/` — [plan migracji na Bun](archive/bun/bun-migration-plan.md) i wyniki
-  [etapu 1](archive/bun/bun-phase1-results.md), [2](archive/bun/bun-phase2-results.md),
-  [3](archive/bun/bun-phase3-results.md), [4](archive/bun/bun-phase4-results.md),
-  [5](archive/bun/bun-phase5-results.md) i [6](archive/bun/bun-phase6-results.md);
-  bieżąca procedura odbioru i rollbacku to [runbook Bun](bun-deployment-runbook.md);
-- [plan modernizacji](archive/modernization-plan.md) — rejestr Faz 0–14; Faza 12 jest
-  nadal wykonywana osobno dla każdej instancji klienta, dlatego dokumenty `phase-12-*`
-  pozostają w katalogu głównym, a Faza 14 (asynchroniczna kontrola właściwej służby przez
-  LLM) jest planowanym rozwojem produktu;
-- [migracja UI do Base UI](archive/frontend-ui-migration.md) i wygasła
-  [akceptacja ryzyka `image-size`](archive/security-risk-acceptance-image-size.md);
-- [`Mobile/docs/archive/`](../Mobile/docs/archive/PHASE_7_CHECKPOINT.md) — odbiory faz Mobile;
-- [wydanie 1.0.0](releases/1.0.0/README.md) — opis i [weryfikacja](releases/1.0.0/verification.md).
+  [plan certyfikacji](phase-12-certification-plan.md) — wykonywane osobno dla każdej
+  instancji;
+- [runbook Bun](bun-deployment-runbook.md) — odbiór i rollback wydania.
 
 ## Decyzja o Trivy i SBOM
 
 Od 2026-08-26 projekt nie używa Trivy ani nie wymaga generowania SBOM jako bramki wydania,
-artefaktu publikacji lub obowiązku klienta. Wzmianki o tych narzędziach w dokumentach faz
-historycznych opisują stan z chwili realizacji i nie są bieżącym wymaganiem. Kontrole kodu,
-zależności, sekretów, obrazów, Compose i runtime pozostają obowiązkowe zgodnie z
+artefaktu publikacji lub obowiązku klienta. Kontrole kodu, zależności, sekretów, obrazów, Compose i runtime pozostają obowiązkowe zgodnie z
 [opisem wydania](releases/2.0.0/README.md).

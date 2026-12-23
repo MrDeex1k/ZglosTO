@@ -29,8 +29,8 @@ zewnętrzny na Compose wymaga [własnej nakładki klienta](production-compose-ru
 Domyślny lokalny klasyfikator to **Basal 2.0 Mini 1,5B Q5_K_M**, pakowany jako
 `zglosto/basal-2.0-mini:q5_k_m`. Pobieramy oficjalny plik autora bez konwersji.
 Rewizja Hugging Face: `9926cd8a62e7e65cba57aaab51d56c18b38f0a6b` z repozytorium
-`Remek/basal-2.0-mini-GGUF`. Historia testów Q4 i aktualny pomiar Mini Q5:
-[plan migracji i benchmark](basal-model-migration.md).
+`Remek/basal-2.0-mini-GGUF`. Protokół
+i pomiar opisuje [klasyfikator Basal](basal-model-migration.md).
 
 Przed pierwszym uruchomieniem profilu lokalnego przygotuj model:
 

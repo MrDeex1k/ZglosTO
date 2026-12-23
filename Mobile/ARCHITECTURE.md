@@ -143,9 +143,16 @@ Root Stack:
 - służby: Kolejka i jej szczegóły; publiczny start jest niedostępny;
 - admin: wyłącznie komunikat o wymaganym komputerze i wylogowanie; bez linku WEB.
 
-W wersji 1.0 role są rozłączne. Służba ani administrator nie dziedziczą dostępu
-mieszkańca. Szczegóły decyzji zawiera
-[PHASE_6_0_ROLE_BOUNDARIES.md](docs/archive/PHASE_6_0_ROLE_BOUNDARIES.md).
+Role są rozłączne. Służba ani administrator nie dziedziczą dostępu
+mieszkańca. Obowiązują zasady:
+
+- anonimowy użytkownik widzi publiczną listę, a formularz tylko wtedy, gdy pozwala na to
+  konfiguracja miasta;
+- służba zawsze trafia do `/service`, także po otwarciu publicznego deep linku;
+- nieobsługiwana rola widzi komunikat i przycisk wylogowania;
+- zablokowana rola nigdy nie uruchamia zapytania o publiczną listę;
+- te same reguły działają przy zimnym starcie;
+- zmiana użytkownika lub roli usuwa prywatne zapytania i media z pamięci.
 
 Nawigacja nie ufa lokalnej roli jako mechanizmowi bezpieczeństwa. Jest wygodą UI;
 każdy endpoint nadal egzekwuje role.

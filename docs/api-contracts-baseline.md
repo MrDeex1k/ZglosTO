@@ -2,7 +2,7 @@
 
 ## Cel
 
-Ten dokument jest źródłem prawdy o obecnym kontrakcie HTTP, sesji, rol, statusow, zdjec i LLM przed migracjami opisanymi w [planie modernizacji](archive/modernization-plan.md). Status decyzji wpływających na kontrakty znajduje się w [rejestrze decyzji](architecture-decisions.md).
+Ten dokument jest źródłem prawdy o obecnym kontrakcie HTTP, sesji, rol, statusow, zdjec i LLM. Status decyzji wpływających na kontrakty znajduje się w [rejestrze decyzji](architecture-decisions.md).
 
 Baseline powstal jako pierwszy krok modernizacji i jest aktualizowany po zmianach kontraktów.
 Bun workspace, `packages/contracts`, White-Label i Object Storage są już wdrożone. Dokument
@@ -440,7 +440,6 @@ Baseline jest gotowy, gdy:
 
 - ten dokument jest aktualny wzgledem kodu;
 - `docs/current-architecture-audit.md` wskazuje na ten kontrakt;
-- [plan modernizacji](archive/modernization-plan.md) wskazuje ten dokument jako warunek Fazy 0;
 - konsumenci korzystają z istniejącego `packages/contracts`, bez ponownego definiowania modeli.
 
-Definicja jest spelniona. Zgodnosc kontraktow sesji, rol, incydentow, zdjec i LLM chroni [zestaw integracyjny Fazy 0](archive/phases/phase-0-integration-tests.md).
+Definicja jest spelniona. Zgodnosc kontraktow sesji, rol, incydentow, zdjec i LLM chroni zestaw `bun run test:integration`.

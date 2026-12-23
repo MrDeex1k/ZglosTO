@@ -2,7 +2,7 @@
 
 ## Cel
 
-Smoke test potwierdza, ze pelny zestaw uslug Compose buduje sie, uruchamia bez restartow, osiaga wymagane healthchecki i realizuje publiczny routing same-origin. Przeplywy biznesowe pokrywa osobny [zestaw integracyjny Fazy 0](archive/phases/phase-0-integration-tests.md).
+Smoke test potwierdza, ze pelny zestaw uslug Compose buduje sie, uruchamia bez restartow, osiaga wymagane healthchecki i realizuje publiczny routing same-origin. Przeplywy biznesowe pokrywa osobny zestaw integracyjny uruchamiany przez `bun run test:integration`.
 
 ## Pierwsza diagnoza działającej instancji
 

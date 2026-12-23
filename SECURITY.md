@@ -80,6 +80,26 @@ Bez wykazania konkretnego wpływu poza zakresem pozostają:
 - testy obciążeniowe, DoS, skanowanie cudzych instalacji i inne działania bez zgody ich
   właściciela.
 
+## Znane ograniczenia
+
+Poniższe ograniczenia wersji 2.0 są nam znane. Uwzględnij je przed udostępnieniem systemu
+mieszkańcom.
+
+- **Poczta:** projekt nie zawiera produkcyjnej wysyłki e-maili. Weryfikacja adresu i reset
+  hasła wymagają podłączenia własnego dostawcy.
+- **Rejestracja:** odpowiedź formularza pozwala sprawdzić, czy adres e-mail ma już konto.
+  Limity żądań utrudniają masowe sprawdzanie, ale go nie wykluczają.
+- **Logowanie:** nie ma uwierzytelniania wieloskładnikowego. Konta służb i administratorów
+  wymagają silnych, unikalnych haseł oraz monitorowania nieudanych logowań.
+- **Limity żądań:** podczas awarii Redis każda replika liczy limity osobno, więc łączny
+  limit rośnie z liczbą replik.
+- **Ruch wewnętrzny:** nieszyfrowane pozostają połączenia z lokalnym Redis, Docker Model
+  Runner i wewnętrznym kolektorem OpenTelemetry. Host i sieć kontenerów muszą być
+  odizolowane.
+- **Dane w zgłoszeniach:** mieszkaniec może wpisać dane osobowe w opisie, a opis i adres
+  rozwiązanego zgłoszenia trafiają na publiczną listę. Operator odpowiada za moderację
+  i okres przechowywania danych.
+
 ## Zasady testowania w dobrej wierze
 
 Testuj wyłącznie systemy, których jesteś właścicielem albo na których testowanie masz

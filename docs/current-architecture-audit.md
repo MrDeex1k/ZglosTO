@@ -1,104 +1,18 @@
 # Audyt stanu obecnego ZglosTO
 
-Runtime i menedżer pakietów zostały zaktualizowane po [domknięciu migracji Bun](archive/bun/bun-phase6-results.md). Node `>=26.8.1` obsługuje Expo/Metro i e2e Mobile oraz może uruchamiać narzędzia pakowania Desktop. Mobile działa na Hermes, Desktop na Electronie.
+Dokument jest źródłem prawdy o architekturze działającej w bieżącej wersji repozytorium.
+Obejmuje Docker Compose, Kubernetes i K3s, kontrakty między usługami, model danych, role,
+sesje i zmienne środowiskowe.
 
-## Cel dokumentu
+Powiązane dokumenty:
 
-Ten dokument opisuje aktualny stan architektury, kontraktów i zależności systemu ZglosTO po
-zamknięciu Faz 0-11 z [planu modernizacji](archive/modernization-plan.md). Aktywnym
-backendem jest NestJS z `@nestjs/platform-express`; migracja na `@nestjs/platform-fastify`
-nie jest planowana.
+- [przegląd techniczny](technical-overview.md) — krótkie wprowadzenie i granice usług;
+- [baseline kontraktów API](api-contracts-baseline.md) — HTTP, sesje i błędy;
+- [profile infrastruktury](infrastructure-profiles.md) — różnice między wdrożeniami;
+- [rejestr decyzji](architecture-decisions.md) — uzasadnienie wyborów.
 
-Uwaga: ten dokument jest źródłem prawdy o stanie obecnym repozytorium. Kontrakty API i sesji
-są zamrożone w [baseline kontraktów API](api-contracts-baseline.md), docelowy kierunek opisuje
-[architektura White-Label](target-white-label-architecture.md), kolejność prac definiuje
-[plan modernizacji](archive/modernization-plan.md), historyczny wspólny kontrakt profili oraz ich aktualne
-priorytety opisuje
-[plan modernizacji wdrożeń](k8s-k3s-modernization.md), a status ustaleń zbiera
-[rejestr decyzji](architecture-decisions.md).
-
-Zakres audytu:
-
-- lokalny runtime Docker Compose;
-- manifesty Kubernetes obecne w repo;
-- kontrakty frontend <-> backend <-> auth <-> LLM;
-- model danych PostgreSQL;
-- role, sesja i przepływ autoryzacji;
-- zmienne środowiskowe;
-- zauważone niespójności i ryzyka startowe.
-
-Data audytu: 2026-06-02. Stan zsynchronizowano 2026-07-18 po zamknięciu Fazy 5 i
-inwentaryzacji HTTP Fazy 6. Model routingu zaktualizowano 2026-07-16 po realizacji ADR-003,
-runtime, package manager, obrazy kontenerowe oraz końcowy stan Fazy 0 zaktualizowano
-2026-07-17, a White-Label i ścieżkę PgBouncer zaktualizowano 2026-07-18.
-Model Object Storage, lokalizację, backup/restore, decyzję o TLS/mTLS oraz migrację
-Authorization do Hono zaktualizowano 2026-07-18. NestJS i Docker Model Runner
-zaktualizowano 2026-07-21 po zamknięciu Faz 6 i 7. TanStack Start, warstwę danych i
-formularzy, Base UI, mapę, komunikat 112 oraz zerową liczbę ostrzeżeń OxLint zsynchronizowano
-2026-07-24 po zamknięciu Fazy 8. Fazę 9 zakończono 2026-07-24: krok 1 ustanowił maszynową
-macierz profili, wspólną bazę Kustomize i overlaye Kubernetes/K3s, krok 2 dodał
-produkcyjnego kandydata Compose z obrazami po digestach, plikowymi sekretami, HTTPS i
-procedurami hostowymi, krok 3 rozdzielił neutralną bazę od decyzji ingress/storage
-Kubernetes i K3s, krok 4 wdrożył immutable ConfigMapy, wspólny White-Label oraz
-zewnętrzny kontrakt sekretów montowanych jako pliki read-only, a krok 5 dodał StatefulSety
-PostgreSQL/RabbitMQ, PgBouncera, retencję PVC, scheduler pgBackRest i opcjonalne overlaye
-RustFS. Krok 6 uzupełnił workload `media-worker`, probes, PDB oraz routing same-origin, a
-krok 7 dodał cert-manager, oddzielne Service/Database CA, rotację certyfikatów przez
-Reloader i default-deny NetworkPolicy z allowlistami. Krok 8 wdrożył wspólny pakiet
-OpenTelemetry, strukturalne logi, podstawowe metryki, propagację trace context oraz tryby
-obserwowalności `disabled`, `external` i `local` dla Compose, Kubernetes i K3s. Krok 9
-dodał szyfrowany trigger RabbitMQ i dokładne skalowanie KEDA `media_worker` w zakresie
-`1-4`; krok 10 wybrał KEDA HTTP Add-on, skierował ruch backendu przez `InterceptorRoute`
-i dodał scale-to-zero `llm_gateway` w zakresie `0-4`. Krok 11 dodał testy Compose,
-Kind/Kubernetes i K3d/K3s, walidację schematów oraz polityki workloadów. Compose pozostaje
-statyczny. Końcowa certyfikacja konkretnej infrastruktury pozostaje Fazą 12.
-
-Decyzję Fazy 10 podjęto 2026-07-25: docelowym magazynem krótkotrwałym jest Redis z trybami
-`disabled`, `local` i `external`. Krok 1 wdrożył wspólny, typowany kontrakt konfiguracji
-Redis, cache’u i jawnych progów limiterów w Authorization i backendzie. Krok 2 podłączył
-zawsze aktywny limiter procesowy do `/api/auth/*` oraz publicznego zapisu zgłoszenia, z
-ograniczoną pamięcią, HMAC identyfikatorów, `429` i `Retry-After`. Krok 3 dodał
-`@zglosto/transient-store`: neutralny port oraz adapter oficjalnego klienta Redis z
-atomowym licznikiem TTL, dzierżawą, timeoutami i TLS. Kroki 4-5 podłączyły atomowy
-`rateLimit.customStorage` Better Auth oraz globalne, IP i użytkownikowe liczniki publicznego
-zapisu zgłoszenia. Globalne Better Auth `secondaryStorage` nie jest używane, więc sesje
-pozostają w PostgreSQL. Krok 6 wdrożył walidowany cache-aside publicznej listy z TTL
-`900 s`, wersjonowaną invalidacją, single-flight, dzierżawą i fallbackiem do PostgreSQL.
-Krok 7 dodał częściowy indeks publicznego zapytania, a krok 8 exact-match cache Nginx:
-`900 s` w pojedynczym Compose bez Redisa oraz `30 s` jako microcache w trybach Redis.
-Krok 9 dostarczył profile `local` i `external` dla Compose, Kubernetes oraz K3s. Krok 10
-dodał jawny stan `degraded`, metryki, alerty, dashboard i automatyczny test
-`ok -> degraded -> ok`. Krok 11 zsynchronizował dokumentację oraz dodał
-[runbook operatorski Redis](redis-operations.md). Faza 10 jest zakończona; `disabled`
-oznacza brak Redisa, nie brak lokalnego rate limitingu.
-
-Faza 11 rozpoczęła się 2026-07-26. Krok 1 z 14 zakończył
-[audyt obrazów i kontekstów builda](archive/phases/phase-11-image-audit.md): zmierzono wszystkie lokalne
-obrazy, warstwy i zawartość runtime, sprawdzono użytkowników, entrypointy, healthchecki,
-`.dockerignore`, hardening Compose oraz pipeline. Największy kontrolowalny narzut mają
-obrazy Node, które nadal zawierają źródła i część narzędzi buildowych oraz uruchamiają
-procesy aplikacyjne jako root. W finalnych obrazach nie znaleziono sekretów.
-Krok 2 ustanowił [produkcyjny kontrakt obrazów](archive/phases/phase-11-step-2-image-contract.md),
-budżety rozmiaru i cold/warm buildów oraz bramki `baseline` i `target`. Statyczna walidacja
-jest częścią `bun run check:source`, a sprawdzenie lokalnych obrazów potwierdziło brak regresji
-większej niż 5% i brak ścieżek sekretów. Kroki 3–8 wdrożyły
-[minimalne obrazy runtime](archive/phases/phase-11-steps-3-8-runtime-images.md), użytkowników nie-root,
-healthchecki, porty nieuprzywilejowane i hardening workloadów. Metadane wydania zapisuje
-manifest lokalnego builda, a etykiety obrazów są odroczone do rzeczywistego CI/CD. Docelowa bramka
-ośmiu obrazów oraz pełny test integracyjny przeszły.
-Krok 9 historycznie dodał natywny, lokalny build ze źródeł dla `amd64` i `arm64`,
-Trivy 0.72.0, CycloneDX, raport sekretów, niezmienne lokalne tagi oraz manifest kandydata.
-Decyzją właściciela z 2026-08-26 Trivy i SBOM zostały wycofane z bieżącego zakresu; aktywny
-pipeline ma zachować manifest, skan repozytorium, kontrakt obrazów i testy runtime bez tych
-dwóch elementów. Pełny test
-`linux/arm64` przeszedł dla wszystkich ośmiu artefaktów. Krok 10 podłączył `images.env`
-i manifest do produkcyjnego Compose, ustawił RustFS jako domyślny oraz dodał 54
-walidowane kombinacje Object Storage, Redis, observability i LLM. Kroki 11–12 domknęły
-hardening modułów i hosta, nftables, systemd oraz workflow
-`validate -> backup -> migrate -> wait -> smoke -> promote` z odzyskaniem bieżącego
-wydania po błędzie kandydata. Kroki 13–14 dodały lokalne bramki wydania, testy negatywne,
-runbook Compose, handoff do K3s i maszynowy kontrakt zamknięcia. Faza 11 jest zakończona
-14/14; następna Faza 12 wykonuje mierzoną certyfikację na środowisku docelowym.
+Certyfikację konkretnego środowiska produkcyjnego wykonuje się
+[osobno dla każdej instancji](phase-12-certification-plan.md).
 
 ## Snapshot architektury
 
@@ -207,10 +121,9 @@ Bun uruchamia generator, testy i build. TS7 sprawdza kod TypeScript, a izolowany
 obsługuje API Astro/Volar dla szablonów. Mobile zachowuje osobny pin TS6.
 Wersje i wyjątki opisuje [polityka zależności](dependency-policy.md).
 
-Migracja lokalnych wrapperów z Radix UI do shadcn/ui `base-nova` na Base UI została
-zakończona w [Fazie 8A](archive/frontend-ui-migration.md). Radix nie występuje już w zależnościach
-ani źródłach, a [kontrakt design systemu](archive/phases/phase-8-design-system.md) i `bun run check:source`
-chronią tę granicę przed regresją.
+Lokalne komponenty bazowe korzystają z shadcn/ui `base-nova` na Base UI. Zasady opisuje
+[kontrakt wyglądu WEB](design-system.md), a ich przestrzeganie sprawdza
+`bun run check:source`.
 
 ### Struktura aplikacji
 
@@ -240,7 +153,7 @@ Jest to ograniczenie UX i deklaracja aktualnie wspieranego interfejsu, a nie gra
 bezpieczeństwa. Tryb desktopowy lub zmiana sygnałów przeglądarki może ominąć detekcję.
 Backend nadal niezależnie uwierzytelnia sesję i wymaga roli `admin` dla wszystkich endpointów
 `/api/admin/*`. Aplikacja Mobile ma osobny, bardziej restrykcyjny kontrakt roli administratora
-opisany w [granicach ról Mobile 1.0](../Mobile/docs/archive/PHASE_6_0_ROLE_BOUNDARIES.md).
+opisany w [architekturze Mobile](../Mobile/ARCHITECTURE.md#role-aware-shell).
 
 ### Kontrakty używane przez frontend
 
@@ -613,7 +526,7 @@ integracyjnym.
 
 ### 7. Testy integracyjne i smoke Compose — rozwiazane dla Fazy 0
 
-Repo zawiera izolowany [smoke test startu Compose](compose-smoke-tests.md), ktory sprawdza build, healthchecki, restarty i publiczny routing bez modelu LLM, oraz osobny [zestaw integracyjny Fazy 0](archive/phases/phase-0-integration-tests.md). Zestaw biznesowy pokrywa rejestracje, logowanie, prawdziwy link potwierdzajacy Better Auth, przejecie historii, role, panel admina, izolacje sluzb, statusy, zdjecia i wszystkie zaakceptowane warianty LLM.
+Repo zawiera izolowany [smoke test startu Compose](compose-smoke-tests.md), ktory sprawdza build, healthchecki, restarty i publiczny routing bez modelu LLM, oraz osobny zestaw integracyjny (`bun run test:integration`). Zestaw biznesowy pokrywa rejestracje, logowanie, prawdziwy link potwierdzajacy Better Auth, przejecie historii, role, panel admina, izolacje sluzb, statusy, zdjecia i wszystkie zaakceptowane warianty LLM.
 
 Oba srodowiska korzystaja z osobnych projektow Compose i danych w `tmpfs`; nie modyfikuja zwyklych wolumenow lokalnych.
 
@@ -647,64 +560,3 @@ przez Database CA, PgBouncer weryfikuje PostgreSQL przez `verify-full`, a oba od
 TLS 1.3 i SCRAM. Bezpośrednie migracje, backup i restore również używają `verify-full`;
 plaintext jest odrzucany. Szczegóły opisuje
 [kontrakt bezpieczeństwa transportu](transport-security.md).
-
-## Chronologia wdrożenia Faz 0-10
-
-Fazy 0-10 są zakończone. Poniższa chronologia zachowuje szczegóły kolejnych migracji i
-bramek. Faza 3 ukończyła zakres danych i Object Storage, a Faza 4 została wykonana
-wyprzedzająco. W Fazie 5 ukończono zamrożenie kontraktu oraz migrację Authorization z Express
-do Hono, kontrakt ról/White-Label, lokalną hierarchię certyfikatów, listener mTLS i klienta
-mTLS backendu i Nginx wraz z healthcheckami, TLS bazy, negatywne testy certyfikatów i pełną
-integrację, usunięcie zależności Express/CORS z Authorization i końcową synchronizację
-dokumentacji (kroki 1-16). Faza 5 jest zakończona. W Fazie 6 ukończono krok 1: wszystkie 21
-tras backendu Express ma typowany manifest, kontrolę deklaracji źródłowych i probe
-integracyjny przez Nginx. Migracja backendu do NestJS może rozpocząć się od kroku 2 zgodnie z
-[planem Fazy 6](archive/modernization-plan.md#faza-6-backend-na-nestjs--node-26--typescript), przy zachowaniu
-[zamrożonego kontraktu HTTP](archive/phases/phase-6-backend-http-contract.md). W kroku 2 wdrożono równoległy
-backend NestJS `12.0.1` z `@nestjs/platform-express`, TypeScript 7/TSGO, ESM,
-Vitest, natywnym Zod/Standard Schema, OpenAPI i shutdown hooks. Bramka DI, HTTP, walidacji,
-OpenAPI, build ESM oraz kontrolowanego `SIGTERM` przeszła; fallback do NestJS 11 nie został
-uruchomiony. W kroku 3 utworzono wszystkie 11 docelowych modułów, jawny acykliczny graf
-zależności oraz test metadata `@Module`, który egzekwuje granice, odrzuca `forwardRef()` i
-kompiluje pełny `AppModule` przez Nest DI. W kroku 4 dodano techniczny `PlatformModule` z Zod
-ENV, lokalny schemat kompletnej konfiguracji backendu, natywne Standard Schema
-request/response, stabilne `errorCode`, correlation ID, logi JSON oraz idempotentny rejestr
-graceful shutdown. Registry używa już rzeczywistych
-providerów PostgreSQL, RabbitMQ i outbox z kroków 8-9; nie dodano atrap połączeń. Compose/Nginx
-nadal wskazuje typowany backend Express z Fazy 1. W kroku 5 `WhiteLabelModule` przejął
-ładowanie jednej konfiguracji miasta i `/config/public`, a techniczny `HealthModule` przejął
-liveness oraz oba aliasy readiness. Zachowano ETag, cache-control, puste `304`, odpowiedzi
-`200`/`503` i zależności od PostgreSQL TLS, provider-neutralnego S3 oraz aktywnego configu.
-Krótkotrwałe próby z kroku 5 zostały w kroku 8 zastąpione współdzielonymi providerami puli
-PostgreSQL i klienta Object Storage. W
-kroku 6 dodano bezpieczny domyślnie globalny guard, jawne tryby publiczny i optional-session,
-guardy ról, typowany kontekst sesji, izolację `serviceKey` oraz wspólną politykę zdjęć.
-NestJS przekazuje pełny Cookie i correlation ID do Authorization przez istniejący transport
-mTLS, mapuje odrzuconą sesję na `401`, rolę na `403`, a niedostępność lub zły kontrakt usługi
-na `503`. Backend nadal nie dekoduje sesji Better Auth. W kroku 7 dodano wszystkie 15 tras
-mieszkańca, służb i admina, wspólne schematy requestów Zod oraz framework-neutralne use-case'y.
-W kroku 8 semantyczny `IncidentDomainPort` otrzymał rzeczywisty adapter PostgreSQL/Object
-Storage, stałą pulę przez PgBouncer/TLS oraz media HTTP z polityką dostępu i ETag/304.
-W kroku 9 wdrożono RabbitMQ `4.3.3` przez AMQPS/TLS 1.3, wersjonowane quorum queues mediów i
-LLM, retry TTL, DLQ, publisher confirms, odzyskiwalny PostgreSQL outbox, envelope korelacji
-oraz transakcyjny rejestr idempotencji konsumentów. Test integracyjny potwierdza również
-odrzucenie plaintext i obcej CA oraz ponowną publikację po niedostępności brokera.
-W kroku 10 uruchomiono osobny kontener `media_worker` jako NestJS standalone bez HTTP i Hono.
-Krok 11 podłączył neutralny Object Storage, konsumpcję RabbitMQ i `sharp@0.35.3`: worker
-waliduje kontrakt oraz dekodowaną zawartość, pilnuje limitów, normalizuje orientację i sRGB,
-usuwa metadane oraz zapisuje WebP. Ma własne limity zasobów, kontrolowany prefetch, retry/DLQ,
-idempotencję, graceful shutdown i readiness PostgreSQL/RabbitMQ/Object Storage. Nie otrzymuje
-sekretów Authorization ani `RUSTFS_*`. Krok 12 dodał `llm_gateway` jako jedyną granicę
-backendu do opcjonalnego Docker Model Runner. Faza 7 usunęła przejściowy FastAPI i
-zweryfikowała realną inferencję Gemma 3 1B. Krok 13 Fazy 6 dodał generowane ze
-wspólnych schematów OpenAPI dla wszystkich 20 zachowywanych operacji i równoległy runtime do
-bramki parytetu. W kroku 14 aktywny `backend` oraz domyślne polecenie obrazu przełączono na
-NestJS na porcie `3000`, usunięto `backend_nest` i diagnostyczne `/protected` z manifestu.
-Test przechodzi teraz przez Nginx, sprawdza strukturalne `errorCode`, OpenAPI, rzeczywiste
-zależności, TLS/mTLS/AMQPS, przeciążenie kolejki, restart workera, retry, DLQ i idempotencję.
-W kroku 15 usunięto ręczny bootstrap Express, routery, middleware, zależności legacy i
-tymczasowy override rollbacku. Express pozostaje wyłącznie wewnętrznym adapterem
-`@nestjs/platform-express`. Faza 6 jest zakończona po 15 krokach. Bramka wydania stabilnego
-NestJS 12 została przeniesiona po Fazach 7-12 jako bramka wspólnego baseline'u źródłowego:
-[Faza 13](archive/modernization-plan.md#faza-13-bramka-wspólnego-baselineu-źródłowego--stabilne-nestjs-12).
-Późniejsza Faza 14 obejmuje już rozwój asynchronicznej kontroli routingu przez LLM.

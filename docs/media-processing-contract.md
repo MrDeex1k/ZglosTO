@@ -101,8 +101,7 @@ Skalowanie w dół nie może przerwać zadania oczekującego na manual ACK. Dok�
 złożoną typu `Value` i celem `1`; zwykłe `QueueLength value: 4` nie gwarantuje drugiej
 repliki przy backlogu równym dokładnie `4`. Okno 180 sekund należy do zachowania scale-down
 HPA, ponieważ `cooldownPeriod` KEDA steruje zejściem do zera. Trigger korzysta z AMQPS i
-Service CA, a fallback przy awarii metryki utrzymuje jedną replikę. Szczegóły i testy
-granic opisuje [Faza 9 / krok 9](archive/phases/phase-9-step-9-media-worker-autoscaling.md).
+Service CA, a fallback przy awarii metryki utrzymuje jedną replikę.
 
 ## Wyniki
 

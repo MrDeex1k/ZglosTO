@@ -58,8 +58,9 @@ Zakres i warunki wydania opisuje [dokument 2.0.0](docs/releases/2.0.0/README.md)
 - dodano indeksy sesji, kont i list zgłoszeń, usunięto indeksy nadmiarowe;
 - zaktualizowano Bun do `1.5.0`, zależności i obrazy; lint, formatowanie i kontrola typów
   używają natywnych poleceń Bun;
-- uporządkowano repozytorium: archiwum faz, audyty bezpieczeństwa i dokumenty wydań mają
-  własne katalogi w `docs/`, a wersję wydania skrypty odczytują z głównego `package.json`;
+- uporządkowano dokumentację: usunięto archiwum zakończonych faz, raporty audytu i dokumenty
+  wydania 1.0.0, a obowiązujące zasady przeniesiono do bieżących dokumentów;
+- skrypty odczytują wersję wydania z głównego `package.json`;
 - usunięto zakończone plany i roadmapy, scenariusze Maestro Mobile oraz surowe wyniki
   skanów; obowiązujące zasady przeniesiono do bieżącej dokumentacji;
 - w głównym katalogu zostało 9 podstawowych plików Compose, nakładki testowe są w
@@ -105,10 +106,11 @@ Zakres i warunki wydania opisuje [dokument 2.0.0](docs/releases/2.0.0/README.md)
   wtedy błędem; retencja `repo2` musi być większa od zera;
 - odpowiedzi API zależne od sesji mają nagłówek `Cache-Control: private, no-store`;
 - dodano kontrakt szyfrowania wolumenów bazy i mediów oraz próby certyfikatów ML-DSA;
-- wdrożono zalecenia [audytu z 2026-11-13](docs/security/audit-2026-11-13-summary.md),
+- wdrożono zalecenia audytu z 2026-11-13,
   w tym zaostrzone kontrole sesji i osobne role bazy dla usług;
 - podniesiono pośrednie zależności `semver`, `undici`, `fast-uri` i `domutils` do wersji bez
   znanych podatności;
+- [polityka bezpieczeństwa](SECURITY.md) wymienia znane ograniczenia wersji 2.0;
 - audyt wydaniowy pomija tymczasowo jedno advisory pakietu `plist` z narzędzi budujących
   Desktop; powód i warunek usunięcia opisuje [polityka zależności](docs/dependency-policy.md).
 
@@ -126,7 +128,7 @@ Zakres i warunki wydania opisuje [dokument 2.0.0](docs/releases/2.0.0/README.md)
   Node pozostaje w toolchainie Expo/Metro, a urządzenia Mobile używają Hermes;
 - dodano kontrolę jednego lockfile, politykę aktualizacji przez Bun/SFW oraz próby
   odbioru Compose, Kubernetes, K3s i rollbacku; otwarte warunki produkcyjne opisuje
-  [raport domknięcia migracji](docs/archive/bun/bun-phase6-results.md);
+  [runbook Bun](docs/bun-deployment-runbook.md);
 - wybrana przez mieszkańca służba jest zachowywana niezależnie od dostępności LLM, a WEB i
   Mobile pokazują wspólne komunikaty przyjęcia zgłoszenia, w tym wskazanie numeru 112;
 - zaostrzono walidację origin i limity żądań autoryzacji oraz poprawiono timeouty,

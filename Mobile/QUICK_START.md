@@ -5,10 +5,11 @@ Cloudflare Quick Tunnel, Apple Developer, Google Play, EAS ani agent-device.
 
 ## Wymagania
 
-- macOS z Xcode dla iOS Simulator;
+- dla iOS: macOS z Xcode, Command Line Tools i CocoaPods;
 - Bun 1.5.0 (pin w `.bun-version`) i Node.js co najmniej 26.8.1 dla Expo/Metro;
 - Docker Desktop albo OrbStack;
-- Java 17 i Android SDK dla Android Emulator;
+- dla Androida: JDK 17 i Android Studio z SDK, Build-Tools, Platform-Tools i Emulatorem;
+- Watchman, zalecany dla Metro na macOS;
 - co najmniej jeden skonfigurowany symulator lub emulator dla wybranej platformy.
 
 ## Uruchomienie
@@ -108,4 +109,3 @@ Polecenie usuwa wyłącznie projekt Compose `zglosto-mobile-demo`, jego wolumeny
 - Brak symulatora iOS: doinstaluj runtime w Xcode i wybierz aktualny iPhone Simulator.
 - Metro lub development client są nieaktualne: ponów odpowiednio `demo:ios` albo
   `demo:android`; polecenie wykonuje lokalny build natywny.
-- Pełna diagnoza środowiska znajduje się w [READINESS_CHECKLIST.md](READINESS_CHECKLIST.md).
